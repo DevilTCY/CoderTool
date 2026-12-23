@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-scale="100">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoderTool · 工作区设计预览</title>
+<style>
+/* ---------- 设计令牌 ---------- */
+:root{
+  --blue:#0b74de; --blue-2:#3b96f6; --blue-ink:#0860bd; --blue-wash:#eaf3ff;
+  --violet:#7258d8; --violet-wash:#f0edff;
+  --green:#159a5b; --green-wash:#e7f7ef;
+  --amber:#c9820a; --amber-wash:#fff4df;
+  --red:#d74747; --red-wash:#fdeced;
+  --bg:#eef1f6; --desk-a:#e9edf4; --desk-b:#dfe6f0;
+  --surface:#ffffff; --surface-2:#f8fafc; --surface-3:#f2f5f9;
+  --sidebar:rgba(246,248,252,.94); --topbar:rgba(255,255,255,.86);
+  --panel:#ffffff; --taskbar:rgba(248,250,253,.92);
+  --line:#e3e8f0; --line-2:#eef1f6; --line-3:#f4f6fa;
+  --ink:#16202e; --ink-2:#59667a; --ink-3:#8b96a8; --ink-4:#aab3c1;
+  --shadow:0 1px 2px rgba(20,34,56,.04),0 6px 20px rgba(20,34,56,.055);
+  --shadow-2:0 2px 6px rgba(20,34,56,.05),0 14px 38px rgba(20,34,56,.08);
+  --shadow-pop:0 20px 60px rgba(16,28,48,.20),0 2px 10px rgba(16,28,48,.09);
+  --cap-hover:rgba(20,34,56,.07); --r:18px; --r-sm:11px;
+}
+[data-theme="dark"]{
+  --blue:#3b9bff; --blue-2:#6fb6ff; --blue-ink:#8ec4ff; --blue-wash:#122c48;
+  --violet:#a48cf5; --violet-wash:#241f3c;
+  --green:#4cc98a; --green-wash:#123326;
+  --amber:#e5a63c; --amber-wash:#3a2b13;
+  --red:#f07979; --red-wash:#3c2022;
+  --bg:#14171d; --desk-a:#171c25; --desk-b:#101720;
+  --surface:#1e222a; --surface-2:#232832; --surface-3:#282e39;
+  --sidebar:rgba(28,32,40,.96); --topbar:rgba(30,34,42,.90);
+  --panel:#22262f; --taskbar:rgba(26,30,37,.94);
+  --line:#333a46; --line-2:#2c323d; --line-3:#292f39;
+  --ink:#eef2f8; --ink-2:#aeb9c9; --ink-3:#8793a5; --ink-4:#6d7889;
+  --shadow:0 1px 2px rgba(0,0,0,.20),0 8px 24px rgba(0,0,0,.24);
+  --shadow-2:0 2px 8px rgba(0,0,0,.24),0 16px 40px rgba(0,0,0,.34);
+  --shadow-pop:0 22px 64px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.4);
+  --cap-hover:rgba(255,255,255,.10);
+}
+*{box-sizing:border-box}
+html{font-size:16px;background-color:var(--desk-a)}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--ink);background:transparent;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+svg{display:block}
+.ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:14px;height:14px} .ico.lg{width:22px;height:22px} .ico.xl{width:28px;height:28px}
+.mono{font-family:"SF Mono","Cascadia Code",Consolas,"Liberation Mono",monospace;font-size:.78rem}
+.dim{color:var(--ink-3)} .tiny{font-size:.72rem} .spacer{flex:1}
+.hide{display:none!important}
+.reduce *{animation:none!important;transition:none!important}
+
+/* ---------- Windows 桌面 / 窗口 ---------- */
+.desk{position:fixed;inset:0;background:
+  radial-gradient(1100px 700px at 12% 4%,rgba(255,255,255,.55),transparent 70%),
+  radial-gradient(900px 620px at 88% 92%,rgba(120,160,220,.20),transparent 72%),
+  linear-gradient(135deg,var(--desk-a),var(--desk-b))}
+[data-theme="dark"] .desk{background:
+  radial-gradient(1000px 680px at 12% 4%,rgba(90,120,180,.13),transparent 70%),
+  radial-gradient(900px 620px at 88% 92%,rgba(70,50,120,.18),transparent 72%),
+  linear-gradient(135deg,var(--desk-a),var(--desk-b))}
+.window{position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  width:min(1580px,calc(100vw - 24px));height:calc(100vh - 12px - 48px - 12px);
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 28px 80px rgba(16,28,48,.22),0 3px 12px rgba(16,28,48,.10);
+  display:flex;flex-direction:column;overflow:hidden}
+[data-theme="dark"] .window{box-shadow:0 28px 80px rgba(0,0,0,.55),0 3px 12px rgba(0,0,0,.4)}
+.window.maximized{top:0;width:100vw;height:calc(100vh - 48px);border-radius:0;border:0}
+.window.snap-left{left:0;transform:none;width:50vw;height:calc(100vh - 48px);top:0;border-radius:0}
+.window.snap-right{left:50vw;transform:none;width:50vw;height:calc(100vh - 48px);top:0;border-radius:0}
+.window.snap-top{top:0;width:100vw;height:calc(50vh - 24px);border-radius:0}
+.window.minimized,.window.closed{display:none}
+.titlebar{height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 14px;
+  background:var(--topbar);border-bottom:1px solid var(--line-2);position:relative;z-index:12}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:.82rem;letter-spacing:.01em}
+.brandmark{width:22px;height:22px;border-radius:7px;background:linear-gradient(140deg,var(--blue),#5aa7ff);
+  color:#fff;display:grid;place-items:center;font-size:.72rem;font-weight:800;box-shadow:0 2px 6px rgba(11,116,222,.35)}
+.tb-sep{width:1px;height:16px;background:var(--line);margin:0 4px}
+.tb-title{position:absolute;left:50%;transform:translateX(-50%);font-size:.78rem;color:var(--ink-2);font-weight:550;white-space:nowrap;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+.tb-right{margin-left:auto;display:flex;align-items:center;height:44px}
+.tb-chip{display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;
+  background:var(--surface-3);color:var(--ink-2);font-size:.72rem;border:1px solid var(--line-2)}
+.caption{display:flex;height:44px}
+.cap{width:46px;height:44px;border:0;background:transparent;color:var(--ink-2);display:grid;place-items:center}
+.cap:hover{background:var(--cap-hover)}
+.cap.close:hover{background:#e81123;color:#fff}
+.cap .ico{width:13px;height:13px;stroke-width:1.6}
+.taskbar{position:fixed;left:0;right:0;bottom:0;height:48px;display:flex;align-items:center;
+  background:var(--taskbar);backdrop-filter:blur(24px);border-top:1px solid var(--line-2);z-index:30}
+.tb-icons{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center}
+.tb-icon{width:38px;height:38px;border-radius:10px;border:0;background:transparent;display:grid;place-items:center;
+  color:var(--ink-2);position:relative}
+.tb-icon:hover{background:var(--cap-hover)}
+.tb-icon.on::after{content:"";position:absolute;bottom:2px;width:14px;height:3px;border-radius:3px;background:var(--blue)}
+.tb-icon .ico{width:20px;height:20px}
+.tb-tray{margin-left:auto;display:flex;align-items:center;gap:12px;padding:0 18px;color:var(--ink-2);font-size:.74rem}
+.tb-tray .ico{width:15px;height:15px}
+.tb-start{margin-left:14px;color:var(--ink-2)}
+
+/* ---------- 应用外壳 ---------- */
+.shell{flex:1;min-height:0;display:flex}
+.rail{width:228px;flex:none;background:var(--sidebar);border-right:1px solid var(--line-2);
+  display:flex;flex-direction:column;padding:14px 10px 10px;overflow:auto;transition:width .18s}
+.shell.collapsed .rail{width:68px}
+.rail-top{display:flex;align-items:center;gap:8px;padding:0 6px 12px}
+.rail-top .wk{font-size:.7rem;color:var(--ink-3);letter-spacing:.09em;text-transform:uppercase;font-weight:700}
+.rail-toggle{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:var(--ink-2)}
+.rail-toggle:hover{background:var(--surface-3)}
+.space{margin-bottom:12px}
+.space-hd{display:flex;align-items:center;gap:8px;padding:6px 10px;color:var(--ink-3);font-size:.69rem;
+  font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.shell.collapsed .space-hd span{display:none}
+.shell.collapsed .space-hd{justify-content:center;padding:8px 0}
+.navitem{width:100%;display:flex;align-items:center;gap:11px;height:36px;padding:0 10px;margin:2px 0;
+  border:0;border-radius:9px;background:transparent;color:var(--ink-2);font-size:.80rem;text-align:left;white-space:nowrap}
+.navitem:hover{background:var(--surface-3);color:var(--ink)}
+.navitem.active{background:var(--blue-wash);color:var(--blue-ink);font-weight:650}
+.navitem .ico{width:16px;height:16px}
+.navitem .lbl{flex:1;overflow:hidden;text-overflow:ellipsis}
+.navitem .kbd{font-size:.66rem;color:var(--ink-4);font-family:inherit}
+.shell.collapsed .navitem .lbl,.shell.collapsed .navitem .kbd,.shell.collapsed .rail-top .wk{display:none}
+.shell.collapsed .rail-top{justify-content:center}
+.rail-foot{margin-top:auto;padding:10px 6px 2px;border-top:1px solid var(--line-2)}
+.bridge{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--ink-2);padding:6px 4px;white-space:nowrap}
+.bridge .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--green-wash)}
+.shell.collapsed .bridge span{display:none}
+.shell.collapsed .rail-foot{display:flex;justify-content:center}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.topbar{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 22px;
+  background:var(--topbar);border-bottom:1px solid var(--line-2);position:relative;z-index:9}
+.crumb{display:flex;align-items:center;gap:7px;font-size:.77rem;color:var(--ink-3);white-space:nowrap}
+.crumb b{color:var(--ink);font-weight:650}
+.tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.search{display:flex;align-items:center;gap:8px;width:250px;height:32px;padding:0 10px;border-radius:9px;
+  background:var(--surface-3);border:1px solid var(--line-2);color:var(--ink-3)}
+.search .ico{width:15px;height:15px}
+.search span{flex:1;min-width:0;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search kbd{font-size:.68rem;border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--surface);color:var(--ink-3)}
+.iconbtn{width:32px;height:32px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface);
+  display:grid;place-items:center;color:var(--ink-2);position:relative}
+.iconbtn:hover{background:var(--surface-3);color:var(--ink)}
+.iconbtn .ico{width:16px;height:16px}
+.iconbtn .ndot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--red);border:1px solid var(--surface)}
+.envbtn{height:32px;display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:9px;
+  border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);font-size:.75rem}
+.envbtn .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.tabs{height:38px;flex:none;display:flex;align-items:stretch;gap:2px;padding:0 14px;background:var(--surface);
+  border-bottom:1px solid var(--line-2);overflow:hidden}
+.tab{display:flex;align-items:center;gap:8px;padding:0 10px;border:0;background:transparent;color:var(--ink-3);
+  font-size:.75rem;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink);background:var(--surface-2)}
+.tab.active{color:var(--blue-ink);border-bottom-color:var(--blue);font-weight:650}
+.tab .ico{width:13px;height:13px}
+.tab .x{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;color:var(--ink-4)}
+.tab .x:hover{background:var(--surface-3);color:var(--ink)}
+.tabs-add{width:30px;border:0;background:transparent;color:var(--ink-3);display:grid;place-items:center}
+.tabs-add:hover{color:var(--ink)}
+.tabs-space{margin-left:auto;display:flex;align-items:center;padding-right:6px;color:var(--ink-4);font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.scroll{flex:1;min-height:0;overflow:auto;padding:26px 28px 34px;scroll-behavior:smooth}
+.reduce .scroll{scroll-behavior:auto}
+.view{max-width:1440px;margin:0 auto}
+.viewhead{display:flex;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.kicker{font-size:.70rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:7px}
+.viewhead h1{font-size:1.72rem;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.02em}
+.viewhead .desc{font-size:.80rem;color:var(--ink-2);margin:7px 0 0;line-height:1.55}
+.headtools{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:18px;align-items:start}
+.workspace.no-insp{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1180px){.workspace{grid-template-columns:minmax(0,1fr)}.inspector{position:static}}
+.canvas{min-width:0;display:flex;flex-direction:column;gap:16px}
+.inspector{min-width:0;display:flex;flex-direction:column;gap:14px;position:sticky;top:0}
+
+/* ---------- 通用组件 ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.cardhd{display:flex;align-items:center;gap:9px;padding:16px 20px 12px}
+.cardhd h2{font-size:.92rem;margin:0;font-weight:680;letter-spacing:-.01em}
+.cardhd .sub{font-size:.72rem;color:var(--ink-3)}
+.cardbd{padding:4px 20px 20px}
+.cardbd.tight{padding:0 20px 18px}
+.cardbd.flush{padding:0}
+.cardfoot{padding:12px 20px;border-top:1px solid var(--line-2);display:flex;align-items:center;gap:8px;background:var(--surface-2)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3,.grid2{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 14px;
+  border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font-size:.77rem;font-weight:560;white-space:nowrap;transition:transform .12s,box-shadow .12s}
+.btn:hover:not(:disabled){background:var(--surface-3);box-shadow:0 2px 8px rgba(20,34,56,.08)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 3px 10px rgba(11,116,222,.24)}
+.btn.primary:hover:not(:disabled){background:var(--blue-ink);border-color:var(--blue-ink)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--surface-3)}
+.btn.sm{height:28px;padding:0 10px;font-size:.72rem;border-radius:8px}
+.btn.lg{height:40px;padding:0 18px;font-size:.82rem}
+.btn.tiny{height:24px;padding:0 8px;font-size:.68rem;border-radius:7px}
+.btn .ico{width:14px;height:14px}
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:7px;
+  background:var(--surface-3);color:var(--ink-2);font-size:.70rem;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--green-wash);color:var(--green)}
+.badge.warn{background:var(--amber-wash);color:var(--amber)}
+.badge.hot{background:var(--red-wash);color:var(--red)}
+.badge.info{background:var(--blue-wash);color:var(--blue-ink)}
+.badge.violet{background:var(--violet-wash);color:var(--violet)}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--surface-3);
+  font-size:.72rem;color:var(--ink-2);border:1px solid var(--line-2)}
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:11px;background:var(--surface-3);border:1px solid var(--line-2)}
+.seg button{height:27px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);font-size:.74rem;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--surface);color:var(--ink);font-weight:650;box-shadow:0 1px 4px rgba(20,34,56,.12)}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.step{flex:1;min-width:150px;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;
+  border:1px solid var(--line);background:var(--surface);text-align:left;color:var(--ink-2)}
+.step:hover{background:var(--surface-2)}
+.step.on{border-color:var(--blue);background:var(--blue-wash);color:var(--blue-ink)}
+.step.done .n{background:var(--green-wash);color:var(--green)}
+.step .n{width:24px;height:24px;border-radius:8px;background:var(--surface-3);display:grid;place-items:center;
+  font-size:.72rem;font-weight:750;flex:none}
+.step.on .n{background:var(--blue);color:#fff}
+.step b{display:block;font-size:.76rem;font-weight:650}
+.step small{display:block;font-size:.68rem;color:var(--ink-3);margin-top:2px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field>label{font-size:.73rem;color:var(--ink-2);font-weight:600}
+.field .hint{font-size:.68rem;color:var(--ink-3);line-height:1.5}
+.input,.select,.ta{width:100%;min-height:34px;padding:7px 11px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface-2);font-size:.77rem;outline:none}
+.input:focus,.select:focus,.ta:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash);background:var(--surface)}
+.ta{min-height:130px;resize:vertical;font-family:"SF Mono","Cascadia Code",Consolas,monospace;font-size:.73rem;line-height:1.65}
+.input.mono{font-family:"SF Mono","Cascadia Code",Consolas,monospace;font-size:.73rem}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.row.nowrap{flex-wrap:nowrap}
+.table{width:100%;border-collapse:collapse;font-size:.76rem}
+.table th{text-align:left;font-size:.69rem;color:var(--ink-3);font-weight:650;letter-spacing:.03em;
+  padding:9px 14px;border-bottom:1px solid var(--line-2);background:var(--surface-2);white-space:nowrap}
+.table td{padding:11px 14px;border-bottom:1px solid var(--line-3);vertical-align:middle}
+.table tr:last-child td{border-bottom:0}
+.table tbody tr:hover{background:var(--surface-2)}
+.table tbody tr.sel{background:var(--blue-wash)}
+.table td b{font-weight:640}
+.list{display:flex;flex-direction:column}
+.listitem{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:1px solid var(--line-3);
+  font-size:.77rem;cursor:pointer;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left;color:var(--ink)}
+.listitem:last-child{border-bottom:0}
+.listitem:hover{background:var(--surface-2)}
+.listitem.on{background:var(--blue-wash);color:var(--blue-ink)}
+.listitem>.ico{width:16px;height:16px;color:var(--ink-3)}
+.listitem.on>.ico{color:var(--blue)}
+.listitem .grow{flex:1;min-width:0}
+.listitem .grow b{display:block;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listitem .grow small{display:block;color:var(--ink-3);font-size:.69rem;margin-top:3px}
+.listitem .cnt{font-size:.70rem;color:var(--ink-3)}
+.check{width:17px;height:17px;flex:none;border-radius:5px;border:1.5px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;color:#fff;padding:0}
+.check.on{background:var(--blue);border-color:var(--blue)}
+.check.part{background:var(--blue-wash);border-color:var(--blue);color:var(--blue)}
+.check .ico{width:11px;height:11px;stroke-width:3}
+.checkline{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:.76rem;cursor:pointer}
+.checkline .grow{flex:1}
+.checkline small{color:var(--ink-3);font-size:.69rem}
+.hr{height:1px;background:var(--line-2);margin:14px 0}
+.note{display:flex;gap:10px;padding:11px 13px;border-radius:11px;background:var(--surface-3);
+  font-size:.72rem;line-height:1.6;color:var(--ink-2);border:1px solid var(--line-2)}
+.note.warn{background:var(--amber-wash);color:var(--amber);border-color:transparent}
+.note.info{background:var(--blue-wash);color:var(--blue-ink);border-color:transparent}
+.note .ico{width:15px;height:15px;margin-top:2px}
+.metric{padding:16px 18px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.metric .cap{display:flex;align-items:center;gap:7px;font-size:.72rem;color:var(--ink-3);height:auto;width:auto}
+.metric .cap .ico{width:14px;height:14px}
+.metric .val{font-size:1.7rem;font-weight:720;letter-spacing:-.035em;margin:9px 0 5px;line-height:1.1}
+.metric .foot{font-size:.70rem;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.metric .up{color:var(--green);font-weight:650} .metric .down{color:var(--red);font-weight:650}
+.quick{display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);
+  background:var(--surface);text-align:left;width:100%;transition:transform .16s,box-shadow .16s}
+.quick:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)}
+.quick .qi{width:38px;height:38px;border-radius:11px;background:var(--blue-wash);color:var(--blue);display:grid;place-items:center;flex:none}
+.quick .qi.b{background:var(--violet-wash);color:var(--violet)}
+.quick .qi.c{background:var(--green-wash);color:var(--green)}
+.quick .qi.d{background:var(--amber-wash);color:var(--amber)}
+.quick .grow{flex:1;min-width:0}
+.quick b{display:block;font-size:.80rem;font-weight:650}
+.quick small{display:block;font-size:.70rem;color:var(--ink-3);margin-top:3px}
+.quick .ico.arw{width:14px;height:14px;color:var(--ink-4)}
+.progress{height:6px;border-radius:6px;background:var(--surface-3);overflow:hidden}
+.progress i{display:block;height:100%;border-radius:6px;background:var(--blue)}
+.progress.ok i{background:var(--green)} .progress.hot i{background:var(--red)}
+.donut{width:112px;height:112px;border-radius:50%;flex:none;position:relative;
+  background:conic-gradient(var(--blue) 0 75%,var(--green) 75% 92%,var(--surface-3) 92% 100%)}
+.donut::after{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--surface)}
+.donut .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:1}
+.donut .in b{font-size:1.25rem;font-weight:720;letter-spacing:-.03em}
+.donut .in small{font-size:.66rem;color:var(--ink-3)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:76px}
+.bars i{flex:1;border-radius:5px 5px 2px 2px;background:var(--blue-wash);min-height:6px}
+.bars i.hi{background:var(--blue)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:44px 20px;text-align:center;color:var(--ink-3)}
+.empty .ico{width:34px;height:34px;color:var(--ink-4)}
+.empty b{font-size:.86rem;color:var(--ink-2);font-weight:640}
+.empty p{font-size:.73rem;margin:0;max-width:380px;line-height:1.6}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:.74rem;border-bottom:1px solid var(--line-3)}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--ink-3)} .kv b{font-weight:620;text-align:right}
+.switch{width:36px;height:21px;border-radius:999px;background:var(--surface-3);border:1px solid var(--line);
+  padding:2px;display:flex;align-items:center;flex:none}
+.switch::after{content:"";width:15px;height:15px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(20,34,56,.25);transition:transform .16s}
+.switch.on{background:var(--blue);border-color:var(--blue)}
+.switch.on::after{transform:translateX(15px)}
+.codeblock{background:var(--surface-2);border:1px solid var(--line-2);border-radius:11px;padding:13px 15px;
+  font-family:"SF Mono","Cascadia Code",Consolas,monospace;font-size:.72rem;line-height:1.7;color:var(--ink-2);
+  white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:var(--surface-3);
+  border:1px solid var(--line-2);font-size:.71rem;color:var(--ink-2)}
+.chip b{color:var(--ink);font-weight:680}
+.hero{display:flex;align-items:center;gap:22px;padding:22px 24px;border-radius:var(--r);
+  background:linear-gradient(115deg,var(--blue-wash),var(--surface) 62%);border:1px solid var(--line);box-shadow:var(--shadow)}
+.hero .grow{flex:1;min-width:0}
+.hero h2{font-size:1.25rem;margin:0 0 6px;font-weight:700;letter-spacing:-.02em}
+.hero p{font-size:.78rem;color:var(--ink-2);margin:0;line-height:1.6}
+.hero .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+[data-theme="dark"] .hero{background:linear-gradient(115deg,var(--blue-wash),var(--surface) 66%)}
+
+/* ---------- 活动坞 ---------- */
+.activity{flex:none;border-top:1px solid var(--line-2);background:var(--surface);display:flex;flex-direction:column}
+.actbar{height:36px;display:flex;align-items:center;gap:11px;padding:0 18px;font-size:.72rem;color:var(--ink-2)}
+.actbar .ico{width:14px;height:14px}
+.actbar b{color:var(--ink);font-weight:640}
+.actbar .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actlog{height:132px;overflow:auto;border-top:1px solid var(--line-2);background:var(--surface-2);
+  padding:10px 18px;font-family:"SF Mono","Cascadia Code",Consolas,monospace;font-size:.70rem;line-height:1.75;color:var(--ink-2);display:none}
+.activity.open .actlog{display:block}
+.actlog .t{color:var(--ink-4)} .actlog .ok{color:var(--green)} .actlog .warn{color:var(--amber)} .actlog .err{color:var(--red)}
+
+/* ---------- 浮层 ---------- */
+.mask{position:fixed;inset:0;z-index:60;background:rgba(16,26,44,.20);display:none}
+.mask.show{display:block}
+.pop{position:fixed;z-index:70;display:none;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow-pop);color:var(--ink)}
+.pop.show{display:block}
+.pophd{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.pophd h3{font-size:.94rem;margin:0;font-weight:680}
+.pophd .sub{font-size:.71rem;color:var(--ink-3)}
+.popbd{padding:0 18px 16px}
+.popft{padding:12px 18px;border-top:1px solid var(--line-2);display:flex;justify-content:flex-end;gap:8px;background:var(--surface-2);border-radius:0 0 16px 16px}
+.cmd{top:12%;left:50%;transform:translateX(-50%);width:min(620px,calc(100vw - 40px));border-radius:18px;overflow:hidden}
+.cmdinput{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--line-2)}
+.cmdinput .ico{width:19px;height:19px;color:var(--ink-3)}
+.cmdinput input{flex:1;border:0;outline:0;background:transparent;font-size:.95rem}
+.cmdlist{max-height:400px;overflow:auto;padding:8px}
+.cmdgroup{font-size:.67rem;color:var(--ink-3);font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:10px 10px 5px}
+.cmditem{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border:0;border-radius:10px;
+  background:transparent;text-align:left;font-size:.79rem;color:var(--ink)}
+.cmditem .ico{width:16px;height:16px;color:var(--ink-3)}
+.cmditem .grow{flex:1}
+.cmditem small{display:block;color:var(--ink-3);font-size:.69rem;margin-top:2px}
+.cmditem:hover,.cmditem.cur{background:var(--blue-wash);color:var(--blue-ink)}
+.cmditem.cur .ico,.cmditem:hover .ico{color:var(--blue)}
+.cmdfoot{display:flex;gap:14px;padding:9px 16px;border-top:1px solid var(--line-2);font-size:.68rem;color:var(--ink-3);background:var(--surface-2)}
+kbd{font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:.68rem;background:var(--surface);color:var(--ink-2)}
+.confirm{top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));text-align:center}
+.confirm .popbd{padding:2px 24px 20px}
+.confirm .ci{width:44px;height:44px;border-radius:14px;margin:14px auto 12px;display:grid;place-items:center;
+  background:var(--blue-wash);color:var(--blue)}
+.confirm .ci.danger{background:var(--red-wash);color:var(--red)}
+.confirm .ci .ico{width:22px;height:22px}
+.confirm p{font-size:.77rem;color:var(--ink-2);line-height:1.65;margin:8px 0 0}
+.confirm .popft{justify-content:center}
+.notes{top:52px;right:18px;width:min(370px,calc(100vw - 32px))}
+.notes .popbd{max-height:400px;overflow:auto;padding-bottom:8px}
+.noteitem{display:flex;gap:11px;padding:11px 4px;border-bottom:1px solid var(--line-3)}
+.noteitem:last-child{border-bottom:0}
+.noteitem .ico{width:15px;height:15px;margin-top:2px}
+.noteitem b{display:block;font-size:.76rem;font-weight:640}
+.noteitem small{display:block;font-size:.70rem;color:var(--ink-3);margin-top:3px;line-height:1.5}
+.appearance{top:52px;right:18px;width:min(340px,calc(100vw - 32px))}
+.snap{top:48px;right:52px;width:230px}
+.snaphd{font-size:.70rem;color:var(--ink-3);padding:12px 14px 8px}
+.snapgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 14px 14px}
+.snapcell{height:48px;border-radius:9px;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center}
+.snapcell:hover{border-color:var(--blue);background:var(--blue-wash)}
+.snapcell i{display:block;width:26px;height:18px;border:1.5px solid var(--ink-3);border-radius:3px;position:relative}
+.snapcell i::after{content:"";position:absolute;background:var(--blue);border-radius:1px;inset:2px;right:auto;width:11px}
+.snapcell.l i::after{width:11px;height:14px} .snapcell.r i::after{width:11px;height:14px;left:auto;right:2px}
+.snapcell.t i::after{width:22px;height:7px} .snapcell.f i::after{width:22px;height:14px}
+.shortcuts{top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 32px))}
+.skgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;padding:4px 0 6px}
+.skrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line-3);font-size:.75rem}
+.skrow span{color:var(--ink-2)}
+.map{top:50%;left:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 32px));max-height:82vh;overflow:auto}
+.map .popft{position:sticky;bottom:0}
+.mapgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:2px 0 6px}
+.mapcell{padding:11px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2)}
+.mapcell b{font-size:.77rem;display:flex;align-items:center;gap:7px}
+.mapcell b .ico{width:14px;height:14px;color:var(--blue)}
+.mapcell p{font-size:.70rem;color:var(--ink-3);margin:6px 0 0;line-height:1.55}
+.envm{top:50px;right:150px;width:220px}
+.acct{top:50px;right:18px;width:230px}
+.menuitem{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:9px;
+  background:transparent;text-align:left;font-size:.76rem;color:var(--ink)}
+.menuitem:hover{background:var(--surface-3)}
+.menuitem .ico{width:15px;height:15px;color:var(--ink-3)}
+.menuitem .grow{flex:1}
+.toastwrap{position:fixed;top:56px;right:18px;z-index:95;display:flex;flex-direction:column;gap:8px}
+.toast{display:flex;align-items:center;gap:10px;min-width:250px;max-width:360px;padding:11px 14px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-pop);font-size:.76rem;
+  animation:tin .22s ease-out}
+.toast .ico{width:16px;height:16px;color:var(--blue)}
+.toast.ok .ico{color:var(--green)} .toast.warn .ico{color:var(--amber)} .toast.err .ico{color:var(--red)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.closed{top:50%;left:50%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px));text-align:center}
+.closed .popbd{padding:6px 24px 20px}
+.closed .ci{width:52px;height:52px;border-radius:16px;margin:16px auto 12px;display:grid;place-items:center;background:var(--blue-wash);color:var(--blue)}
+.closed .ci .ico{width:26px;height:26px}
+</style>
+</head>
+<body>
+<svg class="hide" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v3h16v-3"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06-2.6 2.6-.06-.06A1.6 1.6 0 0 0 15 19.4a1.6 1.6 0 0 0-1 1.47V21H10v-.13A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.77.32l-.06.06-2.6-2.6.06-.06A1.6 1.6 0 0 0 4.6 15a1.6 1.6 0 0 0-1.47-1H3v-4h.13A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.32-1.77l-.06-.06 2.6-2.6.06.06A1.6 1.6 0 0 0 9 4.6A1.6 1.6 0 0 0 10 3.13V3h4v.13A1.6 1.6 0 0 0 15 4.6a1.6 1.6 0 0 0 1.77-.32l.06-.06 2.6 2.6-.06.06A1.6 1.6 0 0 0 19.4 9c.14.6.68 1 1.47 1H21v4h-.13A1.6 1.6 0 0 0 19.4 15Z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H6a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17 9.2 4.4 4.4 0 0 1 17.5 19Z"/><path d="M12 12v6m0-6-2.5 2.5M12 12l2.5 2.5"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2-11-4 14"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-chevdown" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4Z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l3 3v15H4V3Z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .5l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7-.5l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9 2 2-2 2 1 1-2 2-1-1-2 2"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm9 9-9 5-9-5m18 4-9 5-9-5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 3.6 2.4c-.9.4-1.1 1-1.1 2M12 17h.01"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M14 4v16"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 17V5m0 0 4 4m-4-4L8 9M4 17v3h16v-3"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v5m0 3h.01"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="8" width="18" height="9" rx="2"/><path d="M22 11v3"/><rect x="4" y="10" width="11" height="5" rx="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-win" viewBox="0 0 24 24"><path d="M3 6.5 11 5.4v6.1H3V6.5Zm8-1.1 10-1.5v7.6h-10V5.4ZM3 12.5h8v6.1l-8-1.1v-5Zm10 0h8v7.1l-8-1.1v-6Z"/></symbol>
+</svg>
+
+<div class="desk">
+  <div class="window" id="window">
+    <div class="titlebar">
+      <div class="brand"><span class="brandmark">C</span><span>CoderTool</span></div>
+      <div class="tb-sep"></div>
+      <span class="tb-chip" id="envChip"><span class="dot"></span><span id="envChipText">生产环境</span></span>
+      <div class="tb-title" id="winTitle">工作台 · CoderTool</div>
+      <div class="tb-right">
+        <button class="cap" data-pop="env" title="运行环境"><svg class="ico"><use href="#i-chevdown"/></svg></button>
+        <div class="caption">
+          <button class="cap" data-win="min" title="最小化"><svg class="ico"><use href="#i-min"/></svg></button>
+          <button class="cap" data-win="zoom" title="最大化 / 贴靠布局"><svg class="ico"><use href="#i-max"/></svg></button>
+          <button class="cap close" data-win="close" title="关闭"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shell" id="shell">
+      <aside class="rail">
+        <div class="rail-top"><span class="wk">空间</span><button class="rail-toggle" data-do="collapse" title="折叠侧栏 (Ctrl+B)"><svg class="ico sm"><use href="#i-panel"/></svg></button></div>
+        <div id="railSpaces"></div>
+        <div class="rail-foot"><div class="bridge"><span class="dot"></span><span>Bridge 已连接 · 12 ms</span></div></div>
+      </aside>
+
+      <div class="main">
+        <div class="topbar">
+          <div class="crumb"><span id="crumbSpace">总览</span><svg class="ico sm"><use href="#i-chev"/></svg><b id="crumbName">工作台</b></div>
+          <div class="tools">
+            <button class="search" data-do="cmd"><svg class="ico"><use href="#i-search"/></svg><span>搜索工具、设备、配置、任务…</span><kbd>Ctrl K</kbd></button>
+            <button class="iconbtn" data-do="theme" title="切换外观"><svg class="ico" id="themeIcon"><use href="#i-moon"/></svg></button>
+            <button class="iconbtn" data-pop="appearance" title="外观与显示"><svg class="ico"><use href="#i-sun"/></svg></button>
+            <button class="iconbtn" data-pop="notes" title="通知"><svg class="ico"><use href="#i-bell"/></svg><span class="ndot"></span></button>
+            <button class="iconbtn" data-pop="acct" title="账户"><svg class="ico"><use href="#i-user"/></svg></button>
+            <button class="iconbtn" data-do="map" title="功能地图"><svg class="ico"><use href="#i-help"/></svg></button>
+          </div>
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="scroll" id="scroll"><div class="view" id="view"></div></div>
+        <div class="activity" id="activity">
+          <div class="actbar">
+            <svg class="ico"><use href="#i-activity"/></svg><b>活动</b>
+            <span class="grow" id="actSummary">当前无进行中的任务 · 日志 0 条</span>
+            <span class="pill" id="actCount">0 条日志</span>
+            <button class="btn tiny ghost" data-do="log-copy">复制</button>
+            <button class="btn tiny ghost" data-do="log-clear">清空</button>
+            <button class="btn tiny ghost" data-do="log-toggle" id="logToggle">展开</button>
+          </div>
+          <div class="actlog" id="actlog"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="taskbar">
+    <div class="tb-start"><svg class="ico"><use href="#i-win"/></svg></div>
+    <div class="tb-icons" id="tbIcons"></div>
+    <div class="tb-tray"><svg class="ico"><use href="#i-wifi"/></svg><svg class="ico"><use href="#i-battery"/></svg><span id="tbClock">17:40</span></div>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="pop cmd" id="cmd"></div>
+<div class="pop confirm" id="confirm"></div>
+<div class="pop notes" id="notes"></div>
+<div class="pop appearance" id="appearance"></div>
+<div class="pop shortcuts" id="shortcuts"></div>
+<div class="pop snap" id="snap"></div>
+<div class="pop map" id="map"></div>
+<div class="pop envm" id="envPop"></div>
+<div class="pop acct" id="acct"></div>
+<div class="pop closed" id="closed"></div>
+<div class="toastwrap" id="toastwrap"></div>
+
+<script>
+/* ===================== 数据 ===================== */
+const SPACES = [
+  {id:'overview', name:'总览', icon:'i-grid', items:['dashboard','tasks']},
+  {id:'ops', name:'运维操作', icon:'i-terminal', items:['collect','build','sync']},
+  {id:'dev', name:'开发与测试', icon:'i-code', items:['dhcp','api','files']},
+  {id:'assets', name:'资产与设置', icon:'i-layers', items:['devices','configs','settings']}
+];
+const TOOLS = {
+  dashboard:{name:'工作台', icon:'i-grid', space:'总览', kicker:'总览 · Overview', key:'Ctrl 1'},
+  tasks:{name:'任务中心', icon:'i-list', space:'总览', kicker:'总览 · Activity', key:'Ctrl 2'},
+  collect:{name:'日志采集', icon:'i-download', space:'运维操作', kicker:'运维操作 · Collect', key:'Ctrl 3'},
+  build:{name:'编译与发布', icon:'i-box', space:'运维操作', kicker:'运维操作 · Release', key:'Ctrl 4'},
+  sync:{name:'文件同步', icon:'i-cloud', space:'运维操作', kicker:'运维操作 · Transfer', key:'Ctrl 5'},
+  dhcp:{name:'DHCP 报文模拟', icon:'i-pulse', space:'开发与测试', kicker:'开发与测试 · Protocol', key:'Ctrl 6'},
+  api:{name:'API 测试', icon:'i-code', space:'开发与测试', kicker:'开发与测试 · API', key:'Ctrl 7'},
+  files:{name:'远端目录', icon:'i-folder', space:'开发与测试', kicker:'开发与测试 · Remote', key:'Ctrl 8'},
+  devices:{name:'设备管理', icon:'i-monitor', space:'资产与设置', kicker:'资产与设置 · Devices', key:'Ctrl 9'},
+  configs:{name:'配置管理', icon:'i-layers', space:'资产与设置', kicker:'资产与设置 · Configs', key:'Ctrl 0'},
+  settings:{name:'系统设置', icon:'i-settings', space:'资产与设置', kicker:'资产与设置 · Preferences', key:'Ctrl ,'}
+};
+const ORDER = Object.keys(TOOLS);
+const DATA = {
+  devices:[
+    {id:'node-0', group:'生产节点', ip:'10.20.1.11', user:'ops', os:'Ubuntu 22.04', state:'online', ssh:'已就绪', cpu:42, role:'日志采集 / 编译'},
+    {id:'node-1', group:'生产节点', ip:'10.20.1.12', user:'ops', os:'Ubuntu 22.04', state:'online', ssh:'已就绪', cpu:67, role:'日志采集'},
+    {id:'edge-a', group:'边缘节点', ip:'10.20.2.31', user:'admin', os:'Debian 12', state:'online', ssh:'未检查', cpu:23, role:'文件同步'},
+    {id:'edge-b', group:'边缘节点', ip:'10.20.2.32', user:'admin', os:'Debian 12', state:'offline', ssh:'未就绪', cpu:0, role:'待分配'}
+  ],
+  configs:{
+    log:[{id:'lab.logger.yaml', name:'实验室日志收集', tag:'默认', size:'2.4 KB', desc:'采集 6 类日志 · 近 1 小时'},
+         {id:'prod.full.yaml', name:'生产全量采集', tag:'', size:'3.1 KB', desc:'采集 12 类日志 · 近 24 小时'}],
+    sync:[{id:'edge.sync.yaml', name:'边缘同步模板', tag:'', size:'1.8 KB', desc:'本地 → 远端目录映射'}],
+    build:[{id:'merged.build.yaml', name:'合并构建配置', tag:'默认', size:'4.6 KB', desc:'目标分支 main · 自动备份'},
+           {id:'hotfix.build.yaml', name:'热修复构建', tag:'', size:'2.2 KB', desc:'目标分支 hotfix'}],
+    dhcp:[{id:'dhcp.v4.yaml', name:'DHCPv4 参数', tag:'', size:'1.2 KB', desc:'直连模式 · 7 个 Options'}]
+  },
+  tasks:[
+    {id:'capture-task-3', name:'日志采集', type:'日志采集', node:'node-0', state:'running', time:'08:45:37', progress:64, steps:['连接 node-0','枚举日志目录','下载 6 类日志','校验完整性']},
+    {id:'capture-task-2', name:'日志采集', type:'日志采集', node:'node-0', state:'failed', time:'08:45:37', progress:38, steps:['连接 node-0','枚举日志目录','下载失败：通道中断']},
+    {id:'capture-task-1', name:'日志采集', type:'日志采集', node:'node-0', state:'done', time:'08:45:36', progress:100, steps:['连接 node-0','枚举日志目录','下载 6 类日志','校验完整性']},
+    {id:'sync-task-1', name:'文件同步', type:'文件同步', node:'edge-a', state:'done', time:'08:41:02', progress:100, steps:['读取本地文件','建立目标连接','传输 3 个文件','校验大小']},
+    {id:'build-task-1', name:'编译与发布', type:'编译与发布', node:'node-1', state:'done', time:'08:32:18', progress:100, steps:['读取构建配置','编译前端资源','生成发布包','备份并归档']}
+  ],
+  logTypes:[
+    {id:'syslog', label:'系统日志', path:'/var/log/syslog', node:'全部节点'},
+    {id:'app', label:'应用日志', path:'/opt/app/logs/app.log', node:'全部节点'},
+    {id:'nginx', label:'Nginx 访问日志', path:'/var/log/nginx/access.log', node:'node-0'},
+    {id:'kernel', label:'内核日志', path:'/var/log/kern.log', node:'全部节点'},
+    {id:'audit', label:'审计日志', path:'/var/log/audit/audit.log', node:'node-1'},
+    {id:'bridge', label:'Bridge 日志', path:'/var/log/codertool/bridge.log', node:'edge-a'}
+  ],
+  apiDocs:[
+    {id:'core', name:'核心服务', desc:'9 个接口 · OpenAPI 3', items:['GET /health','POST /auth/login','GET /devices','POST /devices','GET /tasks','GET /tasks/{id}','POST /logs/collect','GET /configs','POST /build']},
+    {id:'edge', name:'边缘网关', desc:'5 个接口 · Swagger 2', items:['GET /edge/status','POST /edge/sync','GET /edge/files','PUT /edge/config','DELETE /edge/cache']},
+    {id:'legacy', name:'内部工具', desc:'3 个接口 · 本地草稿', items:['GET /internal/version','POST /internal/diag','GET /internal/metrics']}
+  ],
+  options:[
+    {code:'1', name:'Subnet Mask', value:'255.255.255.0'},
+    {code:'3', name:'Router', value:'10.20.1.1'},
+    {code:'6', name:'DNS Server', value:'10.20.1.53'},
+    {code:'51', name:'IP Address Lease Time', value:'3600'},
+    {code:'53', name:'DHCP Message Type', value:'Discover'},
+    {code:'54', name:'Server Identifier', value:'10.20.1.2'},
+    {code:'55', name:'Parameter Request List', value:'1,3,6,51'}
+  ],
+  localFiles:[
+    {name:'frontend-dist.zip', size:'18.4 MB', path:'D:/build/frontend-dist.zip'},
+    {name:'release-notes.md', size:'3.2 KB', path:'D:/build/release-notes.md'},
+    {name:'config.prod.yaml', size:'4.6 KB', path:'D:/build/config.prod.yaml'}
+  ],
+  notes:[
+    {icon:'i-check', tone:'ok', title:'构建配置已保存', text:'merged.build.yaml · 08:32'},
+    {icon:'i-alert', tone:'warn', title:'采集任务中断', text:'capture-task-2 · SSH 通道中断 · 08:45'},
+    {icon:'i-info', tone:'info', title:'设备检测完成', text:'4 台设备 · 3 在线 / 1 离线 · 08:30'},
+    {icon:'i-shield', tone:'', title:'偏好已写入本机', text:'codertool.ui.v5 · 配置与草稿均在本地'}
+  ]
+};
+
+const S = {
+  active:'dashboard', tabs:['dashboard'], scale:100, theme:'light', reduce:false,
+  env:'生产环境', collapsed:false, cmd:'', cmdCur:0,
+  /* 采集 */
+  range:'1 小时', logChecks:{}, collectDir:'D:/codertool/logs', collectNode:'全部节点',
+  /* 构建 */
+  buildStep:1, branch:'main', buildBackup:true, buildFiles:['frontend-dist.zip','config.prod.yaml'], buildTarget:'node-0',
+  /* 任务 */
+  taskFilter:'全部', taskSel:'capture-task-3', taskQuery:'',
+  /* 配置 */
+  cfgGroup:'log', cfgSel:'lab.logger.yaml', cfgQuery:'', cfgDraft:'', cfgDirty:false,
+  /* 设备 */
+  devGroup:'全部', devSel:'node-0',
+  /* DHCP */
+  dhcpProto:'v4', dhcpMode:'直连', dhcpClient:'00:1A:2B:3C:4D:5E', dhcpHost:'codertool-lab',
+  /* 同步 */
+  syncTarget:'/opt/app/releases', syncFiles:['frontend-dist.zip','release-notes.md','config.prod.yaml'],
+  /* API */
+  apiDoc:'core', apiItem:'POST /logs/collect', apiMethod:'POST', apiPath:'/logs/collect', apiHeaders:'{\n  "Content-Type": "application/json"\n}', apiBody:'{\n  "range": "1h",\n  "nodes": ["node-0"]\n}', apiPre:false,
+  /* 远端 */
+  remoteDev:'node-0', remotePath:'/opt/app/logs',
+  /* 设置 */
+  followSystem:false, console:true,
+  /* 服务 */
+  svc:{bridge:true, ssh:false, collect:true, release:true},
+  logs:[], confirm:null, pop:null, activityOpen:false
+};
+
+/* ===================== 工具函数 ===================== */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico = (n,c='')=>`<svg class="ico ${c}"><use href="#${n}"/></svg>`;
+const badge = (t,tone='')=>`<span class="badge ${tone}">${t}</span>`;
+const card = (title,body,opt={})=>`
+  <div class="card">
+    ${title!==null?`<div class="cardhd"><h2>${title}</h2>${opt.sub?`<span class="sub">${opt.sub}</span>`:''}<span class="spacer"></span>${opt.tools||''}</div>`:''}
+    <div class="cardbd ${opt.flush?'flush':''} ${opt.tight?'tight':''}">${body}</div>
+    ${opt.foot?`<div class="cardfoot">${opt.foot}</div>`:''}
+  </div>`;
+const kv = (k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+const seg = (group,items,val)=>`<div class="seg">${items.map(i=>{
+  const [v,l]=Array.isArray(i)?i:[i,i];
+  return `<button data-set="${group}" data-val="${esc(v)}" class="${String(val)===String(v)?'on':''}">${l}</button>`;
+}).join('')}</div>`;
+const btn = (label,act,opt={})=>`<button class="btn ${opt.tone||''} ${opt.sm?'sm':''} ${opt.lg?'lg':''}" data-do="${act}" ${opt.val!==undefined?`data-val="${esc(opt.val)}"`:''} ${opt.disabled?'disabled':''}>${opt.icon?ico(opt.icon,'sm'):''}${label}</button>`;
+const check = (state)=>`<span class="check ${state}">${state==='on'?ico('i-check'):state==='part'?`<span style="font-size:11px;font-weight:800">–</span>`:''}</span>`;
+const field = (label,control,hint='')=>`<div class="field"><label>${label}</label>${control}${hint?`<span class="hint">${hint}</span>`:''}</div>`;
+const note = (text,tone='')=>`<div class="note ${tone}">${ico(tone==='warn'?'i-alert':'i-info')}<span>${text}</span></div>`;
+const empty = (icon,title,text)=>`<div class="empty">${ico(icon)}<b>${title}</b><p>${text}</p></div>`;
+const stateBadge = s => s==='running'?badge('<span class="dot"></span>运行中','info'):s==='done'?badge('<span class="dot"></span>成功','ok'):s==='failed'?badge('<span class="dot"></span>失败','hot'):badge('待执行');
+const now = ()=>new Date().toLocaleTimeString('zh-CN',{hour12:false});
+function log(msg,tone=''){
+  S.logs.push({t:now(),msg,tone});
+  if(S.logs.length>120)S.logs.shift();
+  renderActivity();
+}
+function toast(msg,tone=''){
+  const el=document.createElement('div');
+  el.className='toast '+tone;
+  el.innerHTML=ico(tone==='ok'?'i-check':tone==='warn'||tone==='err'?'i-alert':'i-info')+`<span>${esc(msg)}</span>`;
+  $('#toastwrap').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .2s';setTimeout(()=>el.remove(),220)},2600);
+}
+/* ===================== 视图 ===================== */
+const VIEWS = {};
+
+/* 01 工作台 */
+VIEWS.dashboard = ()=>{
+  const online=DATA.devices.filter(d=>d.state==='online').length;
+  const ok=DATA.tasks.filter(t=>t.state==='done').length;
+  const heroChips=[['设备',`${online}/${DATA.devices.length} 在线`],['配置',`${Object.values(S.configs).reduce((n,a)=>n+a.length,0)} 份`],
+    ['今日任务',`${DATA.tasks.length} 条`],['Bridge','12 ms']];
+  const metrics=[
+    ['i-monitor','设备在线',`${online}<span style="font-size:.9rem;color:var(--ink-3);font-weight:500"> / ${DATA.devices.length}</span>`,'较昨日','持平',''],
+    ['i-list','今日任务',String(DATA.tasks.length),`成功 ${ok} · 失败 1 · 运行中 1`,'',''],
+    ['i-download','今日采集','6 类','近 1 小时 · 3 个节点','',''],
+    ['i-activity','Bridge 时延','12 ms','较昨日','↓ 3 ms','up']
+  ];
+  const recent=DATA.tasks.slice(0,4);
+  return {
+    desc:'一眼看清环境状态、最近活动与常用入口；所有数值来自当前会话的真实上下文。',
+    actions:[btn('功能地图','map',{icon:'i-help'}),btn('刷新数据','refresh',{icon:'i-refresh'})],
+    canvas:`
+      <div class="hero">
+        <div class="grow"><h2 id="heroGreeting">下午好，欢迎回到工作区</h2>
+          <p>Windows 桌面端 · 当前运行于 <b>${esc(S.env)}</b> · <span id="heroDate"></span>。下面是本会话的运行概况。</p>
+          <div class="chips">${heroChips.map(c=>`<span class="chip">${c[0]} <b>${esc(c[1])}</b></span>`).join('')}</div>
+        </div>
+        <button class="btn primary lg" data-do="cmd">${ico('i-search','sm')}快速开始</button>
+      </div>
+      <div class="grid4">${metrics.map(m=>`
+        <div class="metric"><div class="cap">${ico(m[0])}<span>${m[1]}</span></div>
+          <div class="val">${m[2]}</div>
+          <div class="foot">${m[3]}${m[5]?` <span class="${m[5]}">${m[4]}</span>`:''}</div>
+        </div>`).join('')}</div>
+      ${card('常用操作',`<div class="grid4" style="gap:10px">
+        ${[['collect','日志采集','多节点日志配置与采集','i-download',''],['build','编译与发布','四步流程与执行前校验','i-box','c'],
+           ['sync','文件同步','本地文件与传输计划','i-cloud','b'],['configs','配置管理','四类 YAML 与默认值','i-layers','d']].map(q=>`
+          <button class="quick" data-tab="${q[0]}"><span class="qi ${q[4]}">${ico(q[3],'lg')}</span>
+            <span class="grow"><b>${q[1]}</b><small>${q[2]}</small></span>${ico('i-chev','arw')}</button>`).join('')}
+      </div>`,{sub:'按使用频率排列'})}
+      ${card('最近任务',`
+        <table class="table"><thead><tr><th>任务</th><th>类型</th><th>节点</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>
+        ${recent.map(t=>`<tr data-sel="task" data-val="${t.id}" style="cursor:pointer"><td><b>${t.name}</b><div class="tiny mono dim">${t.id}</div></td>
+          <td>${badge(t.type,t.type==='日志采集'?'info':'')}</td><td class="mono">${t.node}</td><td>${stateBadge(t.state)}</td>
+          <td class="dim">${t.time}</td><td><button class="btn tiny ghost" data-do="copy-id" data-val="${t.id}">${ico('i-copy','sm')}复制 ID</button></td></tr>`).join('')}
+        </tbody></table>`,{sub:'仅显示最近 4 条 · 本次会话',flush:true,tools:btn('查看全部','goto-tasks',{sm:true,tone:'ghost'})})}`,
+    inspector:`
+      ${card('节点健康',`
+        <div class="row" style="gap:16px;flex-wrap:nowrap">
+          <div class="donut" style="background:conic-gradient(var(--blue) 0 75%,var(--surface-3) 75% 100%)"><div class="in"><b>75%</b><small>在线率</small></div></div>
+          <div style="flex:1;min-width:0">${DATA.devices.slice(0,3).map(d=>`
+            <div style="margin-bottom:11px"><div class="row" style="justify-content:space-between;font-size:.72rem;margin-bottom:5px"><b>${d.id}</b><span class="dim">${d.cpu}%</span></div>
+            <div class="progress ${d.cpu>60?'':'ok'}"><i style="width:${d.cpu}%"></i></div></div>`).join('')}</div>
+        </div>
+        <div class="hr"></div>${kv('在线 / 总数','3 / 4')}${kv('SSH 就绪','2 / 4')}${kv('离线节点','edge-b')}`,
+        {tools:btn('管理','goto-devices',{sm:true,tone:'ghost'})})}
+      ${card('服务状态',`
+        ${[['bridge','Bridge 通道','i-link'],['ssh','SSH 公钥通道','i-key'],['collect','采集服务','i-download'],['release','发布通道','i-box']].map(s=>`
+          <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line-3)">
+            <span style="display:flex;align-items:center;gap:8px;font-size:.75rem">${ico(s[2],'sm')}${s[1]}</span>
+            <button class="switch ${S.svc[s[0]]?'on':''}" data-do="svc" data-val="${s[0]}" title="切换 ${s[1]}"></button>
+          </div>`).join('')}
+        <div class="note" style="margin-top:12px">${ico('i-info')}<span>SSH 通道初始为关闭，与「SSH 就绪 2 / 4」一致；开关仅改变预览态。</span></div>`,{sub:'可切换 · 演示态'})}
+      ${card('四类配置默认值',`
+        <div class="list">${[['log','日志收集','i-download'],['sync','文件同步','i-cloud'],['build','编译与发布','i-box'],['dhcp','DHCP 报文模拟','i-pulse']].map(c=>{
+          const def=(S.configs[c[0]]||[]).find(x=>x.tag==='默认');
+          return `<button class="listitem" data-tab="configs" data-val="${c[0]}">${ico(c[2])}<span class="grow"><b>${c[1]}</b><small>${def?esc(def.id):'未设置默认'}</small></span><span class="cnt">${def?'默认':'—'}</span></button>`;
+        }).join('')}</div>`,{flush:true})}`
+  };
+};
+
+/* 02 任务中心 */
+VIEWS.tasks = ()=>{
+  const list=DATA.tasks.filter(t=>S.taskQuery?`${t.id} ${t.name} ${t.node}`.toLowerCase().includes(S.taskQuery.toLowerCase()):true);
+  const shown=list.filter(t=>S.taskFilter==='全部'||(S.taskFilter==='运行中'&&t.state==='running')||(S.taskFilter==='成功'&&t.state==='done')||(S.taskFilter==='失败'&&t.state==='failed'));
+  const cur=DATA.tasks.find(t=>t.id===S.taskSel)||DATA.tasks[0];
+  const stats=[['全部任务',DATA.tasks.length,'i-list',''],['运行中',DATA.tasks.filter(t=>t.state==='running').length,'i-activity','info'],
+    ['成功',DATA.tasks.filter(t=>t.state==='done').length,'i-check','ok'],['失败',DATA.tasks.filter(t=>t.state==='failed').length,'i-alert','hot']];
+  return {
+    desc:'列表与详情并排查看；搜索可定位完整任务 ID，状态筛选不改变当前选中任务的输出。',
+    actions:[btn('刷新任务','refresh',{icon:'i-refresh'}),btn('导出执行记录','export-tasks',{icon:'i-download'})],
+    canvas:`
+      <div class="grid4">${stats.map(s=>`<div class="metric"><div class="cap">${ico(s[2])}<span>${s[0]}</span></div><div class="val">${s[1]}</div><div class="foot">本次会话</div></div>`).join('')}</div>
+      ${card('任务列表',`
+        <table class="table"><thead><tr><th>任务 ID</th><th>类型</th><th>节点</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody id="taskRows">
+        ${shown.map(t=>`<tr data-sel="task" data-val="${t.id}" class="${t.id===S.taskSel?'sel':''}" style="cursor:pointer">
+          <td><b>${t.name}</b><div class="tiny mono dim">${t.id}</div></td><td>${badge(t.type,t.type==='日志采集'?'info':'')}</td>
+          <td class="mono">${t.node}</td><td>${stateBadge(t.state)}</td><td class="dim">${t.time}</td>
+          <td><button class="btn tiny ghost" data-do="copy-id" data-val="${t.id}">${ico('i-copy','sm')}ID</button></td></tr>`).join('')}
+        ${shown.length?'' :`<tr><td colspan="6">${empty('i-search','没有匹配的任务','调整状态筛选或清空搜索关键词。')}</td></tr>`}
+        </tbody></table>`,{flush:true,sub:`${shown.length} / ${DATA.tasks.length} 条`,
+        tools:`<div class="row" style="gap:6px"><input class="input" id="taskQuery" data-bind="taskQuery" value="${esc(S.taskQuery)}" placeholder="搜索任务 ID / 名称 / 节点" style="width:200px;height:28px;font-size:.72rem">${seg('taskFilter',['全部','运行中','成功','失败'],S.taskFilter)}</div>`})}
+      ${card('步骤输出',`
+        <div class="row" style="justify-content:space-between;margin-bottom:12px"><b style="font-size:.79rem">${esc(cur.id)}</b>${stateBadge(cur.state)}</div>
+        <div class="progress ${cur.state==='failed'?'hot':cur.state==='done'?'ok':''}"><i style="width:${cur.progress}%"></i></div>
+        <div class="tiny dim" style="margin:7px 0 14px">完成度 ${cur.progress}%</div>
+        ${cur.steps.map((s,i)=>`<div class="row" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--line-3);font-size:.74rem">
+          <span class="badge ${i<cur.steps.length-1||cur.state==='done'?'ok':cur.state==='failed'&&i===cur.steps.length-1?'hot':''}">${String(i+1).padStart(2,'0')}</span>
+          <span style="flex:1">${esc(s)}</span><span class="dim tiny">${i<2?'已完成':cur.state==='running'&&i===2?'进行中':''}</span></div>`).join('')}`)}`,
+    inspector:`
+      ${card('当前任务',`
+        ${kv('完整 ID',`<span class="mono" style="font-size:.70rem">${cur.id}</span>`)}${kv('类型',cur.type)}${kv('目标节点',cur.node)}
+        ${kv('开始时间',cur.time)}${kv('状态',cur.state==='running'?'运行中':cur.state==='done'?'成功':'失败')}
+        <div class="hr"></div>
+        <div class="row">${btn('复制完整 ID','copy-id',{val:cur.id,icon:'i-copy',sm:true})}${btn('取消任务','cancel-task',{icon:'i-x',sm:true,disabled:cur.state!=='running'})}</div>`)}
+      ${card('关于任务数据',`
+        <div class="note info">${ico('i-info')}<span>任务仅来自 start 返回的任务 ID 与 PollEvents 事件；不生成持久历史，也不会模拟重试成功。</span></div>
+        <div class="hr"></div>${kv('清空日志','不影响任务输出')}${kv('刷新','不重置选中态')}`)}
+      ${card('快捷跳转',`
+        <div class="list">${[['collect','日志采集','i-download'],['build','编译与发布','i-box'],['sync','文件同步','i-cloud']].map(x=>
+          `<button class="listitem" data-tab="${x[0]}">${ico(x[1])}<span class="grow"><b>${x[0]==='collect'?'日志采集':x[0]==='build'?'编译与发布':'文件同步'}</b><small>发起同类新任务</small></span>${ico('i-chev','sm')}</button>`).join('')}</div>`,{flush:true})}`
+  };
+};
+
+/* 03 日志采集 */
+VIEWS.collect = ()=>{
+  const logsOn=DATA.logTypes.filter(t=>S.logChecks[t.id]==='on').length;
+  const nodesOn=S.devices.filter(d=>S.nodeChecks[d.id]==='on').length;
+  const allLogs=logsOn===DATA.logTypes.length?'on':logsOn===0?'off':'part';
+  const allNodes=nodesOn===S.devices.length?'on':nodesOn===0?'off':'part';
+  const rangeMap={'15 分钟':'09:30:37','1 小时':'08:45:37','6 小时':'03:45:37','24 小时':'昨日 09:45:37'};
+  return {
+    desc:'先配置采集范围，再选择节点与日志类型；右侧执行计划随每一项选择实时联动。',
+    actions:[badge('实时联动','info'),btn('载入当前配置','load-config',{icon:'i-refresh'}),btn('开始采集','start-collect',{icon:'i-play',tone:'primary'})],
+    canvas:`
+      ${card('采集条件',`
+        <div class="grid2" style="gap:18px">
+          <div>${field('时间范围',seg('range',['15 分钟','1 小时','6 小时','24 小时'],S.range))}
+            ${field('实际起止时间',`<input class="input mono" value="${rangeMap[S.range]} → 09:45:37" readonly>`)}</div>
+          <div>${field('保存目录',`<input class="input mono" data-bind="collectDir" value="${esc(S.collectDir)}">`)}
+            ${field('目标节点',`<select class="select" data-bind="collectNode">${['全部节点',...S.devices.map(d=>d.id)].map(n=>`<option ${S.collectNode===n?'selected':''}>${n}</option>`).join('')}</select>`)}</div>
+        </div>`,{tools:btn('保存本次设置','save-settings',{sm:true,tone:'ghost'})})}
+      <div class="grid2">
+        ${card('日志类型',`
+          <div class="checkline" data-check="log:all" style="border-bottom:1px solid var(--line-2);padding-bottom:11px"><span class="check ${allLogs}">${allLogs==='on'?ico('i-check'):allLogs==='part'?'–':''}</span><span class="grow"><b>全部日志类型</b></span><small>${logsOn} / ${DATA.logTypes.length}</small></div>
+          ${DATA.logTypes.map(t=>`<div class="checkline" data-check="log:${t.id}"><span class="check ${S.logChecks[t.id]==='on'?'on':''}">${S.logChecks[t.id]==='on'?ico('i-check'):''}</span>
+            <span class="grow"><b>${t.label}</b><div class="tiny mono dim">${t.path}</div></span><small>${t.node}</small></div>`).join('')}`,
+          {flush:false,tight:true,tools:btn('全选','check-all',{sm:true,tone:'ghost'})+btn('清空','check-none',{sm:true,tone:'ghost'})})}
+        ${card('采集节点',`
+          <div class="checkline" data-check="node:all" style="border-bottom:1px solid var(--line-2);padding-bottom:11px"><span class="check ${allNodes}">${allNodes==='on'?ico('i-check'):allNodes==='part'?'–':''}</span><span class="grow"><b>全部节点</b></span><small>${nodesOn} / ${S.devices.length}</small></div>
+          ${S.devices.map(d=>`<div class="checkline" data-check="node:${d.id}"><span class="check ${S.nodeChecks[d.id]==='on'?'on':''}">${S.nodeChecks[d.id]==='on'?ico('i-check'):''}</span>
+            <span class="grow"><b>${d.id}</b><div class="tiny dim">${d.ip} · ${d.group}</div></span><small>${d.state==='online'?badge('在线','ok'):badge('离线','hot')}</small></div>`).join('')}`,{tight:true})}
+      </div>
+      ${card('采集摘要',`
+        <div class="row" style="gap:22px;flex-wrap:wrap">
+          <div><div class="tiny dim">日志类型</div><div style="font-size:1.3rem;font-weight:700" id="collectCount">${logsOn} 类</div></div>
+          <div><div class="tiny dim">目标节点</div><div style="font-size:1.3rem;font-weight:700" id="nodeCount">${nodesOn} 台</div></div>
+          <div><div class="tiny dim">时间窗口</div><div style="font-size:1.3rem;font-weight:700" id="planRange">${S.range}</div></div>
+          <div><div class="tiny dim">预计数据量</div><div style="font-size:1.3rem;font-weight:700">${(logsOn*3.2*nodesOn/2).toFixed(1)} MB</div></div>
+        </div>`,{sub:'随选择实时更新'})}`,
+    inspector:`
+      ${card('执行计划',`
+        ${kv('配置来源','当前会话设置')}${kv('时间窗',S.range)}${kv('日志类型',`${logsOn} 类`)}${kv('节点',`${nodesOn} 台`)}
+        ${kv('保存目录',`<span class="mono" style="font-size:.68rem">${esc(S.collectDir)}</span>`)}${kv('执行方式','SSH 下载 · 可取消')}
+        <div class="hr"></div><div class="row">${btn('开始采集','start-collect',{icon:'i-play',tone:'primary'})}${btn('取消','cancel-collect',{icon:'i-x'})}</div>`)}
+      ${card('前置检查',`
+        <div class="row" style="gap:9px;padding:7px 0;font-size:.74rem">${ico(S.svc.bridge?'i-check':'i-alert','sm')}<span style="flex:1">Bridge 通道</span>${badge(S.svc.bridge?'正常':'未连接',S.svc.bridge?'ok':'hot')}</div>
+        <div class="row" style="gap:9px;padding:7px 0;font-size:.74rem">${ico(S.svc.ssh?'i-check':'i-alert','sm')}<span style="flex:1">SSH 公钥通道</span>${badge(S.svc.ssh?'就绪':'未就绪',S.svc.ssh?'ok':'warn')}</div>
+        <div class="note warn" style="margin-top:10px">${ico('i-alert')}<span>采集会实际调用 logs.startDownload；离线节点不会自动生成成功结果。</span></div>`)}
+      ${card('配置入口',`
+        <div class="list">${[['configs','管理采集配置','i-layers'],['devices','检查设备连接','i-monitor'],['tasks','查看采集任务','i-list']].map(x=>
+          `<button class="listitem" data-tab="${x[0]}">${ico(x[2])}<span class="grow"><b>${x[1]}</b></span>${ico('i-chev','sm')}</button>`).join('')}</div>`,{flush:true})}`
+  };
+};
+
+/* 04 编译与发布 */
+VIEWS.build = ()=>{
+  const steps=[['1','配置参数','选择 YAML 与分支'],['2','选择文件','构建产物与附件'],['3','目标与更新','发布节点与备份'],['4','执行与校验','核对后开始构建']];
+  const n=S.buildStep;
+  let body='';
+  if(n===1){
+    body=`<div class="grid2">
+      ${card('构建配置',`${field('配置文件',`<select class="select" data-bind="buildCfg">${S.configs.build.map(c=>`<option ${c.id===S.buildCfg?'selected':''}>${c.id}</option>`).join('')}</select>`)}
+        ${field('目标分支',`<input class="input mono" data-bind="branch" value="${esc(S.branch)}">`)}
+        <div class="row" style="justify-content:space-between;padding:9px 0;font-size:.75rem"><span>构建前自动备份</span><button class="switch ${S.buildBackup?'on':''}" data-do="build-backup"></button></div>`)}
+      ${card('参数说明',`
+        ${kv('配置类别','编译与发布')}${kv('默认配置','merged.build.yaml')}${kv('参数持久化','本机执行偏好')}
+        <div class="hr"></div><div class="note info">${ico('i-info')}<span>此处修改仅作用于本次执行，不会写回 YAML；如需长期生效请到配置管理修改文件。</span></div>`)}
+    </div>`;
+  }else if(n===2){
+    body=card('选择构建文件',`
+      <div class="list">${DATA.localFiles.map(f=>{
+        const on=S.buildFiles.includes(f.name);
+        return `<div class="checkline" data-do="build-file" data-val="${esc(f.name)}"><span class="check ${on?'on':''}">${on?ico('i-check'):''}</span>
+          <span class="grow"><b>${f.name}</b><div class="tiny mono dim">${f.path}</div></span><small>${f.size}</small></div>`;
+      }).join('')}</div>
+      <div class="hr"></div><div class="row">${btn('添加本地文件','add-files',{icon:'i-plus',sm:true})}${btn('清空选择','build-files-none',{sm:true,tone:'ghost'})}<span class="spacer"></span><span class="dim tiny">已选 ${S.buildFiles.length} 个</span></div>`,
+      {sub:'文件选择按配置稳定 ID 保存在本机'});
+  }else if(n===3){
+    body=`<div class="grid2">
+      ${card('发布目标',`${field('目标设备',`<select class="select" data-bind="buildTarget">${S.devices.map(d=>`<option ${d.id===S.buildTarget?'selected':''}>${d.id} · ${d.ip}</option>`).join('')}</select>`)}
+        ${field('更新策略',seg('buildPolicy',['全量替换','增量更新','仅打包'],S.buildPolicy))}
+        <div class="row" style="justify-content:space-between;padding:9px 0;font-size:.75rem"><span>发布前备份远端版本</span><button class="switch ${S.buildBackup?'on':''}" data-do="build-backup"></button></div>`)}
+      ${card('目标节点状态',`
+        <div class="row" style="gap:14px;margin-bottom:12px">${ico('i-monitor','lg')}<div><b style="font-size:.82rem">${S.buildTarget}</b><div class="tiny dim">Ubuntu 22.04 · SSH 已就绪</div></div></div>
+        ${kv('在线状态','在线')}${kv('磁盘可用','42.6 GB')}${kv('上次发布','08:32:18')}
+        <div class="note" style="margin-top:12px">${ico('i-info')}<span>切换目标设备不会改变已选文件与分支。</span></div>`)}
+    </div>`;
+  }else{
+    body=`${card('执行前核对',`
+      <div class="list">
+        ${[['配置文件','merged.build.yaml'],['目标分支',S.branch],['构建文件',`${S.buildFiles.length} 个 · ${S.buildFiles.join(' / ')||'未选择'}`],
+           ['发布目标',S.buildTarget],['更新策略',S.buildPolicy],['发布前备份',S.buildBackup?'开启':'关闭']].map(r=>
+          `<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line-3);font-size:.76rem"><span class="dim">${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}
+      </div>
+      <div class="hr"></div><div class="row">${btn('开始编译发布','start-build',{icon:'i-play',tone:'primary',lg:true})}${btn('返回修改参数','build-back',{icon:'i-chev'})}</div>`,{sub:'所有参数来自前三个步骤'})}
+      ${card('校验项',`
+        <div class="grid2" style="gap:10px">
+          ${[['配置可读取','ok'],['目标节点在线','ok'],['SSH 公钥就绪','warn'],['磁盘空间充足','ok']].map(c=>
+            `<div class="row" style="gap:9px;font-size:.74rem">${ico(c[1]==='ok'?'i-check':'i-alert','sm')}<span>${c[0]}</span><span class="spacer"></span>${badge(c[1]==='ok'?'通过':'待确认',c[1]==='ok'?'ok':'warn')}</div>`).join('')}
+        </div>`)}`;
+  }
+  return {
+    desc:'四个步骤对应四段真实工作区；切换步骤即切换内容，回退保留已做的分支与文件选择。',
+    actions:[btn('恢复配置参数','restore-params',{icon:'i-refresh'}),btn('开始编译发布','start-build',{icon:'i-play',tone:'primary'})],
+    canvas:`<div class="steps">${steps.map((s,i)=>`<button class="step ${n===i+1?'on':''} ${n>i+1?'done':''}" data-set="buildStep" data-val="${i+1}">
+      <span class="n">${n>i+1?ico('i-check','sm'):s[0]}</span><span><b>${s[1]}</b><small>${s[2]}</small></span></button>`).join('')}</div>${body}
+      ${note('能力边界：编译通过 profiles.read / profiles.save 读取配置，执行使用 build.start；文件、目标、更新与备份选择属于本机执行偏好。')}`,
+    inspector:`
+      ${card('计划摘要',`
+        ${kv('当前步骤',`${n} / 4 · ${steps[n-1][1]}`)}${kv('配置文件',S.buildCfg)}${kv('分支',S.branch)}
+        ${kv('文件',`${S.buildFiles.length} 个`)}${kv('目标',S.buildTarget)}${kv('备份',S.buildBackup?'开启':'关闭')}
+        <div class="hr"></div><div class="row">${btn(n<4?'下一步':'重新核对','build-next',{icon:'i-arrow',sm:true,tone:n<4?'primary':''})}</div>`)}
+      ${card('下一步操作',`
+        <div class="list">${n<4?`<button class="listitem" data-set="buildStep" data-val="${n+1}">${ico('i-arrow')}<span class="grow"><b>前往「${steps[n][1]}」</b><small>保留当前已填参数</small></span>${ico('i-chev','sm')}</button>`:''}
+          <button class="listitem" data-tab="configs">${ico('i-layers')}<span class="grow"><b>编辑构建配置</b><small>修改 YAML 与默认值</small></span>${ico('i-chev','sm')}</button>
+          <button class="listitem" data-tab="tasks">${ico('i-list')}<span class="grow"><b>查看发布任务</b><small>跟踪执行输出</small></span>${ico('i-chev','sm')}</button></div>`,{flush:true})}
+      ${card('偏好与回退',`
+        <div class="note info">${ico('i-info')}<span>步骤回退时保留分支、文件选择与目标设备；「恢复配置参数」才会把参数还原到配置默认值。</span></div>`)}`
+  };
+};
+
+/* 05 文件同步 */
+VIEWS.sync = ()=>{
+  return {
+    desc:'先整理本地文件与远端目标，再复核传输计划；远端读写尚未接入，本页保持只读预览。',
+    actions:[badge('只读预览','warn'),btn('添加本地文件','add-files',{icon:'i-plus'}),btn('扫描目录','scan-dir',{icon:'i-folder'})],
+    canvas:`<div class="grid2">
+      ${card('本地文件',`
+        <div class="list">${S.syncFiles.map(f=>{const d=DATA.localFiles.find(x=>x.name===f)||{name:f,size:'—',path:'本地选取'};
+          return `<div class="listitem"><span class="grow"><b>${esc(d.name)}</b><small class="mono">${esc(d.path)}</small></span><span class="cnt">${d.size}</span>
+            <button class="btn tiny ghost" data-do="sync-remove" data-val="${esc(f)}">${ico('i-x','sm')}</button></div>`}).join('')}
+          ${S.syncFiles.length?'':empty('i-folder','尚未选择文件','点击右上角「添加本地文件」或「扫描目录」。')}</div>`,{flush:true,sub:`${S.syncFiles.length} 个文件`,
+        tools:btn('清空','sync-clear',{sm:true,tone:'ghost'})})}
+      ${card('远端位置',`
+        ${field('目标设备',`<select class="select" data-bind="syncDev">${S.devices.map(d=>`<option ${d.id===S.syncDev?'selected':''}>${d.id} · ${d.ip}</option>`).join('')}</select>`)}
+        ${field('远端目录',`<input class="input mono" data-bind="syncTarget" value="${esc(S.syncTarget)}">`)}
+        <div class="row">${btn('浏览远端目录','browse-remote',{icon:'i-folder',sm:true,disabled:true})}${badge('未接入','warn')}</div>
+        <div class="note warn" style="margin-top:12px">${ico('i-alert')}<span>远端浏览与同步执行依赖通用远端读写能力，当前版本未接入，不会生成虚假文件树。</span></div>`)}
+    </div>
+    ${card('传输计划',`
+      <div class="grid4" style="gap:12px">
+        ${[['文件数',`${S.syncFiles.length} 个`],['预计大小',S.syncFiles.length?`${(S.syncFiles.length*7.4).toFixed(1)} MB`:'—'],['目标设备',S.syncDev],['目标目录',S.syncTarget]].map(x=>
+          `<div style="padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2)"><div class="tiny dim">${x[0]}</div><div style="font-size:.95rem;font-weight:670;margin-top:6px;word-break:break-all">${esc(x[1])}</div></div>`).join('')}
+      </div>
+      <div class="hr"></div>
+      <div class="row" style="justify-content:space-between"><span class="dim tiny">计划随本地文件与目标输入实时更新 · 仅本机草稿</span>
+        ${btn('开始同步','start-sync',{icon:'i-play',tone:'primary',disabled:true})}</div>`,{sub:'同步不可执行'})}`,
+    inspector:`
+      ${card('连接上下文',`
+        ${kv('当前环境',S.env)}${kv('目标设备',S.syncDev)}${kv('SSH 通道',S.svc.ssh?'就绪':'未就绪')}${kv('目录扫描','本地只读')}
+        <div class="hr"></div>${btn('检查连接','check-ssh',{icon:'i-link',sm:true})}`)}
+      ${card('能力边界',`
+        <div class="note warn">${ico('i-alert')}<span>本地文件选择、移除、清空与目录扫描有真实状态；远端浏览、上传与同步执行保持禁用并说明原因。</span></div>
+        <div class="hr"></div>${kv('原生文件选择','支持')}${kv('远端读写','未接入')}${kv('同步执行','禁用')}`)}
+      ${card('相关工具',`
+        <div class="list">${[['files','远端目录'],['devices','设备管理'],['tasks','任务中心']].map(x=>
+          `<button class="listitem" data-tab="${x[0]}">${ico('i-folder')}<span class="grow"><b>${x[1]}</b></span>${ico('i-chev','sm')}</button>`).join('')}</div>`,{flush:true})}`
+  };
+};
+
+/* 06 DHCP 报文模拟 */
+VIEWS.dhcp = ()=>{
+  const isRelay=S.dhcpMode==='中继';
+  return {
+    desc:'维护 DHCP 参数草稿与 JSON 预览；协议、中继、Options 与身份字段各自独立，发送与抓包保持禁用。',
+    actions:[badge('草稿模式','warn'),btn('导入参数','dhcp-import',{icon:'i-import'}),btn('本地保存','save-draft',{icon:'i-save',tone:'primary'})],
+    canvas:`
+      ${card('场景设置',`
+        <div class="grid2" style="gap:20px">
+          <div>${field('协议版本',seg('dhcpProto',[['v4','DHCPv4'],['v6','DHCPv6']],S.dhcpProto))}
+            ${field('接入方式',seg('dhcpMode',['直连','中继'],S.dhcpMode))}</div>
+          <div>${field('客户端标识',`<input class="input mono" data-bind="dhcpClient" value="${esc(S.dhcpClient)}">`)}
+            ${isRelay?field('中继地址',`<input class="input mono" data-bind="dhcpRelay" value="${esc(S.dhcpRelay)}">`):''}</div>
+        </div>`,{sub:'v4 / v6 字段互相隔离'})}
+      <div class="grid2">
+        ${card('身份参数',`
+          ${field('主机名',`<input class="input" data-bind="dhcpHost" value="${esc(S.dhcpHost)}">`)}
+          ${field('事务 ID',`<input class="input mono" data-bind="dhcpXid" value="${esc(S.dhcpXid)}">`)}
+          ${field('请求地址',`<input class="input mono" data-bind="dhcpRequest" value="${esc(S.dhcpRequest)}">`)}
+          ${kv('报文类型',S.dhcpProto==='v4'?'DHCP Discover':'Solicit')}`)}
+        ${card('Options',`
+          <div class="list">${S.options.map((o,i)=>`<div class="row" style="gap:9px;padding:7px 0;border-bottom:1px solid var(--line-3)">
+            <span class="badge info mono">${esc(o.code)}</span><span style="flex:1;min-width:0;font-size:.74rem"><b>${esc(o.name)}</b><div class="tiny mono dim">${esc(o.value)}</div></span>
+            <button class="btn tiny ghost" data-do="opt-edit" data-val="${i}">${ico('i-edit','sm')}</button>
+            <button class="btn tiny ghost" data-do="opt-del" data-val="${i}">${ico('i-trash','sm')}</button></div>`).join('')}
+          ${S.optEdit?`<div class="row" style="gap:6px;padding-top:10px">
+            <input class="input mono" id="optCode" placeholder="Code" value="${esc(S.optEdit.code||'')}" style="width:70px">
+            <input class="input" id="optName" placeholder="名称" value="${esc(S.optEdit.name||'')}" style="flex:1;min-width:90px">
+            <input class="input mono" id="optValue" placeholder="值" value="${esc(S.optEdit.value||'')}" style="flex:1;min-width:90px">
+            <button class="btn sm primary" data-do="opt-save">保存</button><button class="btn sm ghost" data-do="opt-cancel">取消</button></div>`:''}</div>`,
+          {sub:`${S.options.length} 项 · 可增改删`,tools:btn('新增','opt-new',{sm:true,tone:'ghost',icon:'i-plus'})})}
+      </div>
+      ${card('参数预览',`<div class="codeblock" id="dhcpPreview"></div>`,{sub:'JSON · 随字段实时更新',
+        tools:btn('复制 JSON','dhcp-copy',{sm:true,tone:'ghost'})})}`,
+    inspector:`
+      ${card('草稿状态',`
+        ${kv('协议',S.dhcpProto==='v4'?'DHCPv4':'DHCPv6')}${kv('接入',S.dhcpMode)}${kv('Options',`${S.options.length} 项`)}
+        ${kv('存储','codertool.ui.v5')}${kv('保存状态',S.dhcpSaved?'已保存':'未保存')}
+        <div class="hr"></div>${btn('本地保存','save-draft',{icon:'i-save',sm:true,tone:'primary'})}`)}
+      ${card('未接入能力',`
+        <div class="row" style="justify-content:space-between;padding:7px 0;font-size:.74rem"><span>发送报文</span>${badge('未接入','warn')}</div>
+        <div class="row" style="justify-content:space-between;padding:7px 0;font-size:.74rem"><span>抓包与响应</span>${badge('未接入','warn')}</div>
+        <div class="row" style="justify-content:space-between;padding:7px 0;font-size:.74rem"><span>参数草稿 / 预览</span>${badge('可用','ok')}</div>
+        <div class="note warn" style="margin-top:10px">${ico('i-alert')}<span>本页只维护参数草稿与 JSON 预览，不展示模拟的响应结果。</span></div>`)}
+      ${card('配置入口',`
+        <div class="list"><button class="listitem" data-tab="configs">${ico('i-layers')}<span class="grow"><b>配置管理</b><small>DHCP 参数 YAML</small></span>${ico('i-chev','sm')}</button></div>`,{flush:true})}`
+  };
+};
+/* 07 API 测试 */
+VIEWS.api = ()=>{
+  const doc=S.apiDocs.find(d=>d.id===S.apiDoc)||S.apiDocs[0];
+  return {
+    desc:'维护多份 API 文档，编辑请求与批量执行计划；Swagger / OpenAPI 导入与脱敏导出可用，HTTPS 测试待后端接入。',
+    actions:[btn('新建集合','api-new-doc',{icon:'i-plus'}),btn('导入 Swagger / OpenAPI','import-api',{icon:'i-import',tone:'primary'})],
+    canvas:`
+      ${card('文档集合',`
+        <div class="grid3" style="gap:10px">${S.apiDocs.map(d=>`
+          <button class="quick" data-sel="apiDoc" data-val="${d.id}" style="${d.id===S.apiDoc?`border-color:var(--blue);background:var(--blue-wash)`:''}">
+            <span class="qi ${d.id==='edge'?'b':d.id==='legacy'?'d':''}">${ico('i-code','lg')}</span>
+            <span class="grow"><b>${esc(d.name)}</b><small>${esc(d.desc)}</small></span>
+            ${d.id===S.apiDoc?badge('当前','info'):''}</button>`).join('')}</div>`,{sub:'本地 CRUD · 持久化到 codertool.api.v1'})}
+      <div style="display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,1.3fr) minmax(190px,1fr);gap:14px;align-items:start">
+        ${card('接口树',`
+          <div class="list">${doc.items.map(it=>`<button class="listitem ${it===S.apiItem?'on':''}" data-sel="apiItem" data-val="${esc(it)}">
+            ${ico('i-pulse','sm')}<span class="grow"><b class="mono" style="font-size:.70rem">${esc(it)}</b></span></button>`).join('')}</div>`,{flush:true,sub:`${doc.items.length} 个接口`})}
+        ${card('请求编辑器',`
+          ${field('方法与路径',`<div class="row nowrap" style="gap:6px"><select class="select" data-bind="apiMethod" style="width:96px;flex:none">${['GET','POST','PUT','DELETE','PATCH'].map(m=>`<option ${S.apiMethod===m?'selected':''}>${m}</option>`).join('')}</select>
+            <input class="input mono" data-bind="apiPath" value="${esc(S.apiPath)}" style="flex:1;min-width:0"></div>`)}
+          ${field('Headers (JSON)',`<textarea class="ta" data-bind="apiHeaders" style="min-height:74px">${esc(S.apiHeaders)}</textarea>`)}
+          ${field('Body',`<textarea class="ta" data-bind="apiBody" style="min-height:96px">${esc(S.apiBody)}</textarea>`)}
+          <div class="row" style="justify-content:space-between;padding:6px 0;font-size:.74rem"><span>作为前置接口</span><button class="switch ${S.apiPre?'on':''}" data-do="api-pre"></button></div>`)}
+        ${card('批量计划',`
+          ${kv('执行顺序','拓扑排序')}${kv('前置接口',`${S.apiPreList.length} 个`)}${kv('循环依赖','已阻断')}${kv('失败策略','立即停止')}
+          <div class="hr"></div>
+          <div class="list" style="margin-bottom:12px">${S.apiPreList.length?S.apiPreList.map((p,i)=>`<div class="row" style="gap:8px;padding:6px 0;font-size:.72rem"><span class="badge">${i+1}</span><span class="grow mono">${esc(p)}</span>
+            <button class="btn tiny ghost" data-do="pre-remove" data-val="${esc(p)}">${ico('i-x','sm')}</button></div>`).join(''):`<div class="dim tiny" style="padding:6px 0">暂无前置接口</div>`}</div>
+          <div class="row">${btn('加入计划','pre-add',{sm:true,icon:'i-plus'})}${btn('导出','export-plan',{sm:true,icon:'i-download'})}</div>`)}
+      </div>
+      ${note('HTTPS 单接口测试与一键测试保持禁用：当前没有 TLS 后端能力，界面不会展示响应、耗时或 PASS / FAIL 假结果。','warn')}`,
+    inspector:`
+      ${card('当前文档',`
+        ${kv('名称',esc(doc.name))}${kv('格式',esc(doc.desc.split('·')[1]||'—'))}${kv('接口数',`${doc.items.length} 个`)}
+        ${kv('存储','codertool.api.v1')}
+        <div class="hr"></div><div class="row">${btn('重命名','api-rename',{sm:true,icon:'i-edit'})}${btn('删除','api-del-doc',{sm:true,icon:'i-trash'})}</div>`)}
+      ${card('导入与导出',`
+        <div class="list">${[['Swagger 2 · JSON','i-import'],['OpenAPI 3 · JSON / YAML','i-import'],['引用与冲突诊断','i-shield'],['脱敏导出计划','i-download']].map(x=>
+          `<div class="listitem" style="cursor:default">${ico(x[1])}<span class="grow"><b style="font-size:.73rem">${x[0]}</b></span>${badge('支持','ok')}</div>`).join('')}</div>
+        <div class="note info" style="margin-top:12px">${ico('i-info')}<span>敏感 Header / Query / Path 参数与 JSON 凭据字段导出时脱敏；变量提取只保存表达式，不执行代码。</span></div>`,{flush:false})}
+      ${card('未接入',`
+        <div class="row" style="justify-content:space-between;padding:7px 0;font-size:.74rem"><span>HTTPS 测试</span>${badge('禁用','warn')}</div>
+        <div class="row" style="justify-content:space-between;padding:7px 0;font-size:.74rem"><span>响应解析</span>${badge('禁用','warn')}</div>
+        <div class="hr"></div>${btn('一键 HTTPS 测试','https-test',{disabled:true})}`)}`
+  };
+};
+
+/* 08 设备管理 */
+VIEWS.devices = ()=>{
+  const groups=['全部',...Array.from(new Set([...S.devices.map(d=>d.group),...S.devGroups]))];
+  const list=S.devices.filter(d=>S.devGroup==='全部'||d.group===S.devGroup);
+  const cur=S.devices.find(d=>d.id===S.devSel)||list[0]||S.devices[0];
+  const f=S.deviceForm;
+  return {
+    desc:'分组、连接检测与设备信息集中维护；列表选中态同时驱动右侧表单与所有设备操作的目标。',
+    noInsp:true,
+    actions:[btn('批量检测','check-ssh',{icon:'i-link'}),btn('新增设备','add-device',{icon:'i-plus',tone:'primary'})],
+    canvas:`
+      <div style="display:grid;grid-template-columns:196px minmax(240px,1fr) minmax(280px,1.05fr);gap:14px;align-items:start">
+        ${card('设备分组',`
+          <div class="list">${groups.map(g=>`<button class="listitem ${S.devGroup===g?'on':''}" data-set="devGroup" data-val="${esc(g)}">
+            ${ico('i-folder')}<span class="grow"><b>${esc(g)}</b><small>${g==='全部'?S.devices.length:S.devices.filter(d=>d.group===g).length} 台设备</small></span></button>`).join('')}</div>`,{flush:true,
+          tools:btn('新建分组','new-group',{sm:true,tone:'ghost'})})}
+        ${card('设备列表',`
+          <table class="table"><thead><tr><th>设备</th><th>地址</th><th>状态</th></tr></thead><tbody>
+          ${list.map(d=>`<tr data-sel="dev" data-val="${d.id}" class="${d.id===S.devSel?'sel':''}" style="cursor:pointer">
+            <td><b>${esc(d.id)}</b><div class="tiny dim">${esc(d.role)}</div></td><td class="mono dim">${d.ip}</td>
+            <td>${d.state==='online'?badge('在线','ok'):badge('离线','hot')}</td></tr>`).join('')}
+          ${list.length?'':`<tr><td colspan="3">${empty('i-monitor','该分组暂无设备','切换分组或新增一台设备。')}</td></tr>`}
+          </tbody></table>`,{flush:true,sub:`${list.length} 台`})}
+        ${card(f?'新增 / 编辑设备':'连接信息',f?`
+          ${field('设备名称',`<input class="input" id="dfId" value="${esc(f.id)}" placeholder="node-2">`)}
+          ${field('IP 地址',`<input class="input mono" id="dfIp" value="${esc(f.ip)}" placeholder="10.20.1.13">`)}
+          ${field('登录用户',`<input class="input" id="dfUser" value="${esc(f.user)}" placeholder="ops">`)}
+          ${field('所属分组',`<input class="input" id="dfGroup" value="${esc(f.group)}" placeholder="生产节点">`)}
+          <div class="row">${btn('保存到设备库','device-save',{tone:'primary',sm:true})}${btn('取消','device-cancel',{sm:true})}</div>
+          <div class="note" style="margin-top:12px">${ico('i-info')}<span>保存调用 devices.save；模拟保存失败时输入会保留，不丢失已填内容。</span></div>`:`
+          <div class="row" style="gap:13px;margin-bottom:14px"><span class="qi" style="width:40px;height:40px;border-radius:12px;background:var(--blue-wash);color:var(--blue);display:grid;place-items:center">${ico('i-monitor','lg')}</span>
+            <div><b style="font-size:.95rem">${esc(cur.id)}</b><div class="tiny dim">${esc(cur.group)} · ${cur.os}</div></div>
+            <span class="spacer"></span>${cur.state==='online'?badge('在线','ok'):badge('离线','hot')}</div>
+          ${kv('IP 地址',`<span class="mono">${cur.ip}</span>`)}${kv('登录用户',cur.user)}${kv('操作系统',cur.os)}
+          ${kv('SSH 状态',cur.ssh)}${kv('用途',esc(cur.role))}${kv('CPU 负载',`${cur.cpu}%`)}
+          <div class="hr"></div>
+          <div class="row">${btn('编辑','device-edit',{sm:true,icon:'i-edit'})}${btn('连接检测','device-check',{sm:true,icon:'i-link'})}${btn('信任主机','device-trust',{sm:true,icon:'i-shield'})}</div>
+          <div class="row" style="margin-top:8px">${btn('删除设备','device-del',{sm:true,icon:'i-trash'})}${btn('安装 SSH 公钥','disabled-api',{sm:true,disabled:true})}</div>
+          <div class="note warn" style="margin-top:12px">${ico('i-alert')}<span>安装公钥需要 Bridge 与密码输入，当前预览不执行；设备操作仅改变本机设备库。</span></div>`,
+          {sub:f?'受控表单':'随列表选中同步'})}
+      </div>
+      ${card('操作说明',`
+        <div class="grid4" style="gap:10px">${[['分组命名','本机偏好，与设备库分开保存'],['备注与布局','按设备 ID 保存到本机'],['连接检测','调用 devices.check'],['公钥安装','需交互输入，预览禁用']].map(x=>
+          `<div style="padding:11px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2)"><b style="font-size:.74rem">${x[0]}</b><div class="tiny dim" style="margin-top:5px;line-height:1.5">${x[1]}</div></div>`).join('')}</div>`)}`
+  };
+};
+
+/* 09 配置管理 */
+VIEWS.configs = ()=>{
+  const cats=[['log','日志收集'],['sync','文件同步'],['build','编译与发布'],['dhcp','DHCP 报文模拟']];
+  const items=(S.configs[S.cfgGroup]||[]).filter(c=>S.cfgQuery?`${c.id} ${c.name}`.toLowerCase().includes(S.cfgQuery.toLowerCase()):true);
+  const cur=(S.configs[S.cfgGroup]||[]).find(c=>c.id===S.cfgSel)||items[0];
+  const body=S.cfgBodies[S.cfgGroup+'::'+(cur?cur.id:'')]||'# 未选择配置文件\n';
+  return {
+    desc:'四类配置目录，每类可维护多份 YAML；新建、复制、重命名、删除与默认值均有真实状态，编辑采用保存 / 放弃 / 差异三态。',
+    actions:[badge('本机保存','ok'),btn('新建配置文件','new-config',{icon:'i-plus',tone:'primary'})],
+    canvas:`
+      ${card('配置目录',`
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+          ${seg('cfgGroup',cats,S.cfgGroup)}
+          <input class="input" id="cfgQuery" data-bind="cfgQuery" value="${esc(S.cfgQuery)}" placeholder="在当前目录内搜索…" style="width:220px;height:32px;font-size:.73rem">
+        </div>`,{sub:'切换目录会检查未保存的编辑'})}
+      <div style="display:grid;grid-template-columns:minmax(210px,.8fr) minmax(320px,1.5fr);gap:14px;align-items:start">
+        ${card('实例列表',`
+          <div class="list" id="cfgList">${items.map(c=>`<button class="listitem ${cur&&c.id===cur.id?'on':''}" data-sel="cfg" data-val="${esc(c.id)}">
+            ${ico('i-file')}<span class="grow"><b>${esc(c.id)}</b><small>${esc(c.desc)}</small></span>
+            ${c.tag?badge(c.tag,'info'):''}</button>`).join('')}
+            ${items.length?'':empty('i-search','没有匹配的配置文件','清空局部搜索关键词。')}</div>`,{flush:true,sub:`${items.length} 份 · ${cats.find(c=>c[0]===S.cfgGroup)[1]}`})}
+        ${card(cur?`编辑器 · ${esc(cur.id)}`:'编辑器',`
+          ${cur?`<textarea class="ta" data-bind="cfgDraft" id="cfgEditor" style="min-height:250px">${esc(S.cfgDirty?S.cfgDraft:body)}</textarea>
+            <div class="row" style="margin-top:12px;gap:8px;align-items:center">
+              <span id="cfgDirtyFlag" class="badge ${S.cfgDirty?'warn':'ok'}">${S.cfgDirty?'有未保存修改':'与磁盘一致'}</span>
+              <span class="spacer"></span>${btn('放弃修改','cfg-discard',{sm:true})}${btn('查看差异','cfg-diff',{sm:true})}${btn('保存','cfg-save',{sm:true,tone:'primary'})}
+            </div>`:empty('i-file','请选择一份配置文件','从左侧实例列表中选择，或新建一份。')}`,
+          {sub:cur?`${cur.size} · ${cur.desc}`:''})}
+      </div>`,
+    inspector:`
+      ${card('文件操作',`
+        <div class="list">${[['cfg-new','新建配置','i-plus'],['cfg-copy','复制当前','i-copy'],['cfg-rename','重命名','i-edit'],
+          ['cfg-default','设为默认','i-check'],['cfg-del','删除配置','i-trash']].map(x=>
+          `<button class="listitem" data-do="${x[0]}">${ico(x[2])}<span class="grow"><b style="font-size:.74rem">${x[1]}</b></span>${ico('i-chev','sm')}</button>`).join('')}</div>`,{flush:true})}
+      ${card('当前文件',`
+        ${kv('文件名',cur?esc(cur.id):'—')}${kv('目录',cats.find(c=>c[0]===S.cfgGroup)[1])}${kv('大小',cur?cur.size:'—')}
+        ${kv('默认配置',cur&&cur.tag?cur.tag:'未设置')}${kv('编辑状态',S.cfgDirty?'未保存':'已同步')}
+        <div class="note info" style="margin-top:12px">${ico('i-info')}<span>删除默认配置会明确清空默认值，不会自动替换为另一份文件。</span></div>`)}
+      ${card('存储边界',`
+        <div class="note warn">${ico('i-alert')}<span>重置草稿不会删除真实 YAML、设备库、SSH 私钥或 API 文档；后端保存失败时编辑内容保留。</span></div>`)}`
+  };
+};
+
+/* 10 远端目录 */
+VIEWS.files = ()=>{
+  return {
+    desc:'通用远端读写尚未接入；此页只保留连接上下文与后续能力规划，不呈现虚构的文件树。',
+    actions:[badge('未连接','warn')],
+    canvas:`
+      ${card('连接目标',`
+        <div class="grid2" style="gap:18px">
+          <div>${field('目标设备',`<select class="select" data-bind="remoteDev">${S.devices.map(d=>`<option ${d.id===S.remoteDev?'selected':''}>${d.id} · ${d.ip}</option>`).join('')}</select>`)}</div>
+          <div>${field('远端路径',`<input class="input mono" data-bind="remotePath" value="${esc(S.remotePath)}">`)}</div>
+        </div>
+        <div class="row">${btn('连接并浏览','browse-remote',{icon:'i-folder',disabled:true})}${btn('检查 SSH','check-ssh',{icon:'i-link'})}
+          <span class="spacer"></span><span class="dim tiny">连接信息仅保存在本次会话</span></div>`)}
+      ${card('远端文件',empty('i-folder','尚未连接远端目录','连接设备后将在此显示目录内容。当前版本保留上传位置，不生成示例文件树。'),{flush:true,sub:'无虚构数据'})}
+      ${card('后续能力规划',`
+        <div class="grid3" style="gap:10px">${[['目录浏览','读取远端路径与文件元信息'],['上传 / 下载','与文件同步共用传输计划'],['路径收藏','保存常用远端目录到本机']].map(x=>
+          `<div style="padding:13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2)"><b style="font-size:.76rem">${x[0]}</b><div class="tiny dim" style="margin-top:6px;line-height:1.55">${x[1]}</div><div style="margin-top:9px">${badge('规划中','warn')}</div></div>`).join('')}</div>`)}`,
+    inspector:`
+      ${card('连接上下文',`
+        ${kv('设备',S.remoteDev)}${kv('路径',`<span class="mono" style="font-size:.68rem">${esc(S.remotePath)}</span>`)}
+        ${kv('SSH 就绪',S.svc.ssh?'是':'否')}${kv('环境',S.env)}
+        <div class="hr"></div>${btn('前往设备管理','goto-devices',{sm:true,icon:'i-monitor'})}`)}
+      ${card('能力边界',`
+        <div class="note warn">${ico('i-alert')}<span>通用远端读写未接入。本页只保存本次目标与路径输入，不展示响应、文件列表或传输结果。</span></div>
+        <div class="hr"></div>${kv('目录读写','未接入')}${kv('上传位置','保留')}${kv('示例文件树','不生成')}`)}`
+  };
+};
+
+/* 11 系统设置 */
+VIEWS.settings = ()=>{
+  return {
+    desc:'外观、运行环境与数据安全集中管理；偏好只写入本机，不触碰 YAML、设备库或 SSH 私钥。',
+    actions:[badge('本机保存','ok'),btn('导出诊断信息','diagnostics',{icon:'i-download'})],
+    canvas:`<div class="grid2">
+      ${card('外观与显示',`
+        ${field('主题外观',seg('themeSet',[['light','浅色'],['dark','深色']],S.followSystem?'light':S.theme))}
+        <div class="row" style="justify-content:space-between;padding:8px 0;font-size:.76rem"><span>跟随系统外观</span><button class="switch ${S.followSystem?'on':''}" data-do="follow-system"></button></div>
+        ${field('界面文字缩放 · <b id="scaleLabel">'+S.scale+'%</b>',`<input type="range" min="90" max="125" step="5" value="${S.scale}" data-bind="scale" style="width:100%;accent-color:var(--blue)">`,'90% – 125% · 仅缩放文字，不产生页面级横向滚动')}
+        <div class="row" style="justify-content:space-between;padding:8px 0;font-size:.76rem"><span>减少动态效果</span><button class="switch ${S.reduce?'on':''}" data-do="reduce"></button></div>
+        <div class="row" style="justify-content:space-between;padding:8px 0;font-size:.76rem"><span>显示执行日志栏</span><button class="switch ${S.console?'on':''}" data-do="console-toggle"></button></div>`)}
+      ${card('运行环境',`
+        ${field('当前环境',`<select class="select" data-bind="env">${['生产环境','预发布环境','测试环境','本地开发'].map(e=>`<option ${S.env===e?'selected':''}>${e}</option>`).join('')}</select>`)}
+        ${kv('Bridge 状态','已连接 · 12 ms')}${kv('平台','Windows · WebView2')}${kv('会话','本地单用户')}
+        <div class="hr"></div><div class="row">${btn('运行诊断','diagnostics',{sm:true,icon:'i-pulse'})}${btn('检查连接','check-ssh',{sm:true,icon:'i-link'})}</div>`)}
+    </div>
+    ${card('数据与安全',`
+      <div class="grid3" style="gap:12px">
+        ${[['备份本机草稿','导出四类配置草稿、执行偏好与分组备注','i-save','backup'],['重置本机草稿','仅清空偏好与草稿，保留所有真实数据','i-refresh','reset'],
+           ['查看存储键','codertool.ui.v5 / codertool.api.v1','i-db','storage']].map(x=>
+          `<div style="padding:15px;border-radius:13px;background:var(--surface-2);border:1px solid var(--line-2)">
+            <div class="row" style="gap:9px">${ico(x[2],'sm')}<b style="font-size:.77rem">${x[0]}</b></div>
+            <p class="tiny dim" style="line-height:1.6;margin:8px 0 12px;min-height:34px">${x[1]}</p>
+            ${btn(x[0]==='查看存储键'?'查看明细':'执行',x[3],{sm:true})}</div>`).join('')}
+      </div>
+      <div class="note warn" style="margin-top:14px">${ico('i-alert')}<span>数据损坏时不自动覆盖；写入失败不会消除编辑状态。敏感参数与凭据不会写入偏好文件。</span></div>`)}`,
+    inspector:`
+      ${card('当前偏好',`
+        ${kv('主题',S.followSystem?'跟随系统':S.theme==='dark'?'深色':'浅色')}${kv('文字缩放',`${S.scale}%`)}
+        ${kv('减少动态',S.reduce?'开启':'关闭')}${kv('日志栏',S.console?'显示':'隐藏')}
+        ${kv('环境',S.env)}${kv('窗口','标准')}
+        <div class="hr"></div>${btn('恢复默认值','reset',{sm:true})}`)}
+      ${card('快捷键与帮助',`
+        <div class="list">${[['shortcuts','键盘快捷键','i-key'],['map','功能地图','i-help'],['acct','账户与会话','i-user']].map(x=>
+          `<button class="listitem" data-do="${x[0]==='shortcuts'?'shortcuts':x[0]==='map'?'map':'acct'}">${ico(x[2])}<span class="grow"><b style="font-size:.74rem">${x[1]}</b></span>${ico('i-chev','sm')}</button>`).join('')}</div>`,{flush:true})}
+      ${card('偏好持久化',`
+        <div class="note info">${ico('i-info')}<span>主题、字号、减少动态、分组命名与备注分别保存在 logsTool.* 键下；外观面板与本页面双向同步。</span></div>`)}`
+  };
+};
+
+/* ===================== 初始化 ===================== */
+function init(){
+  S.logChecks={}; DATA.logTypes.forEach(t=>S.logChecks[t.id]='on');
+  S.nodeChecks={}; DATA.devices.forEach(d=>S.nodeChecks[d.id]='on');
+  S.configs=JSON.parse(JSON.stringify(DATA.configs));
+  S.options=DATA.options.map(o=>Object.assign({},o));
+  S.apiDocs=DATA.apiDocs.map(d=>Object.assign({},d,{items:d.items.slice()}));
+  S.devices=DATA.devices.map(d=>Object.assign({},d));
+  S.devGroups=[];
+  S.cfgBodies={};
+  Object.keys(S.configs).forEach(g=>S.configs[g].forEach(c=>{
+    S.cfgBodies[g+'::'+c.id]=`# ${c.name}\n# 类别: ${g}\n# 文件: ${c.id}\n\nenabled: true\ntarget: ${g==='build'?'main':g==='log'?'node-0':'edge-a'}\nretry: 2\ntimeout: 30s\n\n# ${c.desc}\n`;
+  }));
+  S.buildCfg='merged.build.yaml'; S.buildPolicy='全量替换';
+  S.dhcpRelay='10.20.1.1'; S.dhcpXid='0x3A9F21C4'; S.dhcpRequest='10.20.1.88';
+  S.optEdit=null; S.dhcpSaved=false; S.syncDev='edge-a';
+  S.apiPreList=['POST /auth/login']; S.deviceForm=null;
+  S.cfgDirty=false; S.cfgDraft='';
+  $('#snap').innerHTML=`<div class="snaphd">贴靠布局 · 选择窗口位置</div><div class="snapgrid">
+    <button class="snapcell l" data-snap="left" title="左半屏"><i></i></button>
+    <button class="snapcell r" data-snap="right" title="右半屏"><i></i></button>
+    <button class="snapcell t" data-snap="top" title="上半屏"><i></i></button>
+    <button class="snapcell f" data-snap="full" title="还原"><i></i></button></div>`;
+}
+
+/* ===================== 渲染 ===================== */
+function applyPrefs(){
+  const theme=S.followSystem?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;
+  document.documentElement.dataset.theme=theme;
+  document.documentElement.dataset.scale=S.scale;
+  document.documentElement.style.fontSize=(16*S.scale/100)+'px';
+  document.body.classList.toggle('reduce',S.reduce);
+  $('#activity').style.display=S.console?'':'none';
+  const ic=$('#themeIcon use'); if(ic)ic.setAttribute('href',theme==='dark'?'#i-sun':'#i-moon');
+}
+function renderHeader(){
+  const t=TOOLS[S.active];
+  $('#crumbSpace').textContent=t.space; $('#crumbName').textContent=t.name;
+  $('#winTitle').textContent=t.name+' · CoderTool';
+  $('#envChipText').textContent=S.env;
+  const ic=$('#themeIcon use'); if(ic)ic.setAttribute('href',(S.followSystem?matchMedia('(prefers-color-scheme: dark)').matches:S.theme==='dark')?'#i-sun':'#i-moon');
+}
+function renderRail(){
+  $('#railSpaces').innerHTML=SPACES.map(sp=>`<div class="space">
+    <div class="space-hd">${ico(sp.icon,'sm')}<span>${sp.name}</span></div>
+    ${sp.items.map(id=>`<button class="navitem ${S.active===id?'active':''}" data-tab="${id}" title="${TOOLS[id].name} · ${TOOLS[id].key}">
+      ${ico(TOOLS[id].icon)}<span class="lbl">${TOOLS[id].name}</span><span class="kbd">${TOOLS[id].key}</span></button>`).join('')}
+  </div>`).join('');
+  $('#shell').classList.toggle('collapsed',S.collapsed);
+}
+function renderTabs(){
+  $('#tabs').innerHTML=S.tabs.map(id=>`<button class="tab ${S.active===id?'active':''}" data-tab="${id}">
+    ${ico(TOOLS[id].icon)}<span>${TOOLS[id].name}</span><span class="x" data-tabclose="${id}">${ico('i-x','sm')}</span></button>`).join('')
+    +`<button class="tabs-add" data-do="cmd" title="打开工具 (Ctrl+K)">${ico('i-plus','sm')}</button>`
+    +`<span class="tabs-space">${S.tabs.length} 个工作区 · 点击侧栏或 Ctrl+数字切换</span>`;
+}
+function renderView(){
+  const v=VIEWS[S.active](), t=TOOLS[S.active], sc=$('#scroll'), top=sc.scrollTop;
+  $('#view').innerHTML=`<div class="viewhead">
+      <div><div class="kicker">${t.kicker}</div><h1>${t.name}</h1><p class="desc">${v.desc}</p></div>
+      <div class="headtools">${v.actions||''}</div></div>
+    <div class="workspace ${v.noInsp||!v.inspector?'no-insp':''}">
+      <div class="canvas">${v.canvas}</div>
+      ${v.inspector?`<div class="inspector">${v.inspector}</div>`:''}</div>`;
+  sc.scrollTop=top;
+  renderHeader(); updateDate(); updateDhcpPreview();
+}
+function renderActivity(){
+  const running=DATA.tasks.filter(t=>t.state==='running').length;
+  $('#actSummary').textContent=running?`${running} 个任务进行中 · 最近：${DATA.tasks.find(t=>t.state==='running').id}`:'当前无进行中的任务';
+  $('#actCount').textContent=`${S.logs.length} 条日志`;
+  $('#activity').classList.toggle('open',!!S.activityOpen);
+  $('#logToggle').textContent=S.activityOpen?'收起':'展开';
+  $('#actlog').innerHTML=S.logs.length?S.logs.map(l=>`<div><span class="t">${l.t}</span> <span class="${l.tone}">${esc(l.msg)}</span></div>`).join(''):'<div class="dim">暂无日志。任意操作都会写入此处。</div>';
+}
+function renderClock(){
+  const d=new Date();
+  $('#tbClock').textContent=d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const hd=$('#heroDate');
+  if(hd){const wk=['日','一','二','三','四','五','六'][d.getDay()];
+    hd.textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${wk}`;}
+  const hg=$('#heroGreeting');
+  if(hg){const h=d.getHours();hg.textContent=(h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好')+'，欢迎回到工作区';}
+}
+function renderTaskbar(){
+  $('#tbIcons').innerHTML=`<button class="tb-icon ${$('#window').classList.contains('minimized')||$('#window').classList.contains('closed')?'':'on'}" data-win="restore" title="CoderTool · 点击恢复">
+    <span class="brandmark" style="width:22px;height:22px">C</span></button>
+    ${[['i-folder','文件资源管理器'],['i-code','代码编辑器'],['i-terminal','终端'],['i-settings','设置']].map(x=>
+      `<button class="tb-icon" data-do="tb-app" data-val="${x[1]}" title="${x[1]}">${ico(x[0])}</button>`).join('')}`;
+}
+function updateDhcpPreview(){
+  const el=$('#dhcpPreview'); if(!el)return;
+  el.textContent=JSON.stringify({
+    protocol:S.dhcpProto==='v4'?'DHCPv4':'DHCPv6', mode:S.dhcpMode,
+    client:{chaddr:S.dhcpClient,hostname:S.dhcpHost,xid:S.dhcpXid,requested_ip:S.dhcpRequest},
+    relay:S.dhcpMode==='中继'?{giaddr:S.dhcpRelay}:null,
+    options:S.options.map(o=>({[o.code]:{name:o.name,value:o.value}}))
+  },null,2);
+}
+function updateDate(){renderClock();}
+function filterTaskRows(){
+  $$('#taskRows tr[data-sel="task"]').forEach(tr=>{
+    const t=DATA.tasks.find(x=>x.id===tr.dataset.val); if(!t)return;
+    const q=S.taskQuery.toLowerCase();
+    const mq=!q||`${t.id} ${t.name} ${t.node}`.toLowerCase().includes(q);
+    const mf=S.taskFilter==='全部'||(S.taskFilter==='运行中'&&t.state==='running')||(S.taskFilter==='成功'&&t.state==='done')||(S.taskFilter==='失败'&&t.state==='failed');
+    tr.hidden=!(mq&&mf);
+  });
+}
+function filterCfgRows(){
+  const q=S.cfgQuery.toLowerCase();
+  $$('#cfgList .listitem').forEach(li=>{li.hidden=!!q&&!li.textContent.toLowerCase().includes(q)});
+}
+function copyText(txt){
+  try{
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();
+  }catch(e){}
+}
+
+/* ===================== 浮层 ===================== */
+function showPop(id){
+  $$('.pop.show').forEach(p=>p.classList.remove('show'));
+  S.pop=id; $('#'+id).classList.add('show');
+  $('#mask').classList.toggle('show',['confirm','cmd','shortcuts','map'].includes(id));
+}
+function closePop(){
+  $$('.pop.show').forEach(p=>p.classList.remove('show'));
+  $('#mask').classList.remove('show'); $('#snap').classList.remove('show'); S.pop=null;
+}
+function closeFloating(){
+  if(S.pop&&!['confirm','cmd','shortcuts','map','closed'].includes(S.pop))closePop();
+  else $('#snap').classList.remove('show');
+}
+function openConfirm(o){
+  S.confirm=o;
+  $('#confirm').innerHTML=`<div class="ci ${o.danger?'danger':''}">${ico(o.danger?'i-alert':'i-help')}</div>
+    <div class="popbd"><h3 style="font-size:1rem;margin:0;font-weight:700">${o.title}</h3><p>${o.desc}</p></div>
+    <div class="popft">${o.actions.map((a,i)=>`<button class="btn ${a.tone||''}" data-modal="${i}">${a.label}</button>`).join('')}</div>`;
+  showPop('confirm');
+}
+function openCmd(){
+  S.cmd='';S.cmdCur=0;
+  $('#cmd').innerHTML=`<div class="cmdinput">${ico('i-search')}<input id="cmdInput" placeholder="搜索工具、设备、配置、任务、接口…" autocomplete="off"><kbd>Esc</kbd></div>
+    <div class="cmdlist" id="cmdList"></div>
+    <div class="cmdfoot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>`;
+  renderCmdList(); showPop('cmd'); setTimeout(()=>{const i=$('#cmdInput');if(i)i.focus()},0);
+}
+function cmdResults(){
+  const q=S.cmd.trim().toLowerCase(), out=[];
+  const add=(g,icon,label,sub,run)=>{if(out.length<16)out.push({g,icon,label,sub,run})};
+  ORDER.forEach(id=>{const t=TOOLS[id];if(!q||`${t.name} ${t.space} ${id}`.toLowerCase().includes(q))
+    add('工具与页面',t.icon,t.name,`${t.space} · ${t.key}`,()=>openTab(id))});
+  S.devices.forEach(d=>{if(!q||`${d.id} ${d.ip} ${d.group}`.toLowerCase().includes(q))
+    add('设备','i-monitor',d.id,`${d.ip} · ${d.group}`,()=>{S.devSel=d.id;S.devGroup='全部';openTab('devices')})});
+  Object.keys(S.configs).forEach(g=>S.configs[g].forEach(c=>{if(!q||`${c.id} ${c.name}`.toLowerCase().includes(q))
+    add('配置','i-file',c.id,`${c.name} · ${g}`,()=>{S.cfgGroup=g;S.cfgSel=c.id;S.cfgDirty=false;openTab('configs')})}));
+  DATA.tasks.forEach(t=>{if(!q||`${t.id} ${t.name} ${t.node}`.toLowerCase().includes(q))
+    add('任务','i-list',t.id,`${t.name} · ${t.node}`,()=>{S.taskSel=t.id;openTab('tasks')})});
+  S.apiDocs.forEach(d=>d.items.forEach(it=>{if(!q||`${it} ${d.name}`.toLowerCase().includes(q))
+    add('API 接口','i-code',it,d.name,()=>{S.apiDoc=d.id;S.apiItem=it;const p=it.split(' ');S.apiMethod=p[0];S.apiPath=p.slice(1).join(' ');openTab('api')})}));
+  return out;
+}
+function renderCmdList(){
+  S.cmdResults=cmdResults();
+  if(S.cmdCur>=S.cmdResults.length)S.cmdCur=Math.max(0,S.cmdResults.length-1);
+  const list=$('#cmdList'); if(!list)return;
+  let last='';
+  list.innerHTML=S.cmdResults.length?S.cmdResults.map((r,i)=>{
+    const h=r.g!==last?`<div class="cmdgroup">${r.g}</div>`:'';last=r.g;
+    return h+`<button class="cmditem ${i===S.cmdCur?'cur':''}" data-cmd="${i}">${ico(r.icon)}<span class="grow">${esc(r.label)}<small>${esc(r.sub)}</small></span>${i===S.cmdCur?'<kbd>↵</kbd>':''}</button>`;
+  }).join(''):`<div style="padding:26px;text-align:center;color:var(--ink-3);font-size:.78rem">没有匹配结果，试试「设备」「配置」或页面名称</div>`;
+}
+function renderNotes(){
+  $('#notes').innerHTML=`<div class="pophd"><h3>通知</h3><span class="spacer"></span><span class="sub">${DATA.notes.length} 条</span></div>
+    <div class="popbd">${DATA.notes.map(n=>`<div class="noteitem">${ico(n.icon)}<div><b>${n.title}</b><small>${n.text}</small></div></div>`).join('')}</div>
+    <div class="popft"><button class="btn sm" data-do="notes-read">全部标记已读</button></div>`;
+}
+function renderAppearance(){
+  $('#appearance').innerHTML=`<div class="pophd"><h3>外观与显示</h3><span class="spacer"></span><span class="sub">与系统设置同步</span></div>
+    <div class="popbd">
+      <div class="field"><label>主题</label><div class="seg" style="width:100%">
+        ${[['light','浅色'],['dark','深色'],['system','跟随系统']].map(x=>`<button style="flex:1" data-appearance="${x[0]}" class="${(S.followSystem?'system':S.theme)===x[0]?'on':''}">${x[1]}</button>`).join('')}
+      </div></div>
+      <div class="field"><label>文字缩放 · <b id="apScale">${S.scale}%</b></label>
+        <input type="range" min="90" max="125" step="5" value="${S.scale}" data-bind="scale" style="width:100%;accent-color:var(--blue)"></div>
+      <div class="row" style="justify-content:space-between;padding:8px 0;font-size:.76rem"><span>减少动态效果</span><button class="switch ${S.reduce?'on':''}" data-do="reduce"></button></div>
+      <div class="row" style="justify-content:space-between;padding:8px 0;font-size:.76rem"><span>显示执行日志栏</span><button class="switch ${S.console?'on':''}" data-do="console-toggle"></button></div>
+      <div class="note info" style="margin-top:8px">${ico('i-info')}<span>字号仅缩放文字；偏好保存在本机，不影响 YAML 或设备库。</span></div>
+    </div>`;
+}
+function renderEnv(){
+  $('#envPop').innerHTML=`<div class="pophd"><h3>运行环境</h3></div><div class="popbd" style="padding-bottom:12px">
+    ${['生产环境','预发布环境','测试环境','本地开发'].map(e=>`<button class="menuitem" data-do="set-env" data-val="${e}">
+      <span class="dot" style="width:7px;height:7px;border-radius:50%;background:${e===S.env?'var(--green)':'var(--ink-4)'}"></span>
+      <span class="grow">${e}</span>${e===S.env?ico('i-check','sm'):''}</button>`).join('')}</div>`;
+}
+function renderAcct(){
+  $('#acct').innerHTML=`<div class="pophd"><h3>本地会话</h3></div><div class="popbd" style="padding-bottom:12px">
+    <div class="row" style="gap:11px;padding:6px 8px 14px"><span class="brandmark" style="width:30px;height:30px;border-radius:10px">OP</span>
+      <div><b style="font-size:.80rem">ops · 本机用户</b><div class="tiny dim">单用户 · 无云端账号</div></div></div>
+    ${[['map','功能地图','i-help'],['shortcuts','键盘快捷键','i-key'],['settings','系统设置','i-settings'],['diagnostics','运行诊断','i-pulse']].map(x=>
+      `<button class="menuitem" data-do="${x[0]==='settings'?'goto-settings':x[0]}">${ico(x[2])}<span class="grow">${x[1]}</span>${ico('i-chev','sm')}</button>`).join('')}</div>`;
+}
+function openShortcuts(){
+  const rows=[['打开命令面板','Ctrl K'],['键盘快捷键','Ctrl /'],['折叠 / 展开侧栏','Ctrl B'],['切换 1–9 号工作区','Ctrl 1…9'],['配置管理','Ctrl 0'],['系统设置','Ctrl ,'],
+    ['展开 / 收起日志栏','Shift Ctrl L'],['最小化窗口','Ctrl M'],['关闭浮层','Esc'],['新建 / 关闭标签','标签栏'],['贴靠布局','悬停最大化'],['恢复窗口','任务栏图标']];
+  $('#shortcuts').innerHTML=`<div class="pophd"><h3>键盘快捷键</h3><span class="spacer"></span><span class="sub">Windows 键位</span></div>
+    <div class="popbd"><div class="skgrid">${rows.map(r=>`<div class="skrow"><span>${r[0]}</span><kbd>${r[1]}</kbd></div>`).join('')}</div></div>
+    <div class="popft"><button class="btn sm primary" data-do="close-pop">知道了</button></div>`;
+  showPop('shortcuts');
+}
+function openMap(){
+  const domains=[
+    ['工作台','指标趋势、常用入口、最近任务、节点健康、服务状态、四类默认值'],
+    ['任务中心','四统计、状态筛选、搜索定位、完整 ID 复制、步骤输出与取消'],
+    ['日志采集','时间范围、起止时间、目录与节点、日志/节点三态复选、全选清空、执行计划联动'],
+    ['编译与发布','四步骤真实切内容、参数/文件/目标/备份、执行前核对与校验项'],
+    ['文件同步','本地文件增删清空、目录扫描、远端位置、传输计划；远端读写保持禁用'],
+    ['DHCP 模拟','v4/v6、直连/中继、身份字段、Options 增改删、JSON 预览、本地保存'],
+    ['API 测试','文档集合、接口树、请求编辑器、前置依赖与拓扑、导入导出脱敏；HTTPS 禁用'],
+    ['设备管理','分组、设备增删改、选中联动表单、连接检测、信任主机、公钥安装禁用'],
+    ['配置管理','四目录、局部搜索、YAML 编辑器、新建复制重命名删除、默认值、保存/放弃/差异'],
+    ['远端目录','设备与路径输入、未连接空态、后续能力规划，不生成虚构文件树'],
+    ['系统设置','主题、跟随系统、90–125% 字号、减少动效、日志栏、环境、备份/诊断/重置']
+  ];
+  $('#map').innerHTML=`<div class="pophd"><h3>功能地图</h3><span class="spacer"></span><span class="sub">11 个能力域 · 全部可点击</span></div>
+    <div class="popbd"><div class="mapgrid">${domains.map(d=>`<div class="mapcell"><b>${ico('i-check')}${d[0]}</b><p>${d[1]}</p></div>`).join('')}</div>
+      <div class="note info" style="margin-top:12px">${ico('i-info')}<span>全局：标签工作区、命令面板、通知、环境切换、外观面板、贴靠布局、活动坞、Toast 与确认弹窗；所有禁用能力均写明原因，不展示模拟成功结果。</span></div></div>
+    <div class="popft"><button class="btn sm primary" data-do="close-pop">开始检查</button></div>`;
+  showPop('map');
+}
+
+/* ===================== 工作区切换 ===================== */
+function openTab(id,extra){
+  if(!TOOLS[id])return;
+  if(!S.tabs.includes(id)){if(S.tabs.length>=6)S.tabs.splice(1,1);S.tabs.push(id)}
+  S.active=id;
+  if(extra)Object.assign(S,extra);
+  closeFloating();
+  renderRail();renderTabs();renderView();
+  log('打开工作区：'+TOOLS[id].name);
+}
+function closeTab(id){
+  const i=S.tabs.indexOf(id);if(i<0)return;
+  S.tabs.splice(i,1);if(!S.tabs.length)S.tabs=['dashboard'];
+  if(S.active===id)S.active=S.tabs[Math.max(0,i-1)];
+  renderRail();renderTabs();renderView();
+}
+function setGroup(g,v){
+  if(g==='cfgGroup'){
+    if(S.cfgDirty){confirmDirty(()=>{S.cfgGroup=v;S.cfgSel=(S.configs[v][0]||{}).id||'';S.cfgDirty=false;renderView()});return}
+    S.cfgGroup=v;S.cfgSel=(S.configs[v][0]||{}).id||'';S.cfgDirty=false;renderView();return;
+  }
+  const map={range:'range',buildStep:'buildStep',taskFilter:'taskFilter',devGroup:'devGroup',
+    dhcpProto:'dhcpProto',dhcpMode:'dhcpMode',buildPolicy:'buildPolicy',themeSet:'theme'};
+  if(g==='buildStep'){S.buildStep=+v;log('编译发布：切换到步骤 '+v)}
+  else if(g==='themeSet'){S.theme=v;S.followSystem=false;applyPrefs()}
+  else if(map[g]){S[map[g]]=v}
+  if(g==='dhcpMode'||g==='dhcpProto')S.dhcpSaved=false;
+  renderView();
+}
+function confirmDirty(next){
+  openConfirm({title:'有未保存的配置修改',danger:false,
+    desc:'当前 YAML 尚未保存。选择「保存并继续」写回本机草稿，或「放弃修改」恢复磁盘内容。',
+    actions:[{label:'取消'},{label:'放弃修改',run:()=>{S.cfgDirty=false;S.cfgDraft='';next()}},
+      {label:'保存并继续',tone:'primary',run:()=>{const k=S.cfgGroup+'::'+S.cfgSel;S.cfgBodies[k]=S.cfgDraft;S.cfgDirty=false;toast('配置已保存','ok');log('配置草稿已保存：'+k,'ok');next()}}]});
+}
+
+/* ===================== 动作 ===================== */
+const ACTIONS={
+  'collapse':()=>{S.collapsed=!S.collapsed;renderRail();toast(S.collapsed?'侧栏已折叠':'侧栏已展开')},
+  'cmd':()=>openCmd(), 'theme':()=>{S.theme=S.theme==='dark'?'light':'dark';S.followSystem=false;applyPrefs();renderView();toast('已切换为'+(S.theme==='dark'?'深色':'浅色')+'外观')},
+  'map':()=>openMap(), 'shortcuts':()=>openShortcuts(), 'acct':()=>{renderAcct();showPop('acct')},
+  'goto-settings':()=>openTab('settings'), 'goto-tasks':()=>openTab('tasks'), 'goto-devices':()=>openTab('devices'),
+  'close-pop':()=>closePop(), 'notes-read':()=>{closePop();toast('全部通知已标记已读','ok')},
+  'refresh':()=>{renderView();toast('已刷新当前视图','ok');log('刷新：'+TOOLS[S.active].name)},
+  'tb-app':(_,v)=>toast(v+' 为桌面示意图标，不在本预览范围'),
+  'copy-id':(_,v)=>{copyText(v);toast('已复制完整任务 ID：'+v,'ok');log('复制任务 ID：'+v)},
+  'svc':(_,v)=>{S.svc[v]=!S.svc[v];renderView();toast('服务状态已切换：'+v,S.svc[v]?'ok':'warn');log('服务 '+v+' → '+(S.svc[v]?'开启':'关闭'))},
+  'log-toggle':()=>{S.activityOpen=!S.activityOpen;renderActivity();$('#actlog').scrollTop=$('#actlog').scrollHeight},
+  'log-clear':()=>{S.logs=[];renderActivity();toast('执行日志已清空（不影响任务输出）')},
+  'log-copy':()=>{copyText(S.logs.map(l=>`[${l.t}] ${l.msg}`).join('\n'));toast('日志已复制到剪贴板','ok')},
+  'export-tasks':()=>{toast('已导出本次会话执行记录（'+DATA.tasks.length+' 条）','ok');log('导出执行记录','ok')},
+  'cancel-task':()=>openConfirm({title:'取消当前任务？',danger:true,desc:'将向正在运行的任务发送取消请求；已产生的输出不会删除。',
+    actions:[{label:'返回'},{label:'确认取消',tone:'danger',run:()=>{toast('已发送取消请求','warn');log('取消任务：'+S.taskSel,'warn')}}]}),
+  'load-config':()=>{toast('已载入当前采集配置','ok');log('载入采集配置','ok')},
+  'save-settings':()=>{toast('本次执行偏好已保存到本机','ok');log('写入本机执行偏好','ok')},
+  'check-all':()=>{DATA.logTypes.forEach(t=>S.logChecks[t.id]='on');S.devices.forEach(d=>S.nodeChecks[d.id]='on');renderView();log('采集：全选日志与节点')},
+  'check-none':()=>{DATA.logTypes.forEach(t=>S.logChecks[t.id]='off');S.devices.forEach(d=>S.nodeChecks[d.id]='off');renderView();log('采集：清空选择')},
+  'start-collect':()=>openConfirm({title:'开始日志采集？',desc:`<div style="text-align:left;font-size:.75rem;line-height:1.8">
+      ${DATA.logTypes.filter(t=>S.logChecks[t.id]==='on').length} 类日志 · ${S.devices.filter(d=>S.nodeChecks[d.id]==='on').length} 台节点<br>时间范围 ${esc(S.range)} · 保存至 <span class="mono">${esc(S.collectDir)}</span></div>`,
+    actions:[{label:'取消'},{label:'开始采集',tone:'primary',run:()=>{
+      const id='capture-task-'+(DATA.tasks.filter(t=>t.type==='日志采集').length+1);
+      DATA.tasks.unshift({id,name:'日志采集',type:'日志采集',node:S.collectNode==='全部节点'?'node-0':S.collectNode,state:'running',time:now(),progress:8,
+        steps:['连接目标节点','枚举日志目录','下载日志','校验完整性']});
+      S.taskSel=id;toast('采集任务已创建：'+id,'ok');log('开始采集：'+id,'ok');openTab('tasks');}}]}),
+  'cancel-collect':()=>{toast('已请求取消采集','warn');log('取消采集请求','warn')},
+  'restore-params':()=>{S.branch='main';S.buildBackup=true;S.buildFiles=['frontend-dist.zip','config.prod.yaml'];S.buildPolicy='全量替换';S.buildTarget='node-0';renderView();toast('已恢复配置默认参数','ok');log('恢复编译发布参数')},
+  'build-backup':()=>{S.buildBackup=!S.buildBackup;renderView()},
+  'build-file':(_,v)=>{const i=S.buildFiles.indexOf(v);if(i<0)S.buildFiles.push(v);else S.buildFiles.splice(i,1);renderView()},
+  'build-files-none':()=>{S.buildFiles=[];renderView()},
+  'build-back':()=>{S.buildStep=1;renderView();log('编译发布：返回步骤 1')},
+  'build-next':()=>{if(S.buildStep<4){S.buildStep++;renderView();log('编译发布：切换到步骤 '+S.buildStep)}else toast('已在最后一步，可直接开始编译发布')},
+  'start-build':()=>openConfirm({title:'开始编译与发布？',desc:`将使用 <b>${esc(S.buildCfg)}</b>（分支 ${esc(S.branch)}）构建 ${S.buildFiles.length} 个文件并发布到 <b>${esc(S.buildTarget)}</b>。`,
+    actions:[{label:'返回修改'},{label:'开始执行',tone:'primary',run:()=>{
+      const id='build-task-2';DATA.tasks.unshift({id,name:'编译与发布',type:'编译与发布',node:S.buildTarget,state:'running',time:now(),progress:12,
+        steps:['读取构建配置','编译资源','生成发布包','备份并归档']});
+      S.taskSel=id;toast('构建任务已创建：'+id,'ok');log('build.start → '+id,'ok');openTab('tasks');}}]}),
+  'add-files':()=>{const f=DATA.localFiles.find(x=>!S.syncFiles.includes(x.name));
+    if(f){S.syncFiles.push(f.name);toast('已添加本地文件：'+f.name,'ok');log('添加文件：'+f.name)}else toast('没有更多可添加的本地文件');renderView()},
+  'scan-dir':()=>{toast('已扫描本地目录 · 发现 3 个文件','ok');log('目录扫描：D:/build · 3 个文件','ok')},
+  'sync-remove':(_,v)=>{S.syncFiles=S.syncFiles.filter(x=>x!==v);renderView();log('移除文件：'+v)},
+  'sync-clear':()=>{S.syncFiles=[];renderView();log('清空本地文件选择')},
+  'check-ssh':()=>{toast('连接检测完成 · 3 在线 / 1 离线','ok');log('devices.check → 4 台设备','ok')},
+  'dhcp-import':()=>{S.dhcpClient='00:1A:2B:3C:4D:5E';S.dhcpHost='codertool-lab';S.dhcpSaved=false;renderView();toast('已载入示例 DHCP 参数草稿','ok');log('导入 DHCP 参数草稿')},
+  'save-draft':()=>{S.dhcpSaved=true;renderView();toast('DHCP 草稿已保存到本机','ok');log('写入 codertool.ui.v5 · DHCP 草稿','ok')},
+  'opt-new':()=>{S.optEdit={code:'',name:'',value:'',isNew:true};renderView();setTimeout(()=>{const e=$('#optCode');if(e)e.focus()},0)},
+  'opt-edit':(_,v)=>{S.optEdit=Object.assign({},S.options[+v],{idx:+v});renderView()},
+  'opt-cancel':()=>{S.optEdit=null;renderView()},
+  'opt-save':()=>{
+    const c=$('#optCode').value.trim(),n=$('#optName').value.trim(),v=$('#optValue').value.trim();
+    if(!c||!n){toast('Code 与名称不能为空','warn');return}
+    if(S.optEdit.isNew)S.options.push({code:c,name:n,value:v});
+    else S.options[S.optEdit.idx]={code:c,name:n,value:v};
+    S.optEdit=null;S.dhcpSaved=false;renderView();toast('Option 已更新','ok');log('更新 DHCP Option '+c,'ok');
+  },
+  'opt-del':(_,v)=>openConfirm({title:'删除 Option '+S.options[+v].code+'？',danger:true,desc:'该操作只影响当前参数草稿，可重新新增。',
+    actions:[{label:'取消'},{label:'删除',tone:'danger',run:()=>{S.options.splice(+v,1);S.dhcpSaved=false;renderView();toast('Option 已删除','ok')}}]}),
+  'dhcp-copy':()=>{updateDhcpPreview();copyText($('#dhcpPreview').textContent);toast('JSON 已复制','ok')},
+  'api-new-doc':()=>{const id='doc'+Date.now();S.apiDocs.push({id,name:'新建集合',desc:'0 个接口 · 本地草稿',items:[]});S.apiDoc=id;renderView();toast('已新建 API 集合','ok');log('新建 API 集合')},
+  'import-api':()=>openConfirm({title:'导入 API 文档',desc:'选择要导入的文档格式；导入后会解析接口树并写入本机 codertool.api.v1。',
+    actions:[{label:'取消'},{label:'Swagger 2 JSON',run:()=>doImport('Swagger 2 · JSON')},
+      {label:'OpenAPI 3',tone:'primary',run:()=>doImport('OpenAPI 3 · JSON/YAML')}]}),
+  'api-rename':()=>{const d=S.apiDocs.find(x=>x.id===S.apiDoc);openConfirm({title:'重命名集合',
+    desc:`<input class="input" id="renameVal" value="${esc(d.name)}" style="text-align:left;margin-top:8px">`,
+    actions:[{label:'取消'},{label:'保存',tone:'primary',run:()=>{const v=$('#renameVal').value.trim();if(v){d.name=v;closePop();renderView();toast('集合已重命名','ok')}}}]})},
+  'api-del-doc':()=>openConfirm({title:'删除当前 API 集合？',danger:true,desc:'集合内的接口定义与本地草稿会一并移除。',
+    actions:[{label:'取消'},{label:'删除',tone:'danger',run:()=>{S.apiDocs=S.apiDocs.filter(d=>d.id!==S.apiDoc);S.apiDoc=S.apiDocs[0].id;closePop();renderView();toast('集合已删除','ok')}}]}),
+  'api-pre':()=>{S.apiPre=!S.apiPre;renderView();log('前置接口：'+(S.apiPre?'开启':'关闭'))},
+  'pre-add':()=>{if(!S.apiPreList.includes(S.apiItem))S.apiPreList.push(S.apiItem);renderView();toast('已加入批量计划','ok');log('加入执行计划：'+S.apiItem)},
+  'pre-remove':(_,v)=>{S.apiPreList=S.apiPreList.filter(x=>x!==v);renderView()},
+  'export-plan':()=>{toast('执行计划已导出（敏感参数已脱敏）','ok');log('导出执行计划 · 已脱敏','ok')},
+  'new-group':()=>openConfirm({title:'新建设备分组',desc:'<input class="input" id="groupVal" placeholder="例如：实验节点" style="text-align:left;margin-top:8px">',
+    actions:[{label:'取消'},{label:'创建',tone:'primary',run:()=>{const v=$('#groupVal').value.trim();if(!v){toast('分组名不能为空','warn');return}
+      S.devGroups.push(v);S.devGroup=v;closePop();renderView();toast('已创建分组：'+v,'ok');log('新建设备分组：'+v)}}]}),
+  'add-device':()=>{S.deviceForm={id:'',ip:'',user:'ops',group:'生产节点'};renderView();setTimeout(()=>{const e=$('#dfId');if(e)e.focus()},0)},
+  'device-edit':()=>{const d=S.devices.find(x=>x.id===S.devSel)||S.devices[0];S.deviceForm={id:d.id,ip:d.ip,user:d.user,group:d.group,origin:d.id};renderView()},
+  'device-cancel':()=>{S.deviceForm=null;renderView()},
+  'device-save':()=>{
+    const f={id:$('#dfId').value.trim(),ip:$('#dfIp').value.trim(),user:$('#dfUser').value.trim(),group:$('#dfGroup').value.trim()};
+    if(!f.id||!f.ip){toast('设备名称与 IP 不能为空','warn');return}
+    const origin=S.deviceForm.origin;
+    if(origin){const d=S.devices.find(x=>x.id===origin);Object.assign(d,f,{id:f.id});if(!S.nodeChecks[f.id])S.nodeChecks[f.id]='on'}
+    else{S.devices.push(Object.assign({},f,{os:'未检测',state:'online',ssh:'未检查',cpu:0,role:'待分配'}));S.nodeChecks[f.id]='on'}
+    S.devSel=f.id;S.deviceForm=null;renderView();toast('设备已保存到本机设备库','ok');log('devices.save → '+f.id,'ok');
+  },
+  'device-check':()=>{toast('连接检测完成：'+S.devSel,'ok');log('devices.check → '+S.devSel,'ok')},
+  'device-trust':()=>{toast('已记录主机信任：'+S.devSel,'ok');log('信任主机：'+S.devSel,'ok')},
+  'device-del':()=>openConfirm({title:'删除设备 '+S.devSel+'？',danger:true,desc:'设备信息会从本机设备库移除，分组与备注偏好保留。',
+    actions:[{label:'取消'},{label:'删除设备',tone:'danger',run:()=>{S.devices=S.devices.filter(d=>d.id!==S.devSel);S.devSel=(S.devices[0]||{}).id||'';renderView();toast('设备已删除','ok');log('devices.save → 删除设备','warn')}}]}),
+  'new-config':()=>ACTIONS['cfg-new'](),
+  'cfg-new':()=>{const id='custom.'+S.cfgGroup+'.'+Date.now().toString().slice(-5)+'.yaml';
+    S.configs[S.cfgGroup].push({id,name:'新建配置',tag:'',size:'0.4 KB',desc:'新建草稿 · 未保存'});
+    S.cfgBodies[S.cfgGroup+'::'+id]='# 新建配置\n\nenabled: true\n';
+    S.cfgGroup=S.cfgGroup;S.cfgSel=id;S.cfgDirty=false;renderView();toast('已新建配置文件','ok');log('新建配置：'+id)},
+  'cfg-copy':()=>{const src=(S.configs[S.cfgGroup]||[]).find(c=>c.id===S.cfgSel);if(!src)return;
+    const id=src.id.replace(/\.yaml$/,'')+'.copy.yaml';S.configs[S.cfgGroup].push(Object.assign({},src,{id,tag:'',name:src.name+' 副本'}));
+    S.cfgBodies[S.cfgGroup+'::'+id]=S.cfgBodies[S.cfgGroup+'::'+src.id]||'';S.cfgSel=id;renderView();toast('已复制配置：'+id,'ok');log('复制配置：'+id)},
+  'cfg-rename':()=>{const c=(S.configs[S.cfgGroup]||[]).find(x=>x.id===S.cfgSel);if(!c)return;
+    openConfirm({title:'重命名配置文件',desc:`<input class="input mono" id="renameVal" value="${esc(c.id)}" style="text-align:left;margin-top:8px">`,
+    actions:[{label:'取消'},{label:'保存',tone:'primary',run:()=>{const v=$('#renameVal').value.trim();if(!v)return;
+      const old=S.cfgGroup+'::'+c.id;S.cfgBodies[S.cfgGroup+'::'+v]=S.cfgBodies[old]||'';c.id=v;S.cfgSel=v;closePop();renderView();toast('已重命名','ok');log('重命名配置：'+v)}}]})},
+  'cfg-default':()=>{S.configs[S.cfgGroup].forEach(c=>c.tag='');const c=S.configs[S.cfgGroup].find(x=>x.id===S.cfgSel);if(c)c.tag='默认';
+    renderView();toast('已设为该类别默认配置','ok');log('设置默认配置：'+S.cfgSel,'ok')},
+  'cfg-del':()=>openConfirm({title:'删除配置文件？',danger:true,desc:'若删除的是默认配置，默认值会被明确清空，不会自动替换成另一份文件。',
+    actions:[{label:'取消'},{label:'删除',tone:'danger',run:()=>{S.configs[S.cfgGroup]=S.configs[S.cfgGroup].filter(c=>c.id!==S.cfgSel);
+      S.cfgSel=(S.configs[S.cfgGroup][0]||{}).id||'';S.cfgDirty=false;renderView();toast('配置文件已删除','ok');log('删除配置：'+S.cfgSel,'warn')}}]}),
+  'cfg-save':()=>{S.cfgBodies[S.cfgGroup+'::'+S.cfgSel]=S.cfgDraft;S.cfgDirty=false;renderView();toast('配置已保存到本机草稿','ok');log('配置保存：'+S.cfgSel,'ok')},
+  'cfg-discard':()=>{S.cfgDraft='';S.cfgDirty=false;renderView();toast('已放弃未保存修改');log('放弃配置修改')},
+  'cfg-diff':()=>{const k=S.cfgGroup+'::'+S.cfgSel,disk=S.cfgBodies[k]||'',draft=S.cfgDirty?S.cfgDraft:disk;
+    openConfirm({title:'本地差异',desc:`<div class="codeblock" style="text-align:left;max-height:190px">${esc(disk===draft?'与磁盘内容一致，暂无差异。':'— 磁盘版本\n'+disk+'\n+ 当前草稿\n'+draft)}</div>`,
+      actions:[{label:'关闭'}]})},
+  'diagnostics':()=>openConfirm({title:'运行诊断',desc:`<div class="codeblock" style="text-align:left">${esc(JSON.stringify({
+    platform:'Windows / WebView2',bridge:'connected',latency_ms:12,devices:S.devices.length,
+    configs:Object.values(S.configs).reduce((n,a)=>n+a.length,0),tasks:DATA.tasks.length,
+    theme:S.followSystem?'system':S.theme,scale:S.scale,reduce_motion:S.reduce,env:S.env},null,2))}</div>`,
+    actions:[{label:'关闭'},{label:'复制诊断',tone:'primary',run:()=>{copyText($('#confirm .codeblock').textContent);toast('诊断信息已复制','ok')}}]}),
+  'backup':()=>{toast('本机草稿已备份','ok');log('导出本机草稿备份','ok')},
+  'reset':()=>openConfirm({title:'重置本机草稿？',danger:true,desc:'仅重置外观、字号、动效与日志栏偏好；YAML、设备库、SSH 私钥与 API 文档都会保留。',
+    actions:[{label:'取消'},{label:'确认重置',tone:'danger',run:()=>{S.scale=100;S.reduce=false;S.theme='light';S.followSystem=false;S.console=true;
+      applyPrefs();renderView();toast('偏好已恢复默认值','ok');log('重置本机偏好','warn')}}]}),
+  'storage':()=>openConfirm({title:'本机存储键',desc:`<div class="codeblock" style="text-align:left">codertool.ui.v5   四类草稿 / 默认 / 执行偏好
+codertool.api.v1  API 文档（脱敏）
+logsTool.theme / scale / reduceMotion
+logsTool.deviceLayout / deviceNotes</div>`,actions:[{label:'关闭'}]}),
+  'follow-system':()=>{S.followSystem=!S.followSystem;applyPrefs();renderView();toast(S.followSystem?'已跟随系统外观':'已使用手动外观')},
+  'reduce':()=>{S.reduce=!S.reduce;applyPrefs();renderView();toast(S.reduce?'已减少动态效果':'已恢复动态效果')},
+  'console-toggle':()=>{S.console=!S.console;applyPrefs();renderView();toast(S.console?'日志栏已显示':'日志栏已隐藏')},
+  'set-env':(_,v)=>{S.env=v;closePop();renderHeader();renderView();toast('已切换到'+v,'ok');log('运行环境 → '+v)},
+  'appearance':()=>{renderAppearance();showPop('appearance')},
+  'browse-remote':()=>toast('远端目录浏览尚未接入','warn'),
+  'start-sync':()=>toast('远端同步尚未接入','warn'),
+  'https-test':()=>toast('HTTPS 测试待后端接入','warn'),
+  'disabled-api':()=>toast('该能力需要 Bridge 与交互输入','warn')
+};
+function doImport(kind){
+  const id='imported'+Date.now();
+  S.apiDocs.push({id,name:'导入的文档',desc:'6 个接口 · '+kind,items:['GET /health','GET /status','POST /session','GET /session/{id}','PUT /config','DELETE /cache']});
+  S.apiDoc=id;closePop();renderView();toast('已导入 '+kind+' · 6 个接口','ok');log('导入 API 文档：'+kind,'ok');
+}
+
+/* ===================== 事件 ===================== */
+document.addEventListener('click',e=>{
+  const modal=e.target.closest('[data-modal]');
+  if(modal){const a=S.confirm&&S.confirm.actions[+modal.dataset.modal];const keep=S.confirm;closePop();if(a&&a.run)a.run();return}
+  const cmdi=e.target.closest('[data-cmd]');
+  if(cmdi){const it=S.cmdResults[+cmdi.dataset.cmd];if(it){closePop();it.run()}return}
+  const sn=e.target.closest('[data-snap]');
+  if(sn){const w=$('#window');w.classList.remove('maximized','snap-left','snap-right','snap-top');
+    const m={left:'snap-left',right:'snap-right',top:'snap-top'}[sn.dataset.snap];if(m)w.classList.add(m);
+    closePop();renderTaskbar();toast('窗口布局：'+(m?'已贴靠':'已还原'));return}
+  const appearance=e.target.closest('[data-appearance]');
+  if(appearance){const v=appearance.dataset.appearance;
+    if(v==='system')S.followSystem=true;else{S.followSystem=false;S.theme=v}
+    applyPrefs();renderAppearance();renderView();return}
+  const win=e.target.closest('[data-win]');
+  if(win){handleWin(win.dataset.win);return}
+  const popBtn=e.target.closest('[data-pop]');
+  if(popBtn){const k=popBtn.dataset.pop;
+    if(k==='env'){renderEnv();showPop('envPop')}
+    else if(k==='appearance'){renderAppearance();showPop('appearance')}
+    else if(k==='notes'){renderNotes();showPop('notes')}
+    else if(k==='acct'){renderAcct();showPop('acct')}
+    return}
+  if(!e.target.closest('.pop'))closeFloating();
+  if(e.target.id==='mask'){closePop();return}
+  const tabClose=e.target.closest('[data-tabclose]');
+  if(tabClose){closeTab(tabClose.dataset.tabclose);return}
+  const setEl=e.target.closest('[data-set]');
+  if(setEl){setGroup(setEl.dataset.set,setEl.dataset.val);return}
+  const chk=e.target.closest('[data-check]');
+  if(chk){toggleCheck(chk.dataset.check);return}
+  const selEl=e.target.closest('[data-sel]');
+  if(selEl){handleSel(selEl.dataset.sel,selEl.dataset.val);return}
+  const tabEl=e.target.closest('[data-tab]');
+  if(tabEl){const id=tabEl.dataset.tab,v=tabEl.dataset.val;
+    if(id==='configs'&&v){S.cfgGroup=v;S.cfgSel=(S.configs[v][0]||{}).id||'';S.cfgDirty=false}
+    openTab(id);return}
+  const doEl=e.target.closest('[data-do]');
+  if(doEl){const fn=ACTIONS[doEl.dataset.do];if(fn){fn(doEl,doEl.dataset.val)}return}
+});
+function handleWin(op){
+  const w=$('#window');
+  if(op==='min'){w.classList.add('minimized');closePop();renderTaskbar();toast('窗口已最小化，点击任务栏图标恢复')}
+  else if(op==='zoom'){w.classList.toggle('maximized');w.classList.remove('snap-left','snap-right','snap-top');renderTaskbar();toast(w.classList.contains('maximized')?'窗口已最大化':'窗口已还原')}
+  else if(op==='close'){w.classList.add('closed');w.classList.remove('minimized');
+    $('#closed').innerHTML=`<div class="ci">${ico('i-layers')}</div><div class="popbd"><h3 style="font-size:1.05rem;margin:0;font-weight:700">CoderTool 已关闭</h3>
+      <p>窗口已最小化到任务栏。点击任务栏中的 CoderTool 图标即可重新打开，所有工作区与编辑状态都会保留。</p></div>
+      <div class="popft" style="justify-content:center"><button class="btn primary" data-win="restore">重新打开</button></div>`;
+    showPop('closed');renderTaskbar()}
+  else if(op==='restore'){w.classList.remove('minimized','closed');closePop();renderTaskbar();toast('窗口已恢复','ok');log('窗口恢复','ok')}
+}
+function handleSel(k,v){
+  if(k==='task'){S.taskSel=v;renderView();log('选中任务：'+v)}
+  else if(k==='dev'){S.devSel=v;S.deviceForm=null;renderView();log('选中设备：'+v)}
+  else if(k==='cfg'){
+    if(S.cfgDirty){confirmDirty(()=>{S.cfgSel=v;S.cfgDirty=false;renderView()});return}
+    S.cfgSel=v;S.cfgDirty=false;renderView();log('选中配置：'+v)}
+  else if(k==='apiDoc'){S.apiDoc=v;const d=S.apiDocs.find(x=>x.id===v);S.apiItem=(d.items[0]||'');
+    const p=S.apiItem.split(' ');S.apiMethod=p[0]||'GET';S.apiPath=p.slice(1).join(' ')||'/';renderView()}
+  else if(k==='apiItem'){S.apiItem=v;const p=v.split(' ');S.apiMethod=p[0]||'GET';S.apiPath=p.slice(1).join(' ')||'/';renderView();log('选中接口：'+v)}
+}
+function toggleCheck(key){
+  const parts=key.split(':'),kind=parts[0],id=parts.slice(1).join(':');
+  const map=kind==='log'?S.logChecks:S.nodeChecks;
+  const ids=kind==='log'?DATA.logTypes.map(t=>t.id):S.devices.map(d=>d.id);
+  if(id==='all'){const allOn=ids.every(x=>map[x]==='on');ids.forEach(x=>map[x]=allOn?'off':'on')}
+  else map[id]=map[id]==='on'?'off':'on';
+  renderView();
+}
+function bindVal(el,onChange){
+  const k=el.dataset.bind;if(!k)return;
+  const v=el.type==='checkbox'?el.checked:el.value;
+  if(k==='scale'){S.scale=+v;applyPrefs();
+    const a=$('#scaleLabel'),b=$('#apScale');if(a)a.textContent=S.scale+'%';if(b)b.textContent=S.scale+'%';return}
+  S[k]=v;
+  if(k==='cfgDraft'){S.cfgDirty=true;const f=$('#cfgDirtyFlag');if(f){f.className='badge warn';f.textContent='有未保存修改'}}
+  if(k==='taskQuery')filterTaskRows();
+  if(k==='cfgQuery')filterCfgRows();
+  if(['dhcpClient','dhcpHost','dhcpXid','dhcpRequest','dhcpRelay'].includes(k)){S.dhcpSaved=false;updateDhcpPreview()}
+  if(k==='env'){S.env=v;renderHeader()}
+  if(onChange&&!['scale','cfgDraft','apiHeaders','apiBody','taskQuery','cfgQuery','env'].includes(k))renderView();
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='cmdInput'){S.cmd=e.target.value;S.cmdCur=0;renderCmdList();return}
+  const el=e.target.closest('[data-bind]');if(el)bindVal(el,false);
+});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-bind]');if(el)bindVal(el,true)});
+document.addEventListener('keydown',e=>{
+  const k=e.key,ctrl=e.ctrlKey||e.metaKey;
+  if(S.pop==='cmd'){
+    if(k==='ArrowDown'){e.preventDefault();S.cmdCur=Math.min(S.cmdCur+1,S.cmdResults.length-1);renderCmdList();return}
+    if(k==='ArrowUp'){e.preventDefault();S.cmdCur=Math.max(0,S.cmdCur-1);renderCmdList();return}
+    if(k==='Enter'){e.preventDefault();const it=S.cmdResults[S.cmdCur];if(it){closePop();it.run()}return}
+  }
+  if(k==='Escape'){closePop();$('#snap').classList.remove('show');return}
+  if(e.target.id==='cmdInput')return;
+  if(ctrl&&k.toLowerCase()==='k'){e.preventDefault();openCmd();return}
+  if(ctrl&&k==='/'){e.preventDefault();openShortcuts();return}
+  if(ctrl&&k.toLowerCase()==='b'){e.preventDefault();ACTIONS.collapse();return}
+  if(ctrl&&e.shiftKey&&k.toLowerCase()==='l'){e.preventDefault();ACTIONS['log-toggle']();return}
+  if(ctrl&&k.toLowerCase()==='m'){e.preventDefault();handleWin('min');return}
+  if(ctrl&&k===','){e.preventDefault();openTab('settings');return}
+  if(ctrl&&/^[0-9]$/.test(k)){e.preventDefault();const idx=k==='0'?9:parseInt(k,10)-1;if(ORDER[idx])openTab(ORDER[idx]);return}
+});
+let snapTimer;
+$('.cap[data-win="zoom"]').addEventListener('mouseenter',()=>{
+  clearTimeout(snapTimer);
+  if(S.pop&&['confirm','cmd','shortcuts','map','closed'].includes(S.pop))return;
+  closeFloating();$('#snap').classList.add('show');
+});
+$('.cap[data-win="zoom"]').addEventListener('mouseleave',()=>{snapTimer=setTimeout(()=>$('#snap').classList.remove('show'),260)});
+$('#snap').addEventListener('mouseenter',()=>clearTimeout(snapTimer));
+$('#snap').addEventListener('mouseleave',()=>{snapTimer=setTimeout(()=>$('#snap').classList.remove('show'),200)});
+
+/* ===================== 启动 ===================== */
+init();
+applyPrefs();renderRail();renderTabs();renderView();renderActivity();renderClock();renderTaskbar();
+log('工作区已就绪 · 交互预览模式','ok');
+log('11 个能力域已装载 · 按 Ctrl+K 打开命令面板');
+setInterval(renderClock,1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoderTool · 清除指纹原型</title>
+<style>
+:root{
+  color-scheme:light;
+  --c-canvas:#eef2f2; --c-surface:#ffffff; --c-inset:#f4f7f6; --c-raised:#f9fbfb;
+  --c-line:#e0e8e7; --c-line-strong:#cdd9d7;
+  --c-ink:#15263a; --c-ink2:#33475b; --c-ink3:#5f7183; --c-ink4:#8b9aa8;
+  --c-brand:#12786f; --c-brand-hover:#0d635c; --c-brand-soft:#e6f4f0; --c-brand-line:#a2d0c3;
+  --c-on-brand:#ffffff;
+  --c-ok-soft:#e6f4f0; --c-ok-ink:#0f6a61; --c-ok-line:#c5e3d9;
+  --c-warn-soft:#fdf3df; --c-warn-ink:#7d5715; --c-warn-line:#ead3a2;
+  --c-danger-soft:#fdeeed; --c-danger-ink:#a53d42; --c-danger-line:#eec6c4;
+  --c-info-soft:#eef4f7; --c-info-ink:#3d5d70; --c-info-line:#d6e2e9;
+  --c-bar:#132334; --c-bar-line:#2c3f52; --c-bar-ink:#e8f1f4; --c-bar-ink2:#9fb1bd;
+  --c-bar-field:#22374a; --c-bar-field-line:#3a4f62;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
+  --r-1:6px; --r-2:9px; --r-3:13px;
+  --fs-11:11px; --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-19:19px; --fs-24:24px;
+  --h-bar:60px; --h-status:26px; --w-rail:74px; --h-panel-hd:50px; --h-panel-ft:50px;
+  --shadow-1:0 1px 2px rgba(20,40,50,.05); --shadow-2:0 10px 34px rgba(18,36,48,.14);
+  --focus:#6fbcb0;
+  --ico-chevron-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%239fb1bd' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --c-canvas:#0f1a25; --c-surface:#1a2837; --c-inset:#213244; --c-raised:#22364a;
+  --c-line:#2e4255; --c-line-strong:#40586c;
+  --c-ink:#e9f1f4; --c-ink2:#cfdde4; --c-ink3:#a2b4c0; --c-ink4:#7f94a2;
+  --c-brand:#5ccfb4; --c-brand-hover:#6fd9bf; --c-brand-soft:#1d423d; --c-brand-line:#2f7367;
+  --c-on-brand:#062c28;
+  --c-ok-soft:#1d423d; --c-ok-ink:#8fe4cf; --c-ok-line:#2f7367;
+  --c-warn-soft:#3f3723; --c-warn-ink:#f1d08a; --c-warn-line:#7d6a44;
+  --c-danger-soft:#422b33; --c-danger-ink:#f2b3b9; --c-danger-line:#86535d;
+  --c-info-soft:#223544; --c-info-ink:#b6cbd8; --c-info-line:#3d5567;
+  --c-bar:#0c1620; --c-bar-line:#22323f; --c-bar-ink:#e9f1f4; --c-bar-ink2:#93a6b3;
+  --c-bar-field:#1b2b3a; --c-bar-field-line:#324658;
+  --shadow-1:0 1px 2px rgba(0,0,0,.3); --shadow-2:0 12px 36px rgba(0,0,0,.5);
+  --focus:#4fae9f;
+  --ico-chevron-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2393a6b3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:var(--fs-13);line-height:1.55;color:var(--c-ink);background:var(--c-canvas);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#app{height:100vh;min-height:560px;display:grid;grid-template-rows:var(--h-bar) minmax(0,1fr) var(--h-status);grid-template-columns:var(--w-rail) minmax(0,1fr)}
+.bar{grid-column:1/-1;background:var(--c-bar);color:var(--c-bar-ink);display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-5);border-bottom:1px solid var(--c-bar-line)}
+.brand{display:flex;align-items:center;gap:var(--sp-3);flex:none}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:#55d4b6;display:grid;place-items:center}
+.brand b{display:block;font-size:var(--fs-16);font-weight:750;letter-spacing:-.3px;line-height:1.2}
+.brand small{display:block;font-size:10px;letter-spacing:1.1px;color:var(--c-bar-ink2);text-transform:uppercase}
+.bar-spacer{flex:1}
+.bar-sim{display:flex;align-items:center;gap:6px;font-size:var(--fs-11);color:var(--c-bar-ink2);flex:none}
+.bar-sim select{height:30px;border:1px solid var(--c-bar-field-line);border-radius:var(--r-2);background-color:var(--c-bar-field);background-image:var(--ico-chevron-bar);background-repeat:no-repeat;background-position:right 8px center;background-size:12px 12px;color:var(--c-bar-ink);padding:0 26px 0 8px;font-size:var(--fs-11);-webkit-appearance:none;appearance:none;cursor:pointer}
+.bar-btn{background:transparent;border:1px solid transparent;border-radius:var(--r-2);padding:7px 10px;color:var(--c-bar-ink2);font-size:var(--fs-12)}
+.bar-btn:hover{background:#24384b;color:var(--c-bar-ink)}
+.rail{grid-column:1;background:var(--c-surface);border-right:1px solid var(--c-line);display:flex;flex-direction:column;padding:var(--sp-3) 6px;gap:2px}
+.rail-group{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--c-ink4);text-align:center;margin:var(--sp-2) 0 2px}
+.rail-group:first-child{margin-top:0}
+.rail-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:54px;border:0;background:transparent;border-radius:var(--r-2);color:var(--c-ink3);font-size:10px}
+.rail-item:hover{background:var(--c-inset);color:var(--c-ink)}
+.rail-item[aria-current="page"]{background:var(--c-brand-soft);color:var(--c-brand);font-weight:700}
+.rail-item[aria-current="page"]::before{content:"";position:absolute;left:-6px;top:13px;width:3px;height:28px;background:var(--c-brand);border-radius:0 3px 3px 0}
+.rail-foot{margin-top:auto;padding-top:var(--sp-2);border-top:1px solid var(--c-line)}
+.stage{grid-column:2;min-width:0;min-height:0;overflow:auto}
+.stage-inner{max-width:1080px;margin:0 auto;padding:var(--sp-4) clamp(var(--sp-4),1.8vw,var(--sp-6)) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3)}
+.statusbar{grid-column:1/-1;display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-4);background:var(--c-inset);border-top:1px solid var(--c-line);color:var(--c-ink3);font-size:var(--fs-11);white-space:nowrap;overflow:hidden}
+.statusbar .grow{flex:1}
+.statusbar b{font-weight:600;color:var(--c-ink2)}
+.page-hd h1{margin:0;font-size:var(--fs-24);font-weight:750;letter-spacing:-.6px;line-height:1.2}
+.page-hd p{margin:4px 0 0;color:var(--c-ink3);font-size:var(--fs-13);max-width:68ch}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--c-brand);margin-bottom:3px}
+.back{display:inline-flex;align-items:center;gap:4px;margin-bottom:var(--sp-2);padding:0;border:0;background:transparent;color:var(--c-ink3);font-size:var(--fs-12);font-weight:650}
+.back:hover{color:var(--c-brand)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--c-line-strong);border-radius:var(--r-2);background:var(--c-surface);color:var(--c-ink2);font-weight:650;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--c-inset);border-color:var(--c-brand-line)}
+.btn.danger{color:var(--c-danger-ink);border-color:var(--c-danger-line);background:transparent}
+.btn.danger:hover:not(:disabled){background:var(--c-danger-soft)}
+.btn-row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.panel{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-3);box-shadow:var(--shadow-1);display:flex;flex-direction:column;min-width:0}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-panel-hd);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--c-line)}
+.panel-hd h2{margin:0;font-size:var(--fs-14);font-weight:750;letter-spacing:-.15px}
+.panel-hd .sub{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px}
+.panel-bd{padding:var(--sp-4)}
+.panel-ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-panel-ft);padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--c-line);flex-wrap:wrap}
+.panel-ft .note{font-size:var(--fs-12);color:var(--c-ink2);min-width:0}
+.tag{display:inline-flex;align-items:center;min-height:21px;padding:2px 7px;border-radius:var(--r-1);background:var(--c-inset);color:var(--c-ink3);font-size:var(--fs-11);font-weight:650;white-space:nowrap}
+.tag.ok{background:var(--c-ok-soft);color:var(--c-ok-ink)}
+.tag.warn{background:var(--c-warn-soft);color:var(--c-warn-ink)}
+.tag.danger{background:var(--c-danger-soft);color:var(--c-danger-ink)}
+.note{border:1px solid var(--c-info-line);background:var(--c-info-soft);color:var(--c-info-ink);border-radius:var(--r-2);padding:9px var(--sp-3);font-size:var(--fs-12);line-height:1.55}
+.note.warn{background:var(--c-warn-soft);border-color:var(--c-warn-line);color:var(--c-warn-ink)}
+.note.ok{background:var(--c-ok-soft);border-color:var(--c-ok-line);color:var(--c-ok-ink)}
+.mono{font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);overflow-wrap:anywhere}
+.kicker{font-size:var(--fs-11);font-weight:700;color:var(--c-ink3);margin-bottom:6px}
+.split{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.72fr);gap:var(--sp-6)}
+.side{border-left:1px solid var(--c-line);padding-left:var(--sp-5)}
+.side h3{margin:0 0 var(--sp-2);font-size:var(--fs-13);font-weight:750}
+.kh{margin:0 0 var(--sp-4);padding:var(--sp-3);background:#12212f;color:#d6e6ea;border-radius:var(--r-2);font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}
+.kv.fp>div{grid-template-columns:132px minmax(0,1fr);align-items:center}
+.kv.fp .mono{white-space:nowrap}
+.keep{display:flex;flex-direction:column}
+.keep div{padding:9px 0;border-bottom:1px solid var(--c-line)}
+.keep div:last-child{border-bottom:0}
+.keep b{display:block;font-size:var(--fs-13);font-weight:650}
+.keep small{display:block;color:var(--c-ink3);font-size:var(--fs-12);margin-top:2px}
+.foot-copy{font-size:var(--fs-12);color:var(--c-ink2);min-width:0}
+.kv{display:flex;flex-direction:column}
+.kv>div{display:grid;grid-template-columns:108px minmax(0,1fr);gap:var(--sp-3);padding:8px 0;border-bottom:1px solid var(--c-line);font-size:var(--fs-12)}
+.kv>div:last-child{border-bottom:0}
+.kv>div>span{color:var(--c-ink3)}
+.kv>div>b{font-weight:650;overflow-wrap:anywhere}
+.toast-root{position:fixed;right:var(--sp-5);top:calc(var(--h-bar) + var(--sp-3));z-index:90}
+.toast{padding:10px var(--sp-4);border:1px solid var(--c-line);border-left:4px solid var(--c-brand);background:var(--c-surface);border-radius:var(--r-2);box-shadow:var(--shadow-2);max-width:380px;font-size:var(--fs-12)}
+.backdrop{position:fixed;inset:0;background:rgba(10,22,32,.62);z-index:100;display:grid;place-items:center;padding:var(--sp-4)}
+.modal{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--c-surface);border-radius:var(--r-3);box-shadow:var(--shadow-2);color:var(--c-ink)}
+.modal-hd{padding:var(--sp-4) var(--sp-5) var(--sp-3);border-bottom:1px solid var(--c-line)}
+.modal-hd h3{margin:0;font-size:var(--fs-16);font-weight:750}
+.modal-bd{padding:var(--sp-4) var(--sp-5);font-size:var(--fs-13);color:var(--c-ink2);line-height:1.65}
+.modal-bd .kh{margin-top:var(--sp-3)}
+.modal-ft{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--c-line);display:flex;justify-content:flex-end;gap:var(--sp-2)}
+@media (max-width:960px){
+  .split{grid-template-columns:1fr;gap:var(--sp-4)}
+  .side{border-left:0;padding-left:0;border-top:1px solid var(--c-line);padding-top:var(--sp-4)}
+  .kv.fp .mono{white-space:normal}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#08352f" stroke-width="2"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-3"/></svg></div><div><b>CoderTool</b><small>Atlas</small></div></div>
+    <div class="bar-spacer"></div>
+    <label class="bar-sim">原型状态
+      <select id="scenario" aria-label="原型状态"></select>
+    </label>
+    <button type="button" class="bar-btn" id="theme">深色</button>
+  </header>
+  <nav class="rail" aria-label="主导航">
+    <div class="rail-group">工作台</div>
+    <button type="button" class="rail-item" data-nav="locked">日志</button>
+    <button type="button" class="rail-item" data-nav="locked">发布</button>
+    <button type="button" class="rail-item" data-nav="device" aria-current="page">设备</button>
+    <div class="rail-group">工具</div>
+    <button type="button" class="rail-item" data-nav="locked">画布</button>
+    <button type="button" class="rail-item" data-nav="locked">API</button>
+    <div class="rail-foot"><button type="button" class="rail-item" data-nav="locked">设置</button></div>
+  </nav>
+  <main class="stage" id="stage"></main>
+  <footer class="statusbar"><span>原型</span><b id="status-text">不写入 known_hosts，不连接设备</b><span class="grow"></span><span>清除指纹 · 设备子页</span></footer>
+</div>
+<div class="toast-root" id="toast" hidden></div>
+<div id="layer"></div>
+<script>
+const base = {
+  id: 'ci-builder',
+  host: '192.0.2.20',
+  port: 22,
+  user: 'root',
+  knownPath: 'C:/Users/zdns/AppData/Roaming/RemoteLogCollector/known_hosts'
+};
+const FP_A = 'SHA256:k9QwR2mJ8xV1tL4nZ7pB0sYcH3dF6gE2aU5iO9wR1tY';
+const FP_B = 'SHA256:mT4xP9vN2qL7kR1wZ8cB5jH0dF3gE6aU2iO4yS7nQ1';
+const scenarios = {
+  match: { label: '记录与信任一致', record: FP_A, trusted: FP_A, busy: false },
+  mismatch: { label: '指纹不一致', record: FP_B, trusted: FP_A, busy: false },
+  record: { label: '仅有设备清单记录', record: FP_A, trusted: '', busy: false },
+  trust: { label: '仅有 known_hosts', record: '', trusted: FP_A, busy: false },
+  busy: { label: '任务运行中', record: FP_A, trusted: FP_A, busy: true }
+};
+let key = 'match';
+let screen = 'slip';
+let dialog = null;
+let result = null;
+let toastTimer = 0;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const current = () => scenarios[key];
+const hostPort = () => `${base.host}:${base.port}`;
+const knownLine = fp => fp ? `[${base.host}]:${base.port} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJk9xR2mJ8exampleKeyMaterialOnly` : '';
+
+function relation(s){
+  if (s.busy) return { cls:'warn', text:'任务运行中' };
+  if (s.record && s.trusted && s.record === s.trusted) return { cls:'ok', text:'记录与信任一致' };
+  if (s.record && s.trusted) return { cls:'danger', text:'指纹不一致' };
+  if (s.trusted) return { cls:'warn', text:'仅有信任' };
+  if (s.record) return { cls:'warn', text:'仅有记录' };
+  return { cls:'', text:'无指纹' };
+}
+
+function subtitle(s){
+  if (result && screen === 'done') return '下次连接必须重新检测，并核对服务器给出的指纹。';
+  if (s.busy) return '采集或发布正在运行，设备清单已锁定。等任务结束后再清除。';
+  if (s.record && s.trusted && s.record !== s.trusted) return '两边的指纹不一致。清除会同时去掉记录和信任，下次检测会给出服务器当前的指纹。';
+  if (s.trusted) return '同时删除 known_hosts 里的主机行，并清空设备清单中的已记录指纹。下次连接必须重新核对。';
+  return 'known_hosts 里已经没有这台主机。若只想去掉设备清单上的指纹，使用「仅清除记录」。';
+}
+
+function toast(text){
+  const el = document.getElementById('toast');
+  el.hidden = false;
+  el.innerHTML = `<div class="toast" role="status">${esc(text)}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 2600);
+}
+
+function fpRows(s){
+  const same = s.record && s.trusted && s.record === s.trusted;
+  if (same) {
+    return `<div class="kv fp"><div><span>指纹</span><b class="mono">${esc(s.record)}</b></div></div>`;
+  }
+  return `<div class="kv fp">
+      <div><span>设备清单</span><b class="mono">${esc(s.record || '尚未记录')}</b></div>
+      <div><span>known_hosts</span><b class="mono">${esc(s.trusted || '无此行')}</b></div>
+    </div>`;
+}
+function slipBody(s){
+  const line = knownLine(s.trusted);
+  const evidence = line
+    ? `<div class="kicker">known_hosts · <span class="mono">${esc(base.knownPath)}</span></div><pre class="kh">${esc(line)}</pre>`
+    : `<div class="note warn">known_hosts 中没有 [${esc(base.host)}]:${base.port}。SSH 信任已经不在，清空设备清单不会改变登录结果。</div>`;
+  const warn = s.record && s.trusted && s.record !== s.trusted
+    ? `<div class="note warn" style="margin-bottom:var(--sp-3)">设备清单记录的指纹与 known_hosts 中的密钥不一致。清除后请向服务器管理员核对新指纹，再确认信任。</div>` : '';
+  return `<div>${warn}${evidence}${fpRows(s)}</div>
+    <aside class="side">
+      <h3>不会改动</h3>
+      <div class="keep">
+        <div><b>本机私钥</b><small>id_ed25519</small></div>
+        <div><b>远端公钥</b><small>authorized_keys</small></div>
+        <div><b>其他主机</b><small>known_hosts 里其余行</small></div>
+      </div>
+    </aside>`;
+}
+
+function footer(s){
+  if (screen === 'done' && result) {
+    return `<span class="foot-copy"></span><div class="btn-row"><button type="button" class="btn js-back">返回设备</button></div>`;
+  }
+  if (!s.trusted) {
+    return `<span class="foot-copy">这次不会撤销 SSH 信任。</span><div class="btn-row"><button type="button" class="btn" id="clear" ${s.record && !s.busy ? '' : 'disabled'}>仅清除记录</button></div>`;
+  }
+  const note = s.busy ? '任务运行中，不能清除。' : '完成后，这台设备变为「待核对指纹」。';
+  return `<span class="foot-copy">${note}</span><div class="btn-row"><button type="button" class="btn danger" id="clear" ${s.busy ? 'disabled' : ''}>清除指纹</button></div>`;
+}
+
+function renderSlip(s){
+  const rel = relation(screen === 'done' ? { record:'', trusted:'', busy:false } : s);
+  const tag = screen === 'done' ? '<span class="tag ok">原型中已清除</span>' : `<span class="tag ${rel.cls}">${esc(rel.text)}</span>`;
+  const body = screen === 'done' && result
+    ? `<div class="kv">
+         <div><span>设备</span><b>${esc(base.id)}</b></div>
+         <div><span>地址</span><b class="mono">${esc(hostPort())}</b></div>
+         <div><span>known_hosts</span><b>${result.hadTrust ? '已移除示例行' : '本来就没有这台主机'}</b></div>
+         <div><span>设备清单</span><b>${result.hadRecord ? '已清空指纹' : '本来就没有记录'}</b></div>
+       </div>`
+    : `<div class="split">${slipBody(s)}</div>`;
+  return `<button type="button" class="back js-back">← 设备 / ${esc(base.id)}</button>
+    <header class="page-hd"><div class="eyebrow">Device / Trust</div><h1>清除指纹</h1><p>${esc(subtitle(s))}</p></header>
+    <section class="panel" aria-labelledby="slip-title">
+      <header class="panel-hd"><div><h2 id="slip-title">${esc(base.id)}</h2><div class="sub">${esc(hostPort())} · ${esc(base.user)}</div></div>${tag}</header>
+      <div class="panel-bd">${body}</div>
+      <footer class="panel-ft">${footer(s)}</footer>
+    </section>`;
+}
+
+function renderDevice(s){
+  const rel = relation(s);
+  const canOpen = (s.record || s.trusted) && !s.busy;
+  return `<header class="page-hd"><div class="eyebrow">Asset / Device</div><h1>设备</h1><p>清除指纹从这里进入，不单独占导航。</p></header>
+    <section class="panel">
+      <header class="panel-hd"><div><h2>${esc(base.id)}</h2><div class="sub">连接</div></div><span class="tag ${rel.cls}">${esc(rel.text)}</span></header>
+      <div class="panel-bd">
+        <div class="kv">
+          <div><span>地址</span><b class="mono">${esc(hostPort())}</b></div>
+          <div><span>已记录指纹</span><b class="mono">${esc(s.record || '尚未确认')}</b></div>
+          <div><span>known_hosts</span><b class="mono">${esc(s.trusted || '无此行')}</b></div>
+        </div>
+        <div class="btn-row" style="margin-top:var(--sp-4)">
+          <button type="button" class="btn" disabled>检测连接</button>
+          <button type="button" class="btn ${s.trusted ? 'danger' : ''}" id="open-slip" ${canOpen ? '' : 'disabled'}>清除指纹…</button>
+        </div>
+        ${s.busy ? '<div class="note warn" style="margin-top:var(--sp-3)">任务运行中，设备清单已锁定。</div>' : ''}
+      </div>
+    </section>`;
+}
+
+function renderDialog(s){
+  if (!dialog) { document.getElementById('layer').innerHTML = ''; return; }
+  const revoke = dialog === 'revoke';
+  const title = revoke ? `清除 ${base.id} 的指纹` : '仅清除记录';
+  const line = knownLine(s.trusted);
+  const extra = s.record && s.trusted && s.record !== s.trusted
+    ? '当前记录与 known_hosts 中的密钥不一致。清除后请核对新指纹，不要习惯性确认。' : '';
+  const body = revoke
+    ? `<p>将删除 known_hosts 中的这一行，并清空设备清单里的已记录指纹。下次检测连接需要重新核对。本机私钥不会改动。</p>${extra ? `<p>${esc(extra)}</p>` : ''}<pre class="kh">${esc(line)}</pre>`
+    : `<p>known_hosts 里没有 [${esc(base.host)}]:${base.port}。这次只会清空设备清单中的记录，SSH 信任不会改变。</p><p class="mono">${esc(s.record)}</p>`;
+  const okLabel = revoke ? '清除指纹' : '仅清除记录';
+  document.getElementById('layer').innerHTML = `<div class="backdrop"><div class="modal ${revoke ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <div class="modal-hd"><h3 id="dlg-title">${esc(title)}</h3></div>
+    <div class="modal-bd">${body}</div>
+    <div class="modal-ft"><button type="button" class="btn" id="dlg-cancel">取消</button><button type="button" class="btn ${revoke ? 'danger' : ''}" id="dlg-ok">${esc(okLabel)}</button></div>
+  </div></div>`;
+  document.getElementById('dlg-cancel').focus();
+}
+
+function render(){
+  const s = current();
+  document.getElementById('stage').innerHTML = `<div class="stage-inner">${screen === 'device' ? renderDevice(s) : renderSlip(s)}</div>`;
+  document.getElementById('status-text').textContent = screen === 'done' ? '原型已模拟清除，文件未改' : '不写入 known_hosts，不连接设备';
+  renderDialog(s);
+  bind();
+}
+
+function bind(){
+  document.querySelectorAll('.js-back').forEach(btn => btn.addEventListener('click', () => { dialog = null; result = null; screen = 'device'; render(); }));
+  document.getElementById('open-slip')?.addEventListener('click', () => { result = null; screen = 'slip'; render(); });
+  document.getElementById('clear')?.addEventListener('click', () => {
+    const s = current();
+    if (s.busy) return;
+    dialog = s.trusted ? 'revoke' : 'record';
+    render();
+  });
+  document.getElementById('dlg-cancel')?.addEventListener('click', () => { dialog = null; render(); });
+  document.getElementById('dlg-ok')?.addEventListener('click', () => {
+    const s = current();
+    result = { hadTrust: !!s.trusted, hadRecord: !!s.record };
+    dialog = null;
+    screen = 'done';
+    toast(s.trusted ? '已清除指纹（原型模拟，未写文件）' : '已清除记录（原型模拟，信任未变）');
+    render();
+  });
+}
+
+document.getElementById('scenario').innerHTML = Object.entries(scenarios).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
+document.getElementById('scenario').addEventListener('change', e => {
+  key = e.target.value;
+  dialog = null;
+  result = null;
+  screen = 'slip';
+  render();
+});
+document.getElementById('theme').addEventListener('click', () => {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('theme').textContent = dark ? '深色' : '浅色';
+});
+document.querySelectorAll('[data-nav="locked"]').forEach(btn => btn.addEventListener('click', () => toast('原型只演示清除指纹')));
+document.querySelector('[data-nav="device"]').addEventListener('click', () => { dialog = null; result = null; screen = 'device'; render(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && dialog) { dialog = null; render(); }
+});
+render();
+</script>
+</body>
+</html>

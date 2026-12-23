@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoderTool · ATLAS v10</title>
+<style>
+/* ============================================================
+   ATLAS v10 · 单一设计令牌层
+   规则：颜色/间距/圆角/字号只能引用令牌，禁止裸值。
+   暗色只覆盖令牌，不写组件级覆盖规则。
+   ============================================================ */
+:root{
+  color-scheme:light;
+  --c-canvas:#eef2f2; --c-surface:#ffffff; --c-inset:#f4f7f6; --c-raised:#f9fbfb;
+  --c-line:#e0e8e7; --c-line-strong:#cdd9d7;
+  --c-ink:#15263a; --c-ink2:#33475b; --c-ink3:#5f7183; --c-ink4:#8b9aa8;
+  --c-brand:#12786f; --c-brand-hover:#0d635c; --c-brand-soft:#e6f4f0; --c-brand-line:#a2d0c3;
+  --c-on-brand:#ffffff;
+  --c-ok-soft:#e6f4f0; --c-ok-ink:#0f6a61; --c-ok-line:#c5e3d9;
+  --c-warn-soft:#fdf3df; --c-warn-ink:#7d5715; --c-warn-line:#ead3a2;
+  --c-danger-soft:#fdeeed; --c-danger-ink:#a53d42; --c-danger-line:#eec6c4;
+  --c-info-soft:#eef4f7; --c-info-ink:#3d5d70; --c-info-line:#d6e2e9;
+  --c-bar:#132334; --c-bar-line:#2c3f52; --c-bar-ink:#e8f1f4; --c-bar-ink2:#9fb1bd;
+  --c-bar-field:#22374a; --c-bar-field-line:#3a4f62;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
+  --r-1:6px; --r-2:9px; --r-3:13px;
+  --fs-11:11px; --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-19:19px; --fs-24:24px;
+  --h-bar:60px; --h-status:26px; --h-taskbar:46px; --h-taskdrawer:320px;
+  --w-rail:74px; --h-panel-hd:50px; --h-panel-ft:50px;
+  --shadow-1:0 1px 2px rgba(20,40,50,.05); --shadow-2:0 10px 34px rgba(18,36,48,.14);
+  --focus:#6fbcb0;
+  /* 下拉箭头：data URI 内无法引用 var()，故按主题各给一份，颜色取 --c-ink3 / --c-bar-ink2 */
+  --ico-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%235f7183' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  --ico-chevron-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%239fb1bd' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --c-canvas:#0f1a25; --c-surface:#1a2837; --c-inset:#213244; --c-raised:#22364a;
+  --c-line:#2e4255; --c-line-strong:#40586c;
+  --c-ink:#e9f1f4; --c-ink2:#cfdde4; --c-ink3:#a2b4c0; --c-ink4:#7f94a2;
+  --c-brand:#5ccfb4; --c-brand-hover:#6fd9bf; --c-brand-soft:#1d423d; --c-brand-line:#2f7367;
+  --c-on-brand:#062c28;
+  --c-ok-soft:#1d423d; --c-ok-ink:#8fe4cf; --c-ok-line:#2f7367;
+  --c-warn-soft:#3f3723; --c-warn-ink:#f1d08a; --c-warn-line:#7d6a44;
+  --c-danger-soft:#422b33; --c-danger-ink:#f2b3b9; --c-danger-line:#86535d;
+  --c-info-soft:#223544; --c-info-ink:#b6cbd8; --c-info-line:#3d5567;
+  --c-bar:#0c1620; --c-bar-line:#22323f; --c-bar-ink:#e9f1f4; --c-bar-ink2:#93a6b3;
+  --c-bar-field:#1b2b3a; --c-bar-field-line:#324658;
+  --shadow-1:0 1px 2px rgba(0,0,0,.3); --shadow-2:0 12px 36px rgba(0,0,0,.5);
+  --focus:#4fae9f;
+  --ico-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23a2b4c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  --ico-chevron-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2393a6b3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:var(--fs-13);line-height:1.55;color:var(--c-ink);background:var(--c-canvas);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+svg{flex:none;vertical-align:middle}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:var(--c-line-strong);border-radius:8px}
+*::-webkit-scrollbar-track{background:transparent}
+
+/* ================= 应用骨架 ================= */
+#app{height:100vh;min-height:560px;display:grid;
+  grid-template-rows:var(--h-bar) minmax(0,1fr) auto var(--h-status);
+  grid-template-columns:var(--w-rail) minmax(0,1fr)}
+.bar{grid-column:1/-1;background:var(--c-bar);color:var(--c-bar-ink);display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-5);border-bottom:1px solid var(--c-bar-line)}
+.brand{display:flex;align-items:center;gap:var(--sp-3);flex:none}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:#55d4b6;display:grid;place-items:center}
+.brand b{display:block;font-size:var(--fs-16);font-weight:750;letter-spacing:-.3px;line-height:1.2}
+.brand small{display:block;font-size:10px;letter-spacing:1.1px;color:var(--c-bar-ink2);text-transform:uppercase}
+.bar-search{position:relative;flex:1;max-width:420px;min-width:140px}
+.bar-search input{width:100%;height:36px;border:1px solid var(--c-bar-field-line);border-radius:var(--r-2);background:var(--c-bar-field);padding:0 var(--sp-3) 0 36px}
+.bar-search input::placeholder{color:var(--c-bar-ink2)}
+.bar-search .ico{position:absolute;left:11px;top:9px;color:var(--c-bar-ink2);pointer-events:none}
+.bar-spacer{flex:1}
+.bar-btn{background:transparent;border:1px solid transparent;border-radius:var(--r-2);padding:7px;color:var(--c-bar-ink2);display:grid;place-items:center}
+.bar-btn:hover{background:#24384b;color:var(--c-bar-ink)}
+.bar-sim{display:flex;align-items:center;gap:6px;font-size:var(--fs-11);color:var(--c-bar-ink2);flex:none}
+.bar-sim select{height:30px;border:1px solid var(--c-bar-field-line);border-radius:var(--r-2);background-color:var(--c-bar-field);background-image:var(--ico-chevron-bar);background-repeat:no-repeat;background-position:right 8px center;background-size:12px 12px;color:var(--c-bar-ink);padding:0 26px 0 8px;font-size:var(--fs-11);-webkit-appearance:none;appearance:none;cursor:pointer}
+.search-pop{position:absolute;z-index:60;top:42px;left:0;right:0;min-width:300px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-3);box-shadow:var(--shadow-2);padding:var(--sp-1)}
+.search-pop button{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:9px var(--sp-3);background:none;border:0;border-radius:var(--r-1);text-align:left}
+.search-pop button:hover{background:var(--c-brand-soft)}
+.search-pop b{display:block;font-size:var(--fs-13);font-weight:650}
+.search-pop small{display:block;font-size:var(--fs-11);color:var(--c-ink3)}
+
+.rail{grid-column:1;grid-row:2;background:var(--c-surface);border-right:1px solid var(--c-line);display:flex;flex-direction:column;padding:var(--sp-3) 6px;gap:2px;overflow-y:auto;min-height:0}
+.rail-group{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--c-ink4);text-align:center;margin:var(--sp-2) 0 2px}
+.rail-group:first-child{margin-top:0}
+.rail-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:54px;min-height:54px;border:0;background:transparent;border-radius:var(--r-2);color:var(--c-ink3);font-size:10px;padding:4px 2px}
+.rail-item:hover{background:var(--c-inset);color:var(--c-ink)}
+.rail-item[aria-current="page"]{background:var(--c-brand-soft);color:var(--c-brand);font-weight:700}
+.rail-item[aria-current="page"]::before{content:"";position:absolute;left:-6px;top:13px;width:3px;height:28px;background:var(--c-brand);border-radius:0 3px 3px 0}
+.rail-item.planned::after{content:"";position:absolute;right:7px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--c-warn-line)}
+/* rail-foot 是块级容器，不会 stretch 子项；用 flex 让「设置」与上方菜单项同宽对齐 */
+.rail-foot{margin-top:auto;padding-top:var(--sp-2);border-top:1px solid var(--c-line);display:flex;flex-direction:column}
+
+.stage{grid-column:2;grid-row:2;min-width:0;min-height:0;overflow:auto;position:relative}
+.stage-inner{max-width:1720px;margin:0 auto;padding:var(--sp-4) clamp(var(--sp-4),1.8vw,var(--sp-6)) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3);min-height:100%}
+.statusbar{grid-column:1/-1;grid-row:4;display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-4);background:var(--c-inset);border-top:1px solid var(--c-line);color:var(--c-ink3);font-size:var(--fs-11);white-space:nowrap;overflow:hidden}
+.statusbar .grow{flex:1}
+.statusbar b{font-weight:600;color:var(--c-ink2)}
+
+/* ================= 页头 ================= */
+.page-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+.page-hd h1{margin:0;font-size:var(--fs-24);font-weight:750;letter-spacing:-.6px;line-height:1.2}
+.page-hd p{margin:4px 0 0;color:var(--c-ink3);font-size:var(--fs-13)}
+.page-hd .acts{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--c-brand);margin-bottom:3px}
+
+/* ================= 按钮 ================= */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--c-line-strong);border-radius:var(--r-2);background:var(--c-surface);color:var(--c-ink2);font-weight:650;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover:not(:disabled){background:var(--c-inset);border-color:var(--c-brand-line)}
+.btn.primary{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand)}
+.btn.primary:hover:not(:disabled){background:var(--c-brand-hover);border-color:var(--c-brand-hover)}
+.btn.danger{color:var(--c-danger-ink);border-color:var(--c-danger-line);background:transparent}
+.btn.danger:hover:not(:disabled){background:var(--c-danger-soft)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--c-inset);border-color:transparent}
+.btn.sm{min-height:28px;padding:0 var(--sp-2);font-size:var(--fs-12);border-radius:var(--r-1)}
+.btn.xs{min-height:24px;padding:0 7px;font-size:var(--fs-11);border-radius:var(--r-1);font-weight:600}
+.btn.on{background:var(--c-brand-soft);border-color:var(--c-brand-line);color:var(--c-brand)}
+.btn-row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.btn-row.end{justify-content:flex-end}
+
+/* ================= 面板（唯一布局原语） ================= */
+.panel{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-3);box-shadow:var(--shadow-1);display:flex;flex-direction:column;min-width:0;min-height:0}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-panel-hd);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--c-line);flex:none}
+.panel-hd h2{margin:0;font-size:var(--fs-14);font-weight:750;letter-spacing:-.15px;display:flex;align-items:center;gap:6px}
+.panel-hd .sub{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px}
+.panel-bd{padding:var(--sp-4);min-height:0;overflow:auto;flex:1}
+.panel-bd.flush{padding:0}
+.panel-bd.tight{padding:var(--sp-3)}
+.panel-ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--h-panel-ft);padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--c-line);flex:none;border-radius:0 0 var(--r-3) var(--r-3);flex-wrap:wrap}
+.panel-ft .note{font-size:var(--fs-11);color:var(--c-ink3);min-width:0}
+.panel-ft .btn-row{margin-left:auto}
+
+/* 栅格：只声明列，面板负责内部滚动 */
+.grid{display:grid;gap:var(--sp-3);min-height:0;min-width:0}
+.grid.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.grid.g2-wide{grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr)}
+.grid.g2-narrow{grid-template-columns:minmax(250px,.62fr) minmax(0,1.38fr)}
+.grid.g-logs{grid-template-columns:minmax(0,1.5fr) minmax(330px,.8fr)}
+.grid.g-build{grid-template-columns:minmax(0,.78fr) minmax(0,1.5fr) minmax(270px,.72fr)}
+.grid.g-devices{grid-template-columns:minmax(270px,.5fr) minmax(0,1.5fr)}
+.grid.g3-api{grid-template-columns:230px minmax(0,1.05fr) minmax(280px,.95fr)}
+.grid.fill{flex:1}
+
+/* ================= 通用元素 ================= */
+.tag{display:inline-flex;align-items:center;gap:5px;min-height:21px;padding:2px 7px;border-radius:var(--r-1);background:var(--c-inset);color:var(--c-ink3);font-size:var(--fs-11);font-weight:650;white-space:nowrap}
+.tag.ok{background:var(--c-ok-soft);color:var(--c-ok-ink)}
+.tag.warn{background:var(--c-warn-soft);color:var(--c-warn-ink)}
+.tag.danger{background:var(--c-danger-soft);color:var(--c-danger-ink)}
+.tag.info{background:var(--c-info-soft);color:var(--c-info-ink)}
+.note{border:1px solid var(--c-info-line);background:var(--c-info-soft);color:var(--c-info-ink);border-radius:var(--r-2);padding:9px var(--sp-3);font-size:var(--fs-12);line-height:1.55}
+.note.warn{background:var(--c-warn-soft);border-color:var(--c-warn-line);color:var(--c-warn-ink)}
+.note.danger{background:var(--c-danger-soft);border-color:var(--c-danger-line);color:var(--c-danger-ink)}
+.note.ok{background:var(--c-ok-soft);border-color:var(--c-ok-line);color:var(--c-ok-ink)}
+.hint{font-size:var(--fs-12);color:var(--c-ink3);line-height:1.6;margin:0}
+.mono{font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);overflow-wrap:anywhere}
+.muted{color:var(--c-ink3)}
+.tiny{font-size:var(--fs-11)}
+.sep{height:1px;background:var(--c-line);margin:var(--sp-3) 0}
+.hide{display:none!important}
+.stack{display:flex;flex-direction:column;gap:var(--sp-3)}
+.stack.sm{gap:var(--sp-2)}
+/* 需要随面板撑满的纵向堆叠容器 */
+.stack.fill{flex:1 1 auto;min-height:0}
+.panel-bd>.stack.fill{min-height:100%}
+.stack.xs{gap:6px}
+.row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ico-box{width:34px;height:34px;border-radius:var(--r-2);background:var(--c-inset);color:var(--c-ink3);display:grid;place-items:center;flex:none}
+</style>
+</head>
+
+<style>
+/* ================= 表单 ================= */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+.form.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form.c1{grid-template-columns:minmax(0,1fr)}
+.form.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>span{font-size:var(--fs-12);font-weight:700;color:var(--c-ink2)}
+.field input,.field select,.field textarea{width:100%;min-width:0;min-height:34px;padding:6px 9px;border:1px solid var(--c-line-strong);border-radius:var(--r-2);background-color:var(--c-surface);color:var(--c-ink)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--c-brand);box-shadow:0 0 0 3px var(--c-brand-soft);outline:none}
+/* 统一去掉系统原生下拉箭头，改用随主题换色的矢量箭头 */
+select{-webkit-appearance:none;appearance:none;background-image:var(--ico-chevron);background-repeat:no-repeat;background-position:right 9px center;background-size:12px 12px;padding-right:28px;cursor:pointer}
+select:disabled{cursor:not-allowed}
+select option{background:var(--c-surface);color:var(--c-ink)}
+/* .field select 的 padding 简写特异性更高，需单独补回箭头留白 */
+.field select{padding-right:28px}
+.field select:hover:not(:disabled){border-color:var(--c-brand-line)}
+/* 工具条上的独立下拉控件：与 .field select 同一套外观，但不依赖 label 包裹 */
+.picker{height:34px;min-height:34px;min-width:0;padding:0 28px 0 10px;border:1px solid var(--c-line-strong);border-radius:var(--r-2);background-color:var(--c-surface);color:var(--c-ink);font-weight:600;line-height:1;-webkit-appearance:none;appearance:none;cursor:pointer}
+.picker:hover:not(:disabled){border-color:var(--c-brand-line);background-color:var(--c-inset)}
+.picker:focus{border-color:var(--c-brand);box-shadow:0 0 0 3px var(--c-brand-soft);outline:none}
+.picker:disabled{background-color:var(--c-inset);color:var(--c-ink3);cursor:not-allowed}
+.field textarea{min-height:74px;resize:vertical;font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);line-height:1.6}
+.field input:disabled{background:var(--c-inset);color:var(--c-ink3)}
+.field .tip{font-size:var(--fs-11);color:var(--c-ink3);line-height:1.5}
+.field.err input,.field.err select,.field.err textarea{border-color:var(--c-danger-ink)}
+.field.err .tip{color:var(--c-danger-ink)}
+/* 需要占据剩余高度的字段（如长文本草稿），让文本域跟着面板撑满 */
+.field.grow{flex:1 1 auto;min-height:132px}
+.field.grow textarea{flex:1 1 auto;min-height:96px;height:100%}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:var(--r-2);background:var(--c-inset);max-width:100%;overflow-x:auto}
+.seg button{flex:none;border:0;border-radius:var(--r-1);padding:6px 10px;background:transparent;color:var(--c-ink3);font-size:var(--fs-12);font-weight:700;white-space:nowrap}
+.seg button:hover:not(.on){color:var(--c-ink);background:var(--c-raised)}
+.seg button.on{background:var(--c-brand-soft);color:var(--c-brand);box-shadow:inset 0 0 0 1px var(--c-brand-line)}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--c-line)}
+.switchrow:last-child{border-bottom:0}
+.switchrow b{display:block;font-size:var(--fs-13);font-weight:650}
+.switchrow small{display:block;font-size:var(--fs-12);color:var(--c-ink3);margin-top:2px}
+.switchrow input{accent-color:var(--c-brand);width:17px;height:17px;flex:none}
+
+/* ================= 列表 / 选项 ================= */
+.opt{display:flex;align-items:center;gap:var(--sp-3);min-height:48px;padding:var(--sp-2) var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-2);background:var(--c-surface);cursor:pointer;min-width:0;text-align:left}
+.opt:hover{background:var(--c-inset);border-color:var(--c-brand-line)}
+.opt.on{background:var(--c-brand-soft);border-color:var(--c-brand-line)}
+.opt input{accent-color:var(--c-brand);width:16px;height:16px;flex:none}
+.opt .t{min-width:0;flex:1}
+.opt .t b{display:block;font-size:var(--fs-13);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .t small{display:block;font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt.on .ico-box{background:var(--c-surface);color:var(--c-brand)}
+
+.rows{display:flex;flex-direction:column;min-height:0;overflow:auto;flex:1}
+.rowitem{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-3) var(--sp-4);border:0;border-bottom:1px solid var(--c-line);background:transparent;text-align:left;min-width:0}
+.rowitem:last-child{border-bottom:0}
+.rowitem:hover{background:var(--c-inset)}
+.rowitem.on{background:var(--c-brand-soft);box-shadow:inset 3px 0 0 var(--c-brand)}
+.rowitem .t{min-width:0;flex:1}
+.rowitem .t b{display:flex;align-items:center;gap:6px;font-size:var(--fs-13);font-weight:650;overflow-wrap:anywhere}
+.rowitem .t small{display:block;font-size:var(--fs-11);color:var(--c-ink3);margin-top:3px;overflow-wrap:anywhere}
+.rowitem .side{flex:none;display:flex;align-items:center;gap:6px}
+
+/* ================= 表格 ================= */
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+table.tbl th{position:sticky;top:0;z-index:1;text-align:left;background:var(--c-raised);color:var(--c-ink3);font-size:var(--fs-11);font-weight:700;padding:8px var(--sp-3);border-bottom:1px solid var(--c-line);white-space:nowrap}
+table.tbl td{padding:8px var(--sp-3);border-bottom:1px solid var(--c-line);vertical-align:middle}
+table.tbl tbody tr:last-child td{border-bottom:0}
+table.tbl tbody tr:hover{background:var(--c-inset)}
+table.tbl tbody tr.click{cursor:pointer}
+table.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* 就地编辑单元格 */
+.cell-edit{width:100%;min-width:0;border:1px solid transparent;border-radius:var(--r-1);background:transparent;padding:4px 6px;min-height:28px;font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12)}
+.cell-edit:hover{border-color:var(--c-line-strong);background:var(--c-surface)}
+.cell-edit:focus{border-color:var(--c-brand);background:var(--c-surface);box-shadow:0 0 0 3px var(--c-brand-soft);outline:none}
+.cell-edit.dirty{border-color:var(--c-warn-line);background:var(--c-warn-soft)}
+table.tbl.opt-tbl{table-layout:fixed}
+table.tbl.opt-tbl th,table.tbl.opt-tbl td{padding:6px 8px}
+table.tbl.opt-tbl th:nth-child(1),table.tbl.opt-tbl td:nth-child(1){width:76px}
+table.tbl.opt-tbl th:nth-child(2),table.tbl.opt-tbl td:nth-child(2){width:118px}
+table.tbl.opt-tbl th:nth-child(4),table.tbl.opt-tbl td:nth-child(4){width:44px;text-align:center}
+table.tbl.opt-tbl .picker,table.tbl.opt-tbl .cell-edit{width:100%}
+table.tbl tbody tr.on td{background:var(--c-brand-soft)}
+.opt-msg{display:block;font-size:var(--fs-11);line-height:1.45;margin-top:3px}
+.opt-msg:empty{display:none}
+.opt-msg.bad{color:var(--c-danger-ink)}
+.opt-msg.warn{color:var(--c-warn-ink)}
+
+/* 分组表头 */
+.grp-row td{background:var(--c-inset);font-weight:700;font-size:var(--fs-12);color:var(--c-ink2);padding:7px var(--sp-3)}
+.grp-row td .row{gap:var(--sp-2)}
+
+/* 发布计划表：固定列宽，目标路径列吃掉剩余空间 */
+table.tbl.plan-tbl{table-layout:fixed}
+table.tbl.plan-tbl td,table.tbl.plan-tbl th{padding:6px 8px}
+table.tbl.plan-tbl th:nth-child(1),table.tbl.plan-tbl td:nth-child(1){width:84px}
+table.tbl.plan-tbl th:nth-child(2),table.tbl.plan-tbl td:nth-child(2){width:88px}
+table.tbl.plan-tbl th:nth-child(3),table.tbl.plan-tbl td:nth-child(3){width:68px}
+table.tbl.plan-tbl th:nth-child(5),table.tbl.plan-tbl td:nth-child(5){width:118px}
+table.tbl.plan-tbl th:nth-child(6),table.tbl.plan-tbl td:nth-child(6){width:50px;text-align:center}
+table.tbl.plan-tbl td:nth-child(1) b{overflow-wrap:anywhere}
+
+/* ================= KPI ================= */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3)}
+.kpi{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-3);padding:var(--sp-3) var(--sp-4);box-shadow:var(--shadow-1);min-width:0}
+.kpi span{display:block;font-size:var(--fs-12);color:var(--c-ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpi b{display:block;font-size:var(--fs-19);font-weight:770;letter-spacing:-.4px;margin-top:3px;line-height:1.25}
+.kpi b i{font-style:normal;font-size:var(--fs-12);font-weight:600;color:var(--c-ink3)}
+.kpi small{display:block;font-size:var(--fs-11);color:var(--c-ink4);margin-top:2px}
+.kpis.mini{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.kpis.mini .kpi{padding:var(--sp-2) var(--sp-3);background:var(--c-inset);box-shadow:none;border-color:transparent}
+.kpis.mini .kpi b{font-size:var(--fs-16)}
+
+/* ================= 键值对 / 映射行 / 折叠 ================= */
+.kv{display:flex;flex-direction:column}
+.kv>div{display:grid;grid-template-columns:108px minmax(0,1fr);gap:var(--sp-3);padding:8px 0;border-bottom:1px solid var(--c-line);font-size:var(--fs-12)}
+.kv>div:last-child{border-bottom:0}
+.kv>div>span{color:var(--c-ink3)}
+.kv>div>b{font-weight:650;overflow-wrap:anywhere}
+.kv.fp>div{grid-template-columns:132px minmax(0,1fr);align-items:center}
+.kv.fp>div>b{overflow-wrap:normal}
+.kv.fp .mono{white-space:nowrap}
+.back{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:transparent;color:var(--c-ink3);font-size:var(--fs-12);font-weight:650}
+.back:hover{color:var(--c-brand)}
+.split{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.72fr);gap:var(--sp-6)}
+.side{border-left:1px solid var(--c-line);padding-left:var(--sp-5)}
+.side h3{margin:0 0 var(--sp-2);font-size:var(--fs-13);font-weight:750}
+.kicker{font-size:var(--fs-11);font-weight:700;color:var(--c-ink3);margin-bottom:6px}
+.kh{margin:0 0 var(--sp-4);padding:var(--sp-3);background:#12212f;color:#d6e6ea;border-radius:var(--r-2);font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}
+.keep div{padding:9px 0;border-bottom:1px solid var(--c-line)}
+.keep div:last-child{border-bottom:0}
+.keep b{display:block;font-size:var(--fs-13);font-weight:650}
+.keep small{display:block;color:var(--c-ink3);font-size:var(--fs-12);margin-top:2px}
+.foot-copy{font-size:var(--fs-12);color:var(--c-ink2);min-width:0}
+@media (max-width:960px){
+ .split{grid-template-columns:1fr;gap:var(--sp-4)}
+ .side{border-left:0;padding-left:0;border-top:1px solid var(--c-line);padding-top:var(--sp-4)}
+ .kv.fp .mono{white-space:normal}
+}
+.mapline{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:8px var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-2);margin-bottom:6px}
+.mapline:last-child{margin-bottom:0}
+.mapline b{font-size:var(--fs-13);font-weight:650}
+.mapline .mono{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px}
+.mapline.skip{background:var(--c-warn-soft);border-color:var(--c-warn-line)}
+details.fold{border:1px solid var(--c-line);border-radius:var(--r-2);overflow:hidden;margin-top:var(--sp-2)}
+details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:9px var(--sp-3);background:var(--c-raised);cursor:pointer;font-size:var(--fs-13);font-weight:650}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"⌄";color:var(--c-ink3);font-size:var(--fs-14);line-height:1}
+details.fold[open]>summary{border-bottom:1px solid var(--c-line)}
+details.fold[open]>summary::after{content:"⌃"}
+details.fold>.in{padding:var(--sp-3)}
+details.fold.sub{margin-top:6px;border-radius:var(--r-1)}
+details.fold.sub>summary{padding:7px var(--sp-3);font-size:var(--fs-12);background:var(--c-inset)}
+
+/* ================= 空状态 / 步骤 / 计划 ================= */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);text-align:center;padding:var(--sp-6) var(--sp-4);margin:auto;max-width:420px}
+.empty .box{width:52px;height:52px;border-radius:14px;background:var(--c-brand-soft);color:var(--c-brand);display:grid;place-items:center}
+.empty b{font-size:var(--fs-14);font-weight:700}
+.empty p{margin:0;font-size:var(--fs-12);color:var(--c-ink3);line-height:1.6}
+.steps{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:var(--sp-3);align-items:flex-start;padding:9px var(--sp-3);background:var(--c-inset);border:1px solid var(--c-line);border-radius:var(--r-2)}
+.steps .n{width:22px;min-width:22px;height:22px;border-radius:50%;background:var(--c-brand-soft);color:var(--c-brand);font-size:var(--fs-11);font-weight:750;display:grid;place-items:center}
+.steps b{font-size:var(--fs-13);font-weight:650}
+.steps small{display:block;font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px;overflow-wrap:anywhere}
+.plan{border:1px solid var(--c-line);border-radius:var(--r-2);overflow:hidden}
+.plan>div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:var(--sp-3);padding:8px var(--sp-3);border-bottom:1px solid var(--c-line);font-size:var(--fs-12)}
+.plan>div:last-child{border-bottom:0}
+.plan>div>span{color:var(--c-ink3)}
+.plan>div>b{font-weight:650;overflow-wrap:anywhere}
+.plan-list{border:1px solid var(--c-line);border-radius:var(--r-2);max-height:190px;overflow:auto}
+.plan-list>div{display:flex;gap:var(--sp-3);align-items:center;padding:8px var(--sp-3);border-bottom:1px solid var(--c-line);font-size:var(--fs-12)}
+.plan-list>div:last-child{border-bottom:0}
+.plan-list>div>b{flex:none;white-space:nowrap}
+pre.code{background:#12212f;color:#d6e6ea;border-radius:var(--r-2);padding:var(--sp-3);margin:0;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);line-height:1.65}
+
+/* ================= 状态点 / 进度 ================= */
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-ink4);flex:none}
+.dot.ok{background:#1b9a7f}
+.dot.warn{background:#cf9d42}
+.dot.danger{background:#b4484e}
+.bar-track{height:7px;border-radius:99px;background:var(--c-inset);overflow:hidden}
+.bar-track>i{display:block;height:100%;background:var(--c-brand);border-radius:99px;transition:width .3s}
+.bar-track.indet>i{width:34%;animation:indet 1.25s ease-in-out infinite}
+@keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(295%)}}
+
+/* ================= 就绪度引导（以目标设备为参数） ================= */
+.ready{border:1px solid var(--c-line);border-radius:var(--r-3);background:var(--c-surface);box-shadow:var(--shadow-1);overflow:hidden}
+.ready-hd{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);background:var(--c-raised);border-bottom:1px solid var(--c-line)}
+.ready-hd b{font-size:var(--fs-13);font-weight:750}
+.ready-hd .dev{font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);color:var(--c-brand);font-weight:700}
+.ready-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
+.ready-item{display:flex;flex-direction:column;gap:5px;padding:var(--sp-3);border-right:1px solid var(--c-line);min-width:0}
+.ready-item:last-child{border-right:0}
+.ready-item .top{display:flex;align-items:center;gap:6px}
+.ready-item .n{width:19px;height:19px;min-width:19px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:750;background:var(--c-inset);color:var(--c-ink4);border:1px solid var(--c-line)}
+.ready-item.ok .n{background:var(--c-ok-ink);color:#fff;border-color:transparent}
+.ready-item.todo .n{background:var(--c-brand);color:var(--c-on-brand);border-color:transparent}
+.ready-item b{font-size:var(--fs-12);font-weight:700;overflow-wrap:anywhere}
+.ready-item small{font-size:var(--fs-11);color:var(--c-ink3);line-height:1.45;overflow-wrap:anywhere}
+.ready-item .btn-row{margin-top:auto}
+.ready.compact .ready-list{display:none}
+.ready.compact .ready-hd{border-bottom:0}
+
+/* ================= 节点卡片 ================= */
+.nodecard{border-bottom:1px solid var(--c-line)}
+.nodecard:last-child{border-bottom:0}
+.nodecard-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
+.nodecard-hd .id{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.nodecard-hd b{font-size:var(--fs-13);font-weight:700}
+.nodecard-hd .meta{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px;overflow-wrap:anywhere}
+.nodecard-bd{padding:0 var(--sp-4) var(--sp-3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border:1px solid var(--c-line-strong);border-radius:99px;background:var(--c-surface);color:var(--c-ink2);font-size:var(--fs-12);font-weight:650;white-space:nowrap}
+.chip:hover{border-color:var(--c-brand-line);background:var(--c-inset)}
+.chip.on{background:var(--c-brand-soft);border-color:var(--c-brand-line);color:var(--c-brand)}
+.chip.custom{border-style:dashed}
+.chip.off{color:var(--c-ink4);border-style:dashed;background:var(--c-inset)}
+.nodecard-edit{background:var(--c-inset);border-top:1px solid var(--c-line);padding:var(--sp-3) var(--sp-4)}
+.logtype-row{border:1px solid var(--c-line);border-radius:var(--r-2);background:var(--c-surface);padding:var(--sp-3);margin-bottom:var(--sp-2)}
+.logtype-row:last-child{margin-bottom:0}
+.logtype-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.logtype-hd b{font-size:var(--fs-12);font-weight:700}
+
+/* ================= 保存条 ================= */
+.savebar{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);background:var(--c-warn-soft);border:1px solid var(--c-warn-line);border-radius:var(--r-2);color:var(--c-warn-ink);font-size:var(--fs-12);flex-wrap:wrap}
+.savebar b{font-weight:700}
+.savebar .btn-row{margin-left:auto}
+
+/* ================= 标签页 ================= */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--c-line);padding:0 var(--sp-4);flex:none;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:10px var(--sp-3);font-size:var(--fs-13);font-weight:650;color:var(--c-ink3);border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.tabs button:hover{color:var(--c-ink)}
+.tabs button.on{color:var(--c-brand);border-bottom-color:var(--c-brand)}
+.tabs button .cnt{font-size:10px;padding:1px 5px;border-radius:99px;background:var(--c-inset);color:var(--c-ink3)}
+.tabs button.on .cnt{background:var(--c-brand-soft);color:var(--c-brand)}
+
+/* ================= 引用条目 ================= */
+.reflist{display:flex;flex-direction:column;gap:6px}
+.refitem{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-2);background:var(--c-surface);text-align:left;width:100%;min-width:0}
+.refitem:hover{background:var(--c-inset);border-color:var(--c-brand-line)}
+.refitem .t{min-width:0;flex:1}
+.refitem b{display:block;font-size:var(--fs-13);font-weight:650;overflow-wrap:anywhere}
+.refitem small{display:block;font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px;overflow-wrap:anywhere}
+
+/* ================= 方法徽标 ================= */
+.method{font-size:10px;font-weight:800;padding:3px 6px;border-radius:5px;min-width:42px;text-align:center;background:var(--c-info-soft);color:var(--c-info-ink)}
+.method.post{background:var(--c-warn-soft);color:var(--c-warn-ink)}
+.method.put{background:#ebeafb;color:#5d53aa}
+[data-theme="dark"] .method.put{background:#343653;color:#d4cafa}
+
+/* ================= 阅读台：编辑规则 / 编辑编译配置 ================= */
+.desk-scrim{position:fixed;inset:0;z-index:80;background:rgba(19,35,52,.34);display:grid;place-items:center;padding:var(--sp-4)}
+.desk{width:min(1180px,100%);height:min(840px,calc(100vh - 32px));max-height:calc(100vh - 32px);background:var(--c-surface);border:1px solid var(--c-line-strong);border-radius:var(--r-3);box-shadow:var(--shadow-2);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.desk-hd{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--c-line);background:var(--c-raised)}
+.desk-hd h2{margin:0;font-size:var(--fs-16);font-weight:750;letter-spacing:-.3px}
+.desk-hd p{margin:2px 0 0;font-size:var(--fs-12);color:var(--c-ink3)}
+.desk-x{margin-left:auto;width:32px;height:32px;border:0;border-radius:var(--r-2);background:transparent;color:var(--c-ink3);font-size:18px;line-height:1}
+.desk-x:hover{background:var(--c-inset);color:var(--c-ink)}
+.desk-body{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0}
+.desk-index{border-right:1px solid var(--c-line);background:var(--c-inset);display:flex;flex-direction:column;min-height:0}
+.desk-index header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-3) var(--sp-3) var(--sp-2);font-size:var(--fs-11);font-weight:700;color:var(--c-ink3)}
+.index-scroll{overflow:auto;padding:0 var(--sp-2) var(--sp-3);display:flex;flex-direction:column;gap:2px}
+.index-node{margin:var(--sp-2) var(--sp-2) 2px;font-size:var(--fs-11);font-weight:700;color:var(--c-ink3)}
+.index-item{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-width:0;text-align:left;border:0;border-radius:var(--r-2);background:transparent;padding:7px 10px;color:var(--c-ink2)}
+.index-item:hover{background:var(--c-surface)}
+.index-item.on{background:var(--c-surface);color:var(--c-brand);box-shadow:inset 3px 0 0 var(--c-brand)}
+.index-item b{font-size:var(--fs-13);font-weight:700;overflow-wrap:anywhere}
+.index-item small{font-size:var(--fs-11);color:var(--c-ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.desk-doc{overflow:auto;padding:var(--sp-5) var(--sp-6) var(--sp-6)}
+.doc-block+.doc-block{margin-top:0;padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.doc-kicker{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.doc-kicker h3{margin:0;font-size:var(--fs-19);font-weight:750;letter-spacing:-.4px}
+.doc-kicker h3.minor{font-size:var(--fs-14)}
+.identity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.desk .field textarea.mid{min-height:64px}
+.desk .field textarea.tall{min-height:120px}
+/* 采集规则：内容一次排开，文档区不滚动 */
+.desk.is-log{height:auto}
+.desk.is-log .desk-doc{overflow:visible;padding:var(--sp-4) var(--sp-5)}
+.desk.is-log .form{gap:var(--sp-2) var(--sp-3)}
+.desk.is-log .doc-kicker{margin-bottom:var(--sp-2)}
+.desk.is-log .identity{margin-bottom:var(--sp-2)}
+.desk.is-log .field textarea.pat{height:72px;min-height:72px;resize:none}
+.desk.is-log .field textarea.re{height:52px;min-height:52px;resize:none}
+.desk-ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-line);background:var(--c-surface)}
+.desk-ft .status{font-size:var(--fs-12);color:var(--c-ink3)}
+.confirm-line{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%}
+.confirm-line b{font-size:var(--fs-13)}
+
+/* ================= 浮层 ================= */
+.toast-root{position:fixed;right:var(--sp-5);top:calc(var(--h-bar) + var(--sp-3));z-index:90;display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-2)}
+.toast{padding:10px var(--sp-4);border:1px solid var(--c-line);border-left:4px solid var(--c-brand);background:var(--c-surface);border-radius:var(--r-2);box-shadow:var(--shadow-2);max-width:400px;font-size:var(--fs-12)}
+.backdrop{position:fixed;inset:0;background:rgba(10,22,32,.62);z-index:100;display:grid;place-items:center;padding:var(--sp-4)}
+.modal{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--c-surface);border-radius:var(--r-3);box-shadow:var(--shadow-2)}
+.modal.wide{width:min(700px,100%)}
+.modal-hd{padding:var(--sp-4) var(--sp-5) var(--sp-3);border-bottom:1px solid var(--c-line)}
+.modal-hd h3{margin:0;font-size:var(--fs-16);font-weight:750}
+.modal-bd{padding:var(--sp-4) var(--sp-5);font-size:var(--fs-13);color:var(--c-ink2);line-height:1.65}
+.modal-ft{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--c-line);display:flex;justify-content:flex-end;gap:var(--sp-2);flex-wrap:wrap}
+.drawer-scrim{position:fixed;inset:0;background:rgba(10,22,32,.45);z-index:95}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:96;background:var(--c-surface);border-left:1px solid var(--c-line);box-shadow:var(--shadow-2);display:flex;flex-direction:column}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--c-line);min-height:56px;flex:none}
+.drawer-hd h3{margin:0;font-size:var(--fs-16);font-weight:750}
+.drawer-hd .sub{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px}
+.drawer-bd{padding:var(--sp-4) var(--sp-5);overflow:auto;flex:1;min-height:0}
+.drawer-ft{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--c-line);display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex:none;flex-wrap:wrap}
+
+/* ================= 全局任务条（任务状态的唯一渲染点） ================= */
+.taskwrap{grid-column:1/-1;grid-row:3;display:flex;flex-direction:column;min-width:0;border-top:1px solid var(--c-line);background:var(--c-surface);box-shadow:0 -6px 20px rgba(15,30,42,.08)}
+.taskbar{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-taskbar);padding:0 var(--sp-4);flex:none}
+.taskbar .state{width:9px;height:9px;border-radius:50%;background:var(--c-ink4);flex:none}
+.taskbar.running .state{background:var(--c-info-ink);animation:pulse 1.1s ease-in-out infinite}
+.taskbar.ok .state{background:var(--c-ok-ink)}
+.taskbar.warn .state{background:var(--c-warn-ink)}
+.taskbar.danger .state{background:var(--c-danger-ink)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.taskbar .kind{font-weight:750;font-size:var(--fs-13);white-space:nowrap}
+.taskbar .detail{color:var(--c-ink3);font-size:var(--fs-12);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskbar .metrics{display:flex;align-items:center;gap:var(--sp-2);flex:none;font-size:var(--fs-12);font-variant-numeric:tabular-nums}
+.taskbar .metrics .m{padding:2px 7px;border-radius:var(--r-1);background:var(--c-inset);color:var(--c-ink2);font-weight:650;white-space:nowrap}
+.taskbar .metrics .m.err{background:var(--c-danger-soft);color:var(--c-danger-ink)}
+.taskbar .metrics .m.ok{background:var(--c-ok-soft);color:var(--c-ok-ink)}
+.taskbar .prog{width:150px;flex:none}
+.taskbar .prog .bar-track{height:6px}
+.taskbar .acts{margin-left:auto;display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.taskbar.idle{min-height:30px}
+.taskbar.idle .detail{font-size:var(--fs-11)}
+
+.taskdrawer{border-top:1px solid var(--c-line);display:flex;flex-direction:column;height:var(--h-taskdrawer);min-height:0}
+.taskdrawer .tabs{background:var(--c-raised)}
+.taskdrawer-bd{flex:1;min-height:0;overflow:auto;padding:var(--sp-3) var(--sp-4)}
+.evlog{background:#12212f;color:#d6e6ea;border-radius:var(--r-2);padding:var(--sp-2) var(--sp-3);font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-11);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.evlog .e{color:#f2b3b9}
+.evlog .w{color:#f1d08a}
+.evlog .s{color:#8fe4cf}
+.failrow{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--c-danger-line);background:var(--c-danger-soft);border-radius:var(--r-2);margin-bottom:6px}
+.failrow:last-child{margin-bottom:0}
+.failrow .t{min-width:0;flex:1}
+.failrow b{font-size:var(--fs-12);font-weight:700;color:var(--c-danger-ink);overflow-wrap:anywhere}
+.failrow small{display:block;font-size:var(--fs-11);color:var(--c-ink2);margin-top:2px;overflow-wrap:anywhere}
+.failrow .btn-row{flex:none}
+.histrow{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-2);margin-bottom:6px;background:var(--c-surface);width:100%;text-align:left}
+.histrow:hover{background:var(--c-inset)}
+.histrow .t{min-width:0;flex:1}
+.histrow b{font-size:var(--fs-12);font-weight:700;overflow-wrap:anywhere}
+.histrow small{display:block;font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px;overflow-wrap:anywhere}
+.histrow .arts{font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-11);color:var(--c-ink3);margin-top:3px;overflow-wrap:anywhere}
+
+/* ================= 时间选择器 ================= */
+.time-input{cursor:pointer;caret-color:transparent;font-variant-numeric:tabular-nums}
+.time-input:hover{border-color:var(--c-brand)}
+#time-pop{position:fixed;z-index:120;min-width:286px;filter:drop-shadow(0 12px 22px rgba(8,24,34,.18))}
+.time-card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-3);padding:var(--sp-3)}
+.time-hd,.time-mo,.time-act{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
+.time-hd{padding-bottom:var(--sp-2)}
+.time-hd b{font-size:var(--fs-14)}
+.time-x,.time-mo button{border:0;background:transparent;color:var(--c-ink3);border-radius:var(--r-1);display:grid;place-items:center;cursor:pointer}
+.time-x{width:24px;height:24px;font-size:20px;line-height:1}
+.time-mo{border-top:1px solid var(--c-line);padding:var(--sp-2) 0}
+.time-mo button{width:30px;height:26px;font-size:20px}
+.time-x:hover,.time-mo button:hover{background:var(--c-brand-soft);color:var(--c-brand)}
+.time-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.time-cal .wd{text-align:center;font-size:var(--fs-11);font-weight:650;color:var(--c-ink3);padding:4px 0}
+.time-cal .d{border:1px solid transparent;background:transparent;border-radius:var(--r-1);min-height:32px;font-variant-numeric:tabular-nums}
+.time-cal .d:hover{background:var(--c-brand-soft);color:var(--c-brand)}
+.time-cal .d.today:not(.on){border-color:var(--c-brand);color:var(--c-brand)}
+.time-cal .d.on,.time-cal .d.on:hover{background:var(--c-brand);color:var(--c-on-brand)}
+.time-clock{margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--c-line);display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.time-clock>span{padding-bottom:7px;color:var(--c-ink3)}
+.time-part{display:flex;flex-direction:column;align-items:center;gap:3px}
+.time-part>span{font-size:var(--fs-11);color:var(--c-ink3)}
+/* 左右 padding 对称，保证数字仍在 64px 框内水平居中，箭头落在右侧留白里 */
+.time-part select{height:34px;width:64px;border:1px solid var(--c-line);border-radius:var(--r-2);background-color:var(--c-inset);text-align:center;font-variant-numeric:tabular-nums;padding:0 20px;background-position:right 5px center}
+.time-act{border-top:1px solid var(--c-line);margin-top:var(--sp-2);padding-top:var(--sp-2);justify-content:flex-start}
+
+/* ================= 响应式 ================= */
+@media(min-width:1100px) and (min-height:680px){
+ .stage[data-lock]{overflow:hidden}
+ .stage[data-lock] .stage-inner{height:100%;min-height:0;overflow:hidden}
+ .stage[data-lock] .grid.fill{min-height:0}
+}
+@media(max-width:1320px){
+ /* 窄屏：编译产物与执行检查并排，发布计划表独占整行以获得足够列宽 */
+ .grid.g-build{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a c" "b b";grid-template-rows:minmax(0,.8fr) minmax(0,1.25fr)}
+ .grid.g-build>.panel:nth-child(1){grid-area:a}
+ .grid.g-build>.panel:nth-child(2){grid-area:b}
+ .grid.g-build>.panel:nth-child(3){grid-area:c}
+ .grid.g3-api{grid-template-columns:210px minmax(0,1fr)}
+ .grid.g3-api>.panel:last-child{grid-column:1/-1}
+ .ready-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ready-item:nth-child(3){border-right:0}
+ .ready-item:nth-child(n+4){border-top:1px solid var(--c-line)}
+}
+@media(max-width:1080px){
+ .grid.g2,.grid.g2-wide,.grid.g2-narrow,.grid.g-logs,.grid.g-devices{grid-template-columns:minmax(0,1fr)}
+ .brand small{display:none}
+ .taskbar .prog{width:100px}
+}
+@media(max-width:820px){
+ #app{grid-template-columns:62px minmax(0,1fr)}
+ .rail-item{height:48px;min-height:48px;font-size:9px}
+ .brand b{display:none}
+ .bar{padding:0 var(--sp-3)}
+ .bar-sim span{display:none}
+ .form,.form.c3,.form.c4{grid-template-columns:minmax(0,1fr)}
+ .grid.g-build,.grid.g3-api{grid-template-columns:minmax(0,1fr);grid-template-areas:none}
+ .grid.g-build>.panel:nth-child(1),.grid.g-build>.panel:nth-child(2),.grid.g-build>.panel:nth-child(3){grid-area:auto}
+ .grid.g-build>.panel:last-child,.grid.g3-api>.panel:last-child{grid-column:auto}
+ .ready-list{grid-template-columns:minmax(0,1fr)}
+ .ready-item{border-right:0;border-top:1px solid var(--c-line)}
+ .ready-item:first-child{border-top:0}
+ .page-hd h1{font-size:var(--fs-19)}
+ .desk-body,.identity,.desk .form.c2{grid-template-columns:minmax(0,1fr)}
+ .desk{height:100%}
+ .desk.is-log{height:auto;max-height:100%}
+ .desk.is-log .desk-doc{overflow:auto}
+ .desk-scrim{padding:var(--sp-3)}
+ .desk-index{border-right:0;border-bottom:1px solid var(--c-line);max-height:180px}
+ .stage-inner{padding:var(--sp-3)}
+ .taskbar .detail{display:none}
+}
+</style>
+
+<body>
+<div id="app"></div>
+<div id="layer-root"></div>
+<div id="desk-root"></div>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   ATLAS v10 · 状态与基础工具
+   ============================================================ */
+const SVG={
+download:'<path d="M7 3h8l4 4v11a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M15 3v5h5M12 10v7m-3-3 3 3 3-3"/>',
+hammer:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 9 3 3-3 3m6 0h4M7 6h10"/>',
+monitor:'<rect x="3" y="3" width="18" height="7" rx="1.8"/><rect x="3" y="14" width="18" height="7" rx="1.8"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/>',
+layers:'<path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>',
+api:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18m-14 5 2-2m-2 2 2 2m8-4-2 2 2 2m-7 2 3-8"/>',
+settings:'<path d="M12 2.5 14 4l2.5-.7 1.2 2.3 2.5.9-.2 2.6L22 11l-1.6 2 0 2.7-2.5.8-1.1 2.4-2.6-.4L12 21l-2.2-2.5-2.6.4-1.1-2.4-2.5-.8V13l-1.6-2 2-1.9-.2-2.6 2.5-.9 1.2-2.3L10 4z"/><circle cx="12" cy="11.6" r="3.1"/>',
+search:'<circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5M4.9 19.1l1.5-1.5m11.2-11.2 1.5-1.5"/>',
+moon:'<path d="M21 14a9 9 0 0 1-11-11A9 9 0 1 0 21 14z"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+check:'<path d="m4 12 5 5L20 6"/>',
+alert:'<path d="M12 3 2 21h20zM12 9v5m0 4h.01"/>',
+shield:'<path d="M12 2 4 6v6c0 5 3 8 8 10 5-2 8-5 8-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9h.01"/>',
+eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+play:'<path d="M7 4v16l13-8z"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+terminal:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h5"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>',
+upload:'<path d="M12 16V5m-4 4 4-4 4 4M5 19h14"/>',
+key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2"/>',
+chevron:'<path d="m6 9 6 6 6-6"/>',
+close:'<path d="M6 6l12 12M18 6 6 18"/>',
+link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
+refresh:'<path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 5v6h-6"/>',
+list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+file:'<path d="M7 3h8l5 5v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v5h5M9 13h7M9 17h7"/>',
+folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+power:'<path d="M12 3v9m-6.4-5.6a8 8 0 1 0 12.8 0"/>',
+network:'<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="m11 7-5 9m7-9 5 9M7.5 19h9"/>'
+};
+function ico(n,sz=17){return `<svg aria-hidden="true" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SVG[n]||SVG.file}</svg>`}
+function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
+const clone=x=>JSON.parse(JSON.stringify(x));
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const pad=n=>String(n).padStart(2,'0');
+const fmtTime=d=>new Date(d).toLocaleTimeString('zh-CN',{hour12:false});
+const fmtDateTime=d=>{const x=new Date(d);return `${x.getMonth()+1}-${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`};
+const uid=p=>p+'-'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+
+/* ---------- 组件片段 ---------- */
+const btn=(text,fn,kind='',icon='',attrs='')=>`<button class="btn ${kind}" type="button" ${fn?`onclick="${fn}"`:''} ${attrs}>${icon?ico(icon,15):''}${esc(text)}</button>`;
+const tag=(text,kind='')=>`<span class="tag ${kind}">${esc(text)}</span>`;
+const note=(html,kind='')=>`<div class="note ${kind}">${html}</div>`;
+const hint=t=>`<p class="hint">${t}</p>`;
+const panel=(title,body,opts={})=>`<section class="panel ${opts.cls||''}">${title?`<header class="panel-hd"><div><h2>${title}</h2>${opts.sub?`<div class="sub">${opts.sub}</div>`:''}</div>${opts.right||''}</header>`:''}<div class="panel-bd ${opts.flush?'flush':''} ${opts.tight?'tight':''}">${body}</div>${opts.foot?`<footer class="panel-ft">${opts.foot}</footer>`:''}</section>`;
+const kv=rows=>`<div class="kv">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>`;
+const planRows=rows=>`<div class="plan">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v===undefined||v===null||v===''?'未设置':String(v))}</b></div>`).join('')}</div>`;
+const stepList=rows=>`<ol class="steps">${rows.map((v,i)=>`<li><span class="n">${i+1}</span><div><b>${esc(v.title)}</b>${v.desc?`<small>${esc(v.desc)}</small>`:''}</div></li>`).join('')}</ol>`;
+const empty=(icon,title,desc,acts='')=>`<div class="empty"><div class="box">${ico(icon,26)}</div><b>${esc(title)}</b><p>${esc(desc)}</p>${acts?`<div class="btn-row">${acts}</div>`:''}</div>`;
+const field=(label,inner,tip='')=>`<label class="field"><span>${esc(label)}</span>${inner}${tip?`<span class="tip">${tip}</span>`:''}</label>`;
+
+/* ---------- 内置日志类型（后端 config.go:25） ---------- */
+const BUILTIN_TYPES=['ipplus','ipplus_dhcp','ipplus_dhcp_worker'];
+const DEFAULT_PATTERNS=['*.log','*.log.[0-9]','*.log.*.gz'];
+const isBuiltin=t=>BUILTIN_TYPES.includes(t);
+
+/* ---------- 种子数据 ---------- */
+const seeded={
+ devices:[
+  {id:'ci-builder',host:'192.0.2.20',port:22,user:'root',fingerprint:'SHA256:k9QwR2mJ8xV1tL4nZ7pB0sYcH3dF6gE2aU5iO9wR1tY',knownFingerprint:'SHA256:k9QwR2mJ8xV1tL4nZ7pB0sYcH3dF6gE2aU5iO9wR1tY',status:'ready',keyInstalled:true},
+  {id:'edge-a',host:'192.0.2.21',port:22,user:'root',fingerprint:'',knownFingerprint:'',status:'unknown',keyInstalled:false},
+  {id:'edge-b',host:'192.0.2.22',port:22,user:'root',fingerprint:'SHA256:mT4xP9vN2qL7kR1wZ8cB5jH0dF3gE6aU2iO4yS7nQ1',knownFingerprint:'SHA256:qW8eR3tY6uI1oP0aS2dF4gH5jK7lZ9xC',status:'ready',keyInstalled:true},
+  {id:'ops-log',host:'192.0.2.23',port:22,user:'root',fingerprint:'SHA256:pL6nQ2wE8rT4yU0iO1aS3dF5gH7jK9lZ',knownFingerprint:'',status:'unknown',keyInstalled:false}],
+ logProfiles:[
+  {name:'operations.log.yaml',default:true,data:{outputDir:'C:/CoderTool/exports',remoteLogDir:'/usr/local/appdata/normal/log',nodes:[
+    {alias:'主服务',device:'edge-a',timezone:'Asia/Shanghai',remoteLogDir:'',logs:[
+      {type:'ipplus',directory:'/usr/local/appdata/normal/log',patterns:['*.log','*.log.[0-9]','*.log.*.gz'],timestampRegex:'',timestampLayout:''},
+      {type:'ipplus_dhcp',directory:'/usr/local/appdata/normal/log',patterns:['*.log','*.log.[0-9]','*.log.*.gz'],timestampRegex:'',timestampLayout:''},
+      {type:'custom-isc',directory:'/var/log',patterns:['dhcpd*.log'],timestampRegex:'',timestampLayout:'',localName:'{alias}-{type}-{name}'}]},
+    {alias:'日志节点',device:'ops-log',timezone:'Asia/Shanghai',remoteLogDir:'',logs:[
+      {type:'ipplus_dhcp_worker',directory:'/usr/local/appdata/normal/log',patterns:['*.log','*.log.[0-9]','*.log.*.gz'],timestampRegex:'',timestampLayout:''}]}]}},
+  {name:'diagnostics.log.yaml',default:false,data:{outputDir:'C:/CoderTool/diagnostics',remoteLogDir:'/usr/local/appdata/normal/log',nodes:[
+    {alias:'构建服务',device:'ci-builder',timezone:'Asia/Shanghai',remoteLogDir:'',logs:[
+      {type:'ipplus',directory:'/usr/local/appdata/normal/log',patterns:['*.log','*.log.[0-9]','*.log.*.gz'],timestampRegex:'',timestampLayout:''}]}]}}],
+ buildProfiles:[
+  {name:'release.build.yaml',default:true,role:'build',data:{builder:{device:'ci-builder',projectPath:'/srv/codertool',branch:'main',files:[
+     {name:'agent',path:'bin/agent',workDir:'.',command:'go build -o bin/agent ./cmd/agent'},
+     {name:'worker',path:'bin/worker',workDir:'.',command:'go build -o bin/worker ./cmd/worker'},
+     {name:'dhcp-parser',path:'bin/dhcp-parser',workDir:'.',command:'go build -o bin/dhcp-parser ./cmd/parser'}]},
+    server:{nodes:[
+     {device:'edge-a',files:[{name:'agent',stage:'app',path:'/opt/codertool/agent',backupPath:'/opt/backup'},{name:'worker',stage:'worker',path:'/opt/codertool/worker',backupPath:'/opt/backup'}]},
+     {device:'edge-b',files:[{name:'agent',stage:'app',path:'/opt/codertool/agent',backupPath:''}]}]}}},
+  {name:'nightly.builder.yaml',role:'builder',data:{device:'ci-builder',projectPath:'/srv/codertool',branch:'develop',files:[{name:'agent',path:'bin/agent',workDir:'.',command:'go build -o bin/agent ./cmd/agent'}]}},
+  {name:'release.server.yaml',role:'server',data:{nodes:[
+     {device:'edge-a',files:[{name:'agent',stage:'app',path:'/opt/codertool/agent',backupPath:''},{name:'worker',stage:'worker',path:'/opt/codertool/worker',backupPath:''}]},
+     {device:'edge-b',files:[{name:'agent',stage:'app',path:'/opt/codertool/agent',backupPath:''}]}]}},
+  {name:'staging.server.yaml',role:'server',data:{nodes:[
+     {device:'edge-b',files:[{name:'worker',stage:'preview',path:'/opt/codertool/worker',backupPath:''}]}]}}],
+ apiDocs:[{id:'doc-local',name:'基础接口',endpoints:[
+  {id:'api-h',name:'健康检查',method:'GET',path:'/v1/health',headers:'Accept: application/json',body:'',deps:[]},
+  {id:'api-login',name:'取得令牌',method:'POST',path:'/v1/auth/token',headers:'Content-Type: application/json',body:'{"username":"demo"}',deps:[]},
+  {id:'api-apply',name:'下发配置',method:'POST',path:'/v1/config/apply',headers:'Authorization: Bearer ${token}',body:'{"mode":"preview"}',deps:['api-login']}]}]
+};
+
+/* ---------- 导航：只用两条轴（日常干活 / 偶尔用的工具），设置作为 rail footer ---------- */
+const NAV=[
+ {group:'工作台',items:[
+   {id:'logs',label:'日志采集',icon:'download'},
+   {id:'build',label:'编译发布',icon:'hammer'},
+   {id:'devices',label:'设备',icon:'monitor'}]},
+ {group:'工具',items:[
+   {id:'canvas',label:'画布预览',icon:'layers'},
+   {id:'api',label:'API 文档',icon:'api'},
+   {id:'dhcp',label:'DHCP 模拟',icon:'network',planned:true}]}
+];
+const NAV_FOOT={id:'settings',label:'设置',icon:'settings'};
+const allNav=[...NAV.flatMap(g=>g.items),NAV_FOOT];
+const navOf=id=>allNav.find(x=>x.id===id);
+
+/* ---------- 全局状态 ---------- */
+const s={
+ page:'logs',
+ theme:store.get('atlas10-theme')||'light',
+ zoom:Number(store.get('atlas10-zoom')||100),
+ sim:store.get('atlas10-sim')||'ok',          // 原型调试：模拟后端终态场景
+ search:'',searchOpen:false,
+ devices:clone(seeded.devices),
+ deviceIndex:0,deviceDraft:null,deviceTab:'conn',devSearch:'',devFilter:'all',forget:null,
+ drawer:null,
+ profiles:{log:clone(seeded.logProfiles),build:clone(seeded.buildProfiles)},
+ /* 日志规则草稿。编辑在阅读台子窗口，不在卡片内展开 */
+ logProfile:0,logDraft:null,logDirty:false,logErr:'',
+ logPicks:new Set(['主服务/ipplus','主服务/ipplus_dhcp']),
+ desk:null,                                    // {kind:'log'|'build',node,type,file,confirm}
+ logStart:'',logEnd:'',logOutput:'C:/CoderTool/exports',logRange:'10m',logDirs:[],
+ readiness:{},                                 // {deviceId:{state,keyInstalled,checkedAt}}
+ /* 编译发布：按配置文件分别持有草稿 */
+ buildBuilder:'release.build.yaml',
+ buildFiles:new Set(['agent','worker']),
+ buildServers:new Set(['release.build.yaml']),
+ buildMode:'both',buildRestore:false,buildBackup:true,buildRestart:true,
+ buildRestarts:{},
+ buildDrafts:{},buildDirty:new Set(),buildErr:'',
+ /* 任务：全局唯一运行时状态 */
+ task:null,taskHistory:[],taskTimer:null,
+ taskDrawerOpen:false,taskTab:'current',
+ /* 工具页 */
+ apiDocs:clone(seeded.apiDocs),apiEndpoint:'api-h',apiTab:'params',apiDocIndex:0,
+ apiPreview:null,apiStale:false,apiSelectedDevice:'edge-a',
+ canvasName:'',canvasSource:'',canvasTab:'source',canvasRendered:null,
+ /* DHCP 报文模拟：仅页面占位，草稿不落盘 */
+ dhcp:{protocol:'ipv4',scene:'direct',device:'edge-a',message:'DISCOVER',relay:'',apply:'network',network:'192.0.2.0/28',poolStart:'192.0.2.10',poolEnd:'192.0.2.40',requestCount:'4',exact:'192.0.2.100\n192.0.2.108',sharedOptions:[],ipOptions:{},optionIp:''}
+};
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 骨架、浮层、守卫与全局任务条
+   ============================================================ */
+function toast(msg){const e=document.createElement('div');e.className='toast';e.textContent=msg;document.getElementById('toast-root').appendChild(e);setTimeout(()=>e.remove(),3800)}
+
+/* ---------- 模态 ---------- */
+let lastFocus=null;
+/* 弹窗按钮会先关闭弹窗再执行回调，此时表单已从 DOM 移除。
+   因此关闭前先快照所有带 id 的表单值，回调统一用 mval(id) 读取。 */
+let modalSnap={};
+const mval=id=>modalSnap[id]??'';
+function openModal(spec){
+ lastFocus=document.activeElement;
+ const root=document.getElementById('layer-root');
+ root.innerHTML=`<div class="backdrop" onclick="if(event.target===this)closeModal()"><section class="modal ${spec.wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="m-title"><header class="modal-hd"><h3 id="m-title">${esc(spec.title)}</h3></header><div class="modal-bd">${spec.content}</div><footer class="modal-ft">${(spec.actions||[{label:'关闭'}]).map((a,i)=>`<button class="btn ${a.kind||''}" type="button" data-mi="${i}">${esc(a.label)}</button>`).join('')}</footer></section></div>`;
+ root.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{
+  const a=(spec.actions||[])[Number(b.dataset.mi)];
+  modalSnap={};
+  root.querySelectorAll('.modal [id]').forEach(el=>{modalSnap[el.id]=el.type==='checkbox'?el.checked:el.value});
+  closeModal();
+  a?.fn?.();
+ });
+ (spec.focusFirst?root.querySelector('.modal .btn'):root.querySelector('.modal .btn:last-child'))?.focus();
+ document.addEventListener('keydown',modalKey);
+}
+function modalKey(e){
+ if(e.key==='Escape'){closeModal();return}
+ if(e.key!=='Tab')return;
+ const n=[...document.querySelectorAll('.modal button,.modal input,.modal textarea,.modal select')];
+ if(!n.length)return;
+ const f=n[0],l=n[n.length-1];
+ if(e.shiftKey&&document.activeElement===f){e.preventDefault();l.focus()}
+ else if(!e.shiftKey&&document.activeElement===l){e.preventDefault();f.focus()}
+}
+function closeModal(){document.removeEventListener('keydown',modalKey);const r=document.getElementById('layer-root');if(r.querySelector('.modal'))r.innerHTML='';lastFocus?.focus?.()}
+function confirmDialog(title,content,okLabel,fn,kind='primary'){openModal({title,content,actions:[{label:'取消'},{label:okLabel,kind,fn}]})}
+
+/* ---------- 右侧抽屉（仅用于规则管理 / 新增设备；设备详情已改为页内分栏） ---------- */
+function openDrawer(spec){s.drawer=spec;renderLayer()}
+function closeDrawer(){s.drawer=null;renderLayer()}
+function renderLayer(){
+ const root=document.getElementById('layer-root');
+ if(root.querySelector('.modal'))return;
+ if(!s.drawer){root.innerHTML='';return}
+ root.innerHTML=`<div class="drawer-scrim" onclick="closeDrawer()"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(s.drawer.title)}"><header class="drawer-hd"><div><h3>${esc(s.drawer.title)}</h3>${s.drawer.sub?`<div class="sub">${esc(s.drawer.sub)}</div>`:''}</div><button class="btn sm ghost" type="button" onclick="closeDrawer()" aria-label="关闭">${ico('close',16)}</button></header><div class="drawer-bd">${s.drawer.body}</div>${s.drawer.foot?`<footer class="drawer-ft">${s.drawer.foot}</footer>`:''}</aside>`;
+ root.querySelector('.drawer .btn, .drawer input')?.focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&s.drawer&&!document.querySelector('.modal')){closeDrawer()}});
+
+/* ---------- 脏数据守卫：所有跨页/跨对象跳转都必须经过这里 ---------- */
+function dirtySummary(){
+ const parts=[];
+ if(s.logDirty)parts.push('日志采集规则');
+ if(s.buildDirty.size)parts.push([...s.buildDirty].join('、'));
+ return parts;
+}
+function guardNav(fn){
+ const d=dirtySummary();
+ if(!d.length){fn();return}
+ openModal({title:'有未保存的配置修改',
+  content:`<p>当前有未保存的修改：<b>${esc(d.join('；'))}</b>。</p>${note('离开将放弃这些草稿。你可以先保存，或明确放弃。','warn')}`,
+  actions:[{label:'继续编辑'},{label:'放弃并离开',kind:'danger',fn:()=>{resetAllDirty();fn()}}]});
+}
+function resetAllDirty(){
+ s.logDirty=false;s.logDraft=null;s.logErr='';
+ s.buildDirty=new Set();s.buildDrafts={};s.buildErr='';
+}
+function go(page){guardNav(()=>{s.page=page;s.forget=null;afterGo()})}
+function afterGo(){s.search='';s.searchOpen=false;s.drawer=null;render();document.querySelector('.stage')?.scrollTo(0,0)}
+function setTheme(v){s.theme=v;store.set('atlas10-theme',v);render()}
+function setZoom(n){s.zoom=n;store.set('atlas10-zoom',n);render()}
+function setSim(v){s.sim=v;store.set('atlas10-sim',v);toast('模拟场景已切换为：'+simLabel(v))}
+
+/* ---------- 全局搜索（跳设备也走守卫，不再静默丢草稿） ---------- */
+function searchResults(){
+ const q=s.search.trim().toLowerCase();if(!q)return '';
+ const items=[
+  ...allNav.filter(n=>n.label.toLowerCase().includes(q)).map(n=>({page:n.id,text:n.label,desc:'功能入口',icon:n.icon})),
+  ...s.devices.filter(d=>(d.id+' '+d.host).toLowerCase().includes(q)).map(d=>({text:d.id,desc:d.host+' · 设备',icon:'monitor',dev:d.id})),
+  ...s.profiles.log.filter(p=>p.name.toLowerCase().includes(q)||ruleLabel(p.name).toLowerCase().includes(q)).map(p=>({text:ruleLabel(p.name),desc:'日志采集规则',icon:'file',rule:p.name})),
+  ...s.profiles.build.filter(p=>p.name.toLowerCase().includes(q)).map(p=>({text:p.name,desc:'编译发布配置',icon:'file',cfg:p.name}))
+ ].slice(0,9);
+ if(!items.length)return `<div class="hint" style="padding:12px">未找到匹配项</div>`;
+ return items.map(i=>{
+  const act=i.dev?`jumpDevice('${esc(i.dev)}')`:i.rule?`jumpRule('${esc(i.rule)}')`:i.cfg?`jumpBuildCfg('${esc(i.cfg)}')`:`go('${i.page}')`;
+  return `<button type="button" onclick="${act}">${ico(i.icon,17)}<span><b>${esc(i.text)}</b><small>${esc(i.desc)}</small></span></button>`;
+ }).join('');
+}
+function jumpDevice(id){
+ guardNav(()=>{
+  const i=s.devices.findIndex(x=>x.id===id);if(i<0)return;
+  s.deviceIndex=i;s.deviceTab='conn';s.forget=null;s.page='devices';afterGo();
+ });
+}
+function jumpRule(name){
+ guardNav(()=>{
+  const i=s.profiles.log.findIndex(p=>p.name===name);if(i<0)return;
+  s.logProfile=i;loadLogProfileState();s.page='logs';
+  if(logProfile().data.nodes.length)s.desk={kind:'log',node:0,type:0,confirm:false};
+  afterGo();
+ });
+}
+function jumpBuildCfg(name){
+ guardNav(()=>{
+  const p=s.profiles.build.find(x=>x.name===name);if(!p)return;
+  if(p.role==='server')s.buildServers.add(name);
+  else s.buildBuilder=name;
+  s.page='build';afterGo();
+ });
+}
+function updateSearch(v){s.search=v;s.searchOpen=true;const d=document.getElementById('search-pop');if(d){d.innerHTML=searchResults();d.classList.toggle('hide',!v.trim())}}
+function setSearchOpen(v){s.searchOpen=v;const d=document.getElementById('search-pop');if(d){d.innerHTML=searchResults();d.classList.toggle('hide',!v||!s.search.trim())}}
+document.addEventListener('pointerdown',e=>{if(s.searchOpen&&!e.target.closest?.('.bar-search')){s.searchOpen=false;document.getElementById('search-pop')?.classList.add('hide')}});
+
+/* ---------- 全局任务条 + 任务抽屉（任务状态的唯一渲染点） ---------- */
+function taskBarHtml(){
+ const t=s.task;
+ if(!t){
+  return `<div class="taskwrap"><div class="taskbar idle" role="status"><i class="state"></i><span class="kind">空闲</span><span class="detail">可启动新任务 · 同一时间只能运行一项</span><div class="acts">${btn(s.taskDrawerOpen?'收起':'执行历史','toggleTaskDrawer()','sm ghost','clock',`aria-expanded="${s.taskDrawerOpen}"`)}</div></div>${s.taskDrawerOpen?`<div class="taskdrawer" role="region" aria-label="执行历史"><div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true">最近执行<span class="cnt">${s.taskHistory.length}</span></button></div><div class="taskdrawer-bd">${taskHistoryHtml()}</div></div>`:''}</div>`;
+ }
+ const ui=taskUi(t);
+ const metrics=ui.metrics.map(m=>`<span class="m ${m.kind||''}">${esc(m.text)}</span>`).join('');
+ const prog=t.kind==='logs'&&ui.pct!==null
+  ?`<div class="prog"><div class="bar-track"><i style="width:${ui.pct}%"></i></div></div><span class="mono tiny">${ui.pct}%</span>`
+  :t.status==='running'?`<div class="prog"><div class="bar-track indet"><i></i></div></div>`:'';
+ const warn=t.warning?tag('日志可能不完整','warn'):'';
+ return `<div class="taskwrap">
+ <div class="taskbar ${ui.cls}" role="status" aria-live="polite">
+  <i class="state"></i><span class="kind">${esc(t.title)}</span>
+  <span class="detail">${esc(ui.headline)}</span>
+  <div class="metrics">${metrics}${warn}</div>${prog}
+  <div class="acts">
+   ${t.status==='running'?btn('取消','cancelTask()','sm danger','stop'):''}
+   ${btn(s.taskDrawerOpen?'收起':'展开','toggleTaskDrawer()','sm',s.taskDrawerOpen?'chevron':'list',`aria-expanded="${s.taskDrawerOpen}"`)}
+  </div>
+ </div>
+ ${s.taskDrawerOpen?taskDrawerHtml(t):''}
+ </div>`;
+}
+function taskDrawerHtml(t){
+ const tabs=[['current','当前任务',null],['fails','失败清单',failList(t).length],['history','最近执行',s.taskHistory.length]];
+ const body=s.taskTab==='current'?taskCurrentHtml(t):s.taskTab==='fails'?taskFailsHtml(t):taskHistoryHtml();
+ return `<div class="taskdrawer" role="region" aria-label="任务详情">
+ <div class="tabs" role="tablist">${tabs.map(([k,l,c])=>`<button type="button" role="tab" class="${s.taskTab===k?'on':''}" aria-selected="${s.taskTab===k}" onclick="setTaskTab('${k}')">${esc(l)}${c!==null&&c!==undefined?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
+ <div class="taskdrawer-bd">${body}</div></div>`;
+}
+function toggleTaskDrawer(){s.taskDrawerOpen=!s.taskDrawerOpen;render()}
+function openTaskDrawer(tab){s.taskDrawerOpen=true;if(tab)s.taskTab=tab;render()}
+function setTaskTab(k){s.taskTab=k;render()}
+
+/* ---------- 骨架 ---------- */
+function shell(){
+ const nav=NAV.map(g=>`<div class="rail-group">${esc(g.group)}</div>`+g.items.map(n=>railItem(n)).join('')).join('');
+ const foot=`<div class="rail-foot">${railItem(NAV_FOOT)}</div>`;
+ const cur=navOf(s.page);
+ return `<header class="bar">
+ <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32" fill="none"><path d="M8 16h8M16 16V8.5h7M16 16v7.5h7" stroke="#0d3632" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="16" r="3" fill="#0d3632"/><circle cx="24.5" cy="8.5" r="3" fill="#0d3632"/><circle cx="24.5" cy="23.5" r="3" fill="#0d3632"/></svg></div><div><b>CoderTool</b><small>ATLAS v10</small></div></div>
+ <div class="bar-search"><span class="ico">${ico('search',16)}</span><input id="global-search" aria-label="搜索功能、设备、配置" placeholder="搜索功能、设备、配置…" value="${esc(s.search)}" oninput="updateSearch(this.value)" onfocus="setSearchOpen(true)" autocomplete="off"><div id="search-pop" class="search-pop ${s.searchOpen&&s.search.trim()?'':'hide'}">${searchResults()}</div></div>
+ <div class="bar-spacer"></div>
+ <div class="bar-sim"><span>模拟后端终态</span><select aria-label="模拟后端终态场景" onchange="setSim(this.value)">${SIM_SCENES.map(x=>`<option value="${x[0]}" ${s.sim===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>
+ <button class="bar-btn" type="button" onclick="setTheme('${s.theme==='light'?'dark':'light'}')" aria-label="切换主题" title="切换主题">${ico(s.theme==='light'?'moon':'sun',18)}</button>
+ </header>
+ <nav class="rail" aria-label="主导航">${nav}${foot}</nav>
+ <main class="stage" data-page="${s.page}" data-lock><div class="stage-inner">${pageHtml()}</div></main>
+ ${taskBarHtml()}
+ <footer class="statusbar"><span>本地预览 · 未连接任何设备</span><span class="grow"></span><span>${s.devices.length} 台设备 · ${s.profiles.log.length+s.profiles.build.length} 份配置</span><b>${esc(cur?.label||'')}</b></footer>`;
+}
+const railItem=n=>`<button class="rail-item ${n.planned?'planned':''}" type="button" onclick="go('${n.id}')" title="${esc(n.label)}${n.planned?'（占位）':''}" aria-label="${esc(n.label)}" ${s.page===n.id?'aria-current="page"':''}>${ico(n.icon,20)}<span>${esc(n.label)}</span></button>`;
+
+function render(){
+ closeTimePicker();
+ document.documentElement.dataset.theme=s.theme;
+ document.documentElement.style.fontSize=(14*s.zoom/100)+'px';
+ document.getElementById('app').innerHTML=shell();
+ renderLayer();
+ renderDesk();
+}
+function pageHtml(){
+ switch(s.page){
+  case'logs':return logs();
+  case'build':return build();
+  case'devices':return devices();
+  case'canvas':return canvasPage();
+  case'api':return api();
+  case'dhcp':return dhcp();
+  case'settings':return settings();
+  default:return logs();
+ }
+}
+const pageHead=(title,desc,acts='',eyebrow='')=>`<div class="page-hd"><div>${eyebrow?`<div class="eyebrow">${esc(eyebrow)}</div>`:''}<h1>${esc(title)}</h1>${desc?`<p>${esc(desc)}</p>`:''}</div>${acts?`<div class="acts">${acts}</div>`:''}</div>`;
+const saveBar=(what,onSave,onDiscard)=>`<div class="savebar" role="status">${ico('alert',15)}<b>${esc(what)}有未保存修改</b><span>离开本页或切换对象会放弃草稿。</span><div class="btn-row">${btn('放弃修改',onDiscard,'sm')}${btn('保存配置',onSave,'sm primary','check')}</div></div>`;
+
+/* ---------- 通用双向绑定（事件委托，只挂一次） ---------- */
+document.addEventListener('input',e=>{
+ const t=e.target,model=t.dataset?.model,path=t.dataset?.path;
+ if(!model||!path)return;
+ if(model==='log'){logWrite(path,t.value);return}
+ if(model==='build'){buildWrite(path,t.value);return}
+ if(model==='dhcp'){s.dhcp[path]=t.value;syncDhcpProof();return}
+ if(model==='device'&&s.deviceDraft){s.deviceDraft[path]=t.type==='number'?Number(t.value):t.value}
+ else if(model==='api'){const ep=currApiEndpoint();if(!ep)return;ep[path]=t.value;apiInvalidate()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target,model=t.dataset?.model,path=t.dataset?.path;
+ if(!model||!path)return;
+ if(model==='log'){logWrite(path,t.value);return}
+ if(model==='build'){buildWrite(path,t.value);return}
+ if(model==='dhcp'){s.dhcp[path]=t.value;if(path==='scene'||path==='protocol')render();else syncDhcpProof();return}
+ if(model==='device'&&s.deviceDraft){s.deviceDraft[path]=t.type==='number'?Number(t.value):t.value;return}
+ else if(model==='api'){const ep=currApiEndpoint();if(ep){ep[path]=t.value;apiInvalidate()}}
+});
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 日志采集：规则草稿、就绪度、内联编辑
+   ============================================================ */
+
+/* ---------- 规则模型 ---------- */
+/* 规则对外只展示名称：文件名与 .yaml 后缀是存储细节，不进入界面 */
+const ruleLabel=name=>String(name||'').replace(/\.(log\.)?ya?ml$/i,'');
+const ruleFile=name=>{const n=String(name||'').trim();return /\.(log\.)?ya?ml$/i.test(n)?n:n+'.log.yaml'};
+function logProfile(){return s.profiles.log[s.logProfile]||s.profiles.log[0]}
+function logBegin(){if(!s.logDraft)s.logDraft=clone(logProfile().data)}
+function logValue(path){logBegin();return path.split('.').reduce((v,k)=>v?.[k],s.logDraft)}
+function logWrite(path,value){
+ logBegin();
+ const bits=path.split('.'),last=bits.pop();let o=s.logDraft;
+ for(const k of bits){if(o[k]===undefined)o[k]={};o=o[k]}
+ o[last]=last==='patterns'?splitPatterns(value):value;
+ s.logDirty=true;s.logErr='';markLogDirty();
+}
+function splitPatterns(value){
+ const text=String(value);
+ const parts=text.includes('\n')?text.split(/\r?\n/):text.split(',');
+ return parts.map(x=>x.trim()).filter(Boolean);
+}
+function markLogDirty(){
+ const el=document.getElementById('log-savebar');if(!el)return;
+ // 必须幂等：输入框失焦时 change 事件会再次触发写入，
+ // 若此处重建 DOM，保存按钮会在 mousedown 与 mouseup 之间被替换而吞掉点击。
+ if(s.logDirty){
+  if(!el.querySelector('.savebar')){el.innerHTML=saveBar('日志采集规则','saveLogCfg()','discardLogCfg()');el.classList.remove('hide')}
+ }else{el.innerHTML='';el.classList.add('hide')}
+ syncDeskChrome();
+}
+function loadLogProfileState(){
+ s.logDraft=null;s.logDirty=false;s.logErr='';
+ if(s.desk?.kind==='log')s.desk=null;
+ const p=logProfile();if(!p)return;
+ s.logPicks=new Set();
+ p.data.nodes.forEach(n=>n.logs.slice(0,2).forEach(x=>s.logPicks.add(n.alias+'/'+x.type)));
+ s.logOutput=p.data.outputDir;pushLogDir(s.logOutput);
+}
+function changeLogProfile(i){guardNav(()=>{s.logProfile=i;loadLogProfileState();render()})}
+
+function logValidateCfg(){
+ const d=s.logDraft;if(!d)return {};
+ const errs={};
+ if(!String(d.outputDir||'').trim())errs['outputDir']='本地保存目录不能为空';
+ const aliasSeen=new Set();
+ d.nodes.forEach((n,i)=>{
+  const a=String(n.alias||'').trim();
+  if(!a)errs[`nodes.${i}.alias`]='节点别名不能为空';
+  else if(aliasSeen.has(a))errs[`nodes.${i}.alias`]='节点别名重复';
+  aliasSeen.add(a);
+  if(!n.device)errs[`nodes.${i}.device`]='必须关联一台设备';
+  if(!s.devices.some(x=>x.id===n.device))errs[`nodes.${i}.device`]='关联的设备不存在';
+  (n.logs||[]).forEach((l,j)=>{
+   if(!String(l.type||'').trim())errs[`nodes.${i}.logs.${j}.type`]='类型名称不能为空';
+   if(!String(l.directory||'').trim())errs[`nodes.${i}.logs.${j}.directory`]='日志目录不能为空';
+   if(!Array.isArray(l.patterns)||!l.patterns.length)errs[`nodes.${i}.logs.${j}.patterns`]='至少一条匹配规则';
+  });
+ });
+ return errs;
+}
+function saveLogCfg(silent){
+ if(!s.logDraft)return true;
+ const errs=logValidateCfg();
+ if(Object.keys(errs).length){
+  s.logErr='有 '+Object.keys(errs).length+' 处配置需要修正';
+  toast(s.logErr+'：'+Object.values(errs)[0]);
+  if(!silent)render();
+  return false;
+ }
+ logProfile().data=clone(s.logDraft);
+ s.logDirty=false;s.logErr='';s.logDraft=null;
+ // 清理已不存在的选择
+ const p=logProfile(),valid=new Set();
+ p.data.nodes.forEach(n=>n.logs.forEach(l=>valid.add(n.alias+'/'+l.type)));
+ s.logPicks=new Set([...s.logPicks].filter(k=>valid.has(k)));
+ if(!silent){toast('已保存 '+ruleLabel(p.name));render()}
+ return true;
+}
+function discardLogCfg(){
+ openModal({title:'放弃未保存的修改',content:'当前日志采集规则的草稿修改将被丢弃。',actions:[{label:'继续编辑'},{label:'放弃修改',kind:'danger',fn:()=>{s.logDirty=false;s.logDraft=null;s.logErr='';render()}}]});
+}
+
+/* ---------- 节点 / 日志类型增删 ---------- */
+function addLogNode(){
+ logBegin();
+ const used=new Set(s.logDraft.nodes.map(n=>n.device));
+ const dev=s.devices.find(d=>!used.has(d.id))||s.devices[0];
+ s.logDraft.nodes.push({alias:'节点'+(s.logDraft.nodes.length+1),device:dev?dev.id:'',timezone:'Asia/Shanghai',remoteLogDir:'',logs:[]});
+ s.logDirty=true;s.desk={kind:'log',node:s.logDraft.nodes.length-1,type:0,confirm:false};markLogDirty();render();
+}
+function removeLogNode(i){
+ logBegin();const n=s.logDraft.nodes[i];if(!n)return;
+ openModal({title:'移除节点',content:`确定从规则中移除节点 <b>${esc(n.alias)}</b> 及其 ${n.logs.length} 种日志类型？`,actions:[{label:'取消'},{label:'移除',kind:'danger',fn:()=>{
+  s.logDraft.nodes.splice(i,1);s.logDirty=true;render();
+ }}]});
+}
+function addLogType(i){
+ logBegin();const n=s.logDraft.nodes[i];if(!n)return;
+ n.logs.push({type:'',directory:n.remoteLogDir||s.logDraft.remoteLogDir||'/var/log',patterns:[...DEFAULT_PATTERNS],timestampRegex:'',timestampLayout:'',localName:'{alias}-{type}-{name}'});
+ s.logDirty=true;
+ if(s.desk?.kind==='log'&&s.desk.node===i){s.desk.type=n.logs.length-1;s.desk.confirm=false}
+ render();
+}
+function removeLogType(i,j){
+ logBegin();const n=s.logDraft.nodes[i];if(!n)return;
+ n.logs.splice(j,1);s.logDirty=true;render();
+}
+function openLogDesk(i,j=0){
+ logBegin();
+ s.desk={kind:'log',node:i,type:j,confirm:false};
+ renderDesk();
+ document.querySelector('#desk-root .desk')?.focus();
+}
+
+/* ---------- 就绪度：以「目标设备」为参数，而不是全局计数 ---------- */
+function readinessOf(devId){
+ const d=s.devices.find(x=>x.id===devId);
+ const r=s.readiness[devId]||{};
+ const p=logProfile();
+ const node=(s.logDraft||p.data).nodes.find(n=>n.device===devId);
+ const inOther=s.profiles.log.filter((x,i)=>i!==s.logProfile&&x.data.nodes.some(n=>n.device===devId)).map(x=>ruleLabel(x.name));
+ return {
+  exists:!!d,
+  trusted:r.state==='ready',
+  checked:!!r.checkedAt,
+  key:d?.keyInstalled===true,
+  inRule:!!node,
+  node,
+  hasTypes:!!node&&node.logs.length>0,
+  inOther
+ };
+}
+function checkDevice(devId,quiet){
+ const d=s.devices.find(x=>x.id===devId);if(!d)return;
+ const prev=s.readiness[devId]||{};
+ if(!d.fingerprint){
+  openModal({title:'首次连接 · 确认服务器指纹',wide:true,
+   content:`<p><b>${esc(d.id)}</b> · ${esc(d.host)}:${d.port}</p>${planRows([['待确认指纹','SHA256:'+fakeFp(d.id)]])}${note('后端 ssh.trustHost 依赖拨号时记录的 pending 指纹，因此必须先「检测连接」再确认信任，不能做成独立按钮。','warn')}${hint('本原型仅模拟信任确认，不连接设备。')}`,
+   actions:[{label:'暂不信任',fn:()=>{s.readiness[devId]={...prev,state:'untrusted',checkedAt:Date.now()};render()}},
+            {label:'确认指纹并信任',kind:'primary',fn:()=>{
+             d.fingerprint='SHA256:'+fakeFp(d.id);d.knownFingerprint=d.fingerprint;d.status='ready';
+             s.readiness[devId]={state:'ready',keyInstalled:d.keyInstalled,checkedAt:Date.now()};
+             toast(d.id+' 已信任');render();
+            }}]});
+  return;
+ }
+ s.readiness[devId]={state:'ready',keyInstalled:d.keyInstalled,checkedAt:Date.now()};
+ if(!quiet)toast(d.id+' 连接检查通过');
+ render();
+}
+const fakeFp=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;let o='';for(let i=0;i<8;i++){o+='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[h%58];h=(h*1103515245+12345)>>>0}return o.slice(0,8)+'…'+o.slice(8)};
+function installKey(devId){
+ const d=s.devices.find(x=>x.id===devId);if(!d)return;
+ openModal({title:'安装 SSH 公钥',content:`<p>将在 <b>${esc(d.id)}</b> 上安装本机公钥。首次安装需要设备管理员密码。</p>${field('一次性密码','<input type="password" autocomplete="off" placeholder="仅用于本次安装，不会保存">','密码不会写入任何配置文件。')}${note('本原型不发起真实连接。')}`,
+  actions:[{label:'取消'},{label:'安装公钥',kind:'primary',fn:()=>{d.keyInstalled=true;if(s.readiness[devId])s.readiness[devId].keyInstalled=true;toast(d.id+' 公钥已安装');render()}}]});
+}
+function joinRule(devId){
+ logBegin();
+ const p=logProfile();
+ if(s.logDraft.nodes.some(n=>n.device===devId))return;
+ s.logDraft.nodes.push({alias:devId,device:devId,timezone:'Asia/Shanghai',remoteLogDir:'',logs:[]});
+ s.logDirty=true;s.desk={kind:'log',node:s.logDraft.nodes.length-1,type:0,confirm:false};render();
+}
+/* 连接准备跟在节点上：只在缺设备、未信任或未装公钥时出现 */
+function nodeReadyRow(n){
+ const devId=n.device;
+ if(!devId)return `<div class="row" style="margin-bottom:var(--sp-2)">${tag('未关联设备','warn')}</div>`;
+ const d=s.devices.find(x=>x.id===devId);
+ const r=readinessOf(devId);
+ if(!r.exists||!d)return `<div class="row" style="margin-bottom:var(--sp-2)">${tag('设备不存在','danger')}${btn('新增设备','newDevice()','xs','plus')}</div>`;
+ const trusted=r.trusted||d.status==='ready';
+ if(trusted&&r.key)return '';
+ const bits=[];
+ const acts=[];
+ if(!trusted){bits.push(tag('待检测连接','warn'));acts.push(btn('检测连接',`checkDevice('${esc(devId)}')`,'xs','shield'))}
+ if(!r.key){bits.push(tag('公钥未安装','warn'));acts.push(btn('安装公钥',`installKey('${esc(devId)}')`,'xs','key'))}
+ return `<div class="row" style="margin-bottom:var(--sp-2)">${bits.join('')}${acts.join('')}</div>`;
+}
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 日志采集页面、规则管理、时间选择
+   ============================================================ */
+function loadLogDirs(){
+ let saved=[];try{const p=JSON.parse(store.get('atlas10-log-dirs')||'[]');if(Array.isArray(p))saved=p}catch{}
+ const seededDirs=seeded.logProfiles.map(p=>p?.data?.outputDir);
+ s.logDirs=[...new Set([s.logOutput,...saved,...seededDirs].map(x=>String(x||'').trim()).filter(Boolean))].slice(0,12);
+}
+loadLogDirs();
+function pushLogDir(dir){const v=String(dir||'').trim();if(!v)return '';s.logDirs=[v,...s.logDirs.filter(x=>x!==v)].slice(0,12);store.set('atlas10-log-dirs',JSON.stringify(s.logDirs));return v}
+function chooseLogDir(v){const d=pushLogDir(v);if(!d)return;s.logOutput=d;render()}
+function onLogDirPicked(inp){
+ const f=[...(inp.files||[])][0];inp.value='';if(!f){toast('没有读到目录');return}
+ let dir='';
+ if(typeof f.path==='string'&&f.path)dir=f.path.replace(/[\\/][^\\/]*$/,'');
+ else if(f.webkitRelativePath)dir=f.webkitRelativePath.split(/[\\/]/)[0];
+ if(!dir){toast('未能读取所选目录');return}
+ chooseLogDir(dir);
+}
+
+function logField(label,path,ph='',opts={}){
+ const val=logValue(path),err=opts.err;
+ const shown=Array.isArray(val)?(opts.lines?val.join('\n'):val.join(', ')):(val??'');
+ const inner=opts.area||opts.lines
+  ?`<textarea class="${opts.cls||''}" data-model="log" data-path="${path}" placeholder="${esc(ph)}">${esc(shown)}</textarea>`
+  :`<input data-model="log" data-path="${path}" value="${esc(shown)}" placeholder="${esc(ph)}" ${opts.disabled?'disabled':''}>`;
+ return `<label class="field ${err?'err':''}"><span>${esc(label)}</span>${inner}${err?`<span class="tip">${esc(err)}</span>`:opts.hint?`<span class="tip">${esc(opts.hint)}</span>`:''}</label>`;
+}
+function logSelect(label,path,arr,err){
+ const val=logValue(path);
+ return `<label class="field ${err?'err':''}"><span>${esc(label)}</span><select data-model="log" data-path="${path}">${arr.map(x=>`<option value="${esc(x)}" ${String(x)===String(val)?'selected':''}>${esc(x)}</option>`).join('')}</select>${err?`<span class="tip">${esc(err)}</span>`:''}</label>`;
+}
+
+function logNodeCard(n,i){
+ const picked=n.logs.filter(x=>s.logPicks.has(n.alias+'/'+x.type)).length;
+ const chips=n.logs.map(l=>{
+  const key=n.alias+'/'+l.type,on=s.logPicks.has(key),builtin=isBuiltin(l.type);
+  return `<button type="button" class="chip ${on?'on':''} ${builtin?'':'custom'}" aria-pressed="${on}" onclick="toggleLogPick('${esc(key)}')">${ico(on?'check':'plus',13)}${esc(l.type)}${builtin?'':' · 自定义'}</button>`;
+ }).join('');
+ const missing=BUILTIN_TYPES.filter(t=>!n.logs.some(l=>l.type===t)).map(t=>
+  `<button type="button" class="chip off" onclick="enableAndCollect('${esc(n.alias)}','${esc(t)}')" title="启用该类型并立即采集（会修改规则文件）">${ico('plus',13)}${esc(t)} · 未启用 · 启用并采集</button>`).join('');
+ const dev=s.devices.find(d=>d.id===n.device);
+ return `<div class="nodecard">
+ <div class="nodecard-hd">
+  <div class="id"><div class="ico-box">${ico('monitor',17)}</div><div><b>${esc(n.alias||'未命名节点')}</b>
+   <div class="meta">${esc(n.device||'未关联设备')}${dev?'':' · 设备不存在'}${n.device?` · ${n.logs.length} 种日志`:''}</div></div></div>
+  <div class="row">${picked?tag(picked+' 项已选','ok'):''}${btn('全选',`selectNodeLogs(${i},true)`,'xs ghost')}${btn('清空',`selectNodeLogs(${i},false)`,'xs ghost')}${btn('编辑规则',`openLogDesk(${i})`,'xs','edit')}</div>
+ </div>
+ <div class="nodecard-bd">${nodeReadyRow(n)}<div class="chips">${chips||'<span class="hint">该节点还没有日志类型。</span>'}${missing}</div></div>
+ </div>`;
+}
+
+function logs(){
+ const p=logProfile();
+ if(!p)return pageHead('日志采集','还没有任何采集规则。',btn('新建规则','newLogRule()','primary','plus'));
+ const nodes=(s.logDraft||p.data).nodes;
+ const cfgSel=`<div class="row"><label class="muted" for="log-cfg">采集规则</label>
+  <select id="log-cfg" class="picker" style="min-width:230px" onchange="changeLogProfile(Number(this.value))">${s.profiles.log.map((x,i)=>`<option value="${i}" ${i===s.logProfile?'selected':''}>${esc(ruleLabel(x.name))}${x.default?' · 默认':''}</option>`).join('')}</select>
+  ${btn('管理规则','openRuleDrawer()','sm','list')}</div>`;
+ const summary=`<div class="row">${tag(nodes.length+' 个节点')}${tag(s.logPicks.size+' 项日志已选',s.logPicks.size?'ok':'warn')}</div>`;
+
+ const cards=nodes.length
+  ?nodes.map((n,i)=>logNodeCard(n,i)).join('')
+  :empty('file','当前规则还没有日志节点','加入已有设备，或添加节点后关联设备，再选择要采集的日志类型。',btn('添加节点','addLogNode()','primary','plus'));
+ const left=cards+unjoinedStrip();
+
+ const params=`<div class="stack">
+  ${field('时间范围',`<div class="seg">${[['10m','最近 10 分钟'],['1h','1 小时'],['6h','6 小时'],['24h','24 小时'],['all','不限']].map(x=>`<button type="button" class="${s.logRange===x[0]?'on':''}" onclick="setLogRange('${x[0]}')">${x[1]}</button>`).join('')}</div>`,s.logRange==='custom'?'已手动指定时间范围':'点时间框可精确到秒；「此刻」填入本机当前时间')}
+  <div class="form">${timeField('开始时间','logStart')}${timeField('结束时间','logEnd')}</div>
+  ${field('本地保存目录',`<div class="row" style="flex-wrap:nowrap"><select style="flex:1;min-width:0" aria-label="本地保存目录" onchange="chooseLogDir(this.value)">${[...new Set([s.logOutput,...s.logDirs].filter(Boolean))].map(d=>`<option value="${esc(d)}" ${d===s.logOutput?'selected':''}>${esc(d)}</option>`).join('')}</select>${btn('浏览',"document.getElementById('log-dir-picker').click()",'sm','folder')}<input id="log-dir-picker" class="hide" type="file" webkitdirectory multiple aria-label="浏览本地目录" onchange="onLogDirPicked(this)"></div>`)}
+  ${note('采集完全由规则驱动：只能采集规则中已声明的节点与日志类型。临时加采也需要先启用该类型（会修改规则文件）。')}
+ </div>`;
+
+ return `${pageHead('日志采集','选择节点与日志类型，设定时间范围后启动采集。规则在子窗口中阅读和修改。',
+  btn('新增设备','newDevice()','','plus')+btn('新建规则','newLogRule()','','plus'),'TASK / LOG COLLECTION')}
+ <div id="log-savebar" class="${s.logDirty?'':'hide'}">${s.logDirty?saveBar('日志采集规则','saveLogCfg()','discardLogCfg()'):''}</div>
+ <div class="row between">${cfgSel}${summary}</div>
+ <div class="grid g-logs fill">
+  ${panel('节点与日志类型',left,{flush:true,sub:'点「编辑规则」在子窗口中查看；未启用的内置类型可一键启用并采集',right:btn('添加节点','addLogNode()','sm ghost','plus')})}
+  ${panel('采集参数',params,{foot:`<span class="note">${s.task?.status==='running'?'已有任务进行中':'不会连接设备'}</span><div class="btn-row end">${btn('查看采集计划','previewLogs()','','eye')}${btn('启动采集','startLogFlow()','primary','play',!s.logPicks.size||s.task?.status==='running'?'disabled':'')}</div>`})}
+ </div>`;
+}
+function unjoinedStrip(){
+ const nodes=(s.logDraft||logProfile()?.data)?.nodes||[];
+ const used=new Set(nodes.map(n=>n.device).filter(Boolean));
+ const rest=s.devices.filter(d=>d.id&&!used.has(d.id));
+ if(!rest.length)return '';
+ return `<div style="padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-line);background:var(--c-raised)">
+  <div class="row between" style="margin-bottom:var(--sp-2)"><b>尚未加入本规则</b><span class="tiny muted">加入后才会进入本次采集范围</span></div>
+  <div class="chips">${rest.map(d=>`<button type="button" class="chip" onclick="joinRule('${esc(d.id)}')">${ico('plus',13)}${esc(d.id)} · 加入</button>`).join('')}</div>
+ </div>`;
+}
+function toggleLogPick(k){s.logPicks.has(k)?s.logPicks.delete(k):s.logPicks.add(k);render()}
+function selectNodeLogs(i,v){const n=(s.logDraft||logProfile().data).nodes[i];if(!n)return;n.logs.forEach(x=>{const k=n.alias+'/'+x.type;v?s.logPicks.add(k):s.logPicks.delete(k)});render()}
+
+/* ---------- 启用并采集（L0：内置类型，诚实命名，会修改规则文件） ---------- */
+function enableAndCollect(alias,type){
+ const p=logProfile();
+ openModal({title:'启用并采集',
+  content:`<p>节点 <b>${esc(alias)}</b> 尚未配置内置类型 <b class="mono">${esc(type)}</b>。</p>
+  ${note(`这会向规则 <b>${esc(ruleLabel(p.name))}</b> 写入该日志类型并保存，然后立即采集一次。`,'warn')}
+  ${planRows([['日志目录','使用节点或全局日志目录'],['匹配规则',DEFAULT_PATTERNS.join(', ')],['本地命名','内置类型固定命名']])}
+  ${hint('采集由规则驱动，后端只接受规则中已声明的节点与类型，因此不存在不改配置的单次通道。')}`,
+  actions:[{label:'取消'},{label:'启用并采集',kind:'primary',fn:()=>{
+   logBegin();
+   const n=s.logDraft.nodes.find(x=>x.alias===alias);if(!n)return;
+   n.logs.push({type,directory:n.remoteLogDir||s.logDraft.remoteLogDir||'/usr/local/appdata/normal/log',patterns:[...DEFAULT_PATTERNS],timestampRegex:'',timestampLayout:''});
+   s.logDirty=true;
+   if(!saveLogCfg(true))return;
+   s.logPicks=new Set([alias+'/'+type]);
+   render();
+   startLogFlow();
+  }}]});
+}
+
+/* ---------- 规则管理抽屉 ---------- */
+function openRuleDrawer(){
+ const p=logProfile();
+ s.drawer={type:'rule',title:'管理采集规则',sub:`当前：${ruleLabel(p.name)}`,
+  body:`<div class="stack">
+   ${kv([['当前规则',esc(ruleLabel(p.name))],['是否为默认',p.default?'是':'否'],['节点数',p.data.nodes.length+' 个'],['日志类型',p.data.nodes.reduce((n,x)=>n+x.logs.length,0)+' 种']])}
+   <div class="stack sm">
+    ${btn('新建规则','newLogRule()','','plus')}
+    ${btn('复制当前规则','copyLogRule()','','copy')}
+    ${btn('重命名当前规则','renameLogRule()','','edit')}
+    ${btn('设为默认规则',"setDefaultLogRule()",'',p.default?'disabled':'check')}
+    ${btn('导入规则文件','importLogRule()','','upload')}
+    ${btn('删除当前规则','deleteLogRule()','danger','trash')}
+   </div>
+   ${note('后端已有 config.create / config.rename / config.setDefault / config.import / config.delete，原型此前未暴露。')}
+   ${hint('导入只接受日志规则结构（节点别名 / 关联设备 / 日志类型 / 目录 / 匹配规则）。')}
+  </div>`,
+  foot:`<span class="note">共 ${s.profiles.log.length} 份规则</span><div class="btn-row end">${btn('关闭','closeDrawer()')}</div>`};
+ renderLayer();
+}
+function newLogRule(){
+ openModal({title:'新建采集规则',content:`${field('规则名称','<input id="nr-name" value="new" placeholder="例如 edge">','只需填名称，文件后缀由程序补全')}${field('本地保存目录','<input id="nr-out" value="C:/CoderTool/exports">')}`,
+  actions:[{label:'取消'},{label:'创建',kind:'primary',fn:()=>{
+   const name=ruleFile(mval('nr-name'));
+   const out=mval('nr-out').trim();
+   if(!name)return toast('名称不能为空');
+   if(s.profiles.log.some(x=>x.name===name))return toast('同名规则已存在');
+   s.profiles.log.push({name,default:false,data:{outputDir:out,remoteLogDir:'/usr/local/appdata/normal/log',nodes:[]}});
+   guardNav(()=>{s.logProfile=s.profiles.log.length-1;loadLogProfileState();closeDrawer();render();toast('已创建 '+ruleLabel(name))});
+  }}]});
+}
+function copyLogRule(){
+ const p=logProfile();let n=1;while(s.profiles.log.some(x=>x.name===ruleFile(ruleLabel(p.name)+'-'+n)))n++;
+ const name=ruleFile(ruleLabel(p.name)+'-'+n);
+ s.profiles.log.push({name,default:false,data:clone(p.data)});
+ toast('已复制为 '+ruleLabel(name));openRuleDrawer();render();
+}
+function renameLogRule(){
+ const p=logProfile();
+ openModal({title:'重命名规则',content:`${field('新的名称',`<input id="rn-name" value="${esc(ruleLabel(p.name))}">`,'只需填名称，文件后缀由程序补全')}${note('重命名不会改动规则内容。','warn')}`,
+  actions:[{label:'取消'},{label:'重命名',kind:'primary',fn:()=>{
+   const v=ruleFile(mval('rn-name'));
+   if(!v)return toast('名称不能为空');
+   if(s.profiles.log.some(x=>x.name===v))return toast('同名规则已存在');
+   p.name=v;toast('已重命名为 '+ruleLabel(v));openRuleDrawer();render();
+  }}]});
+}
+function setDefaultLogRule(){s.profiles.log.forEach((x,i)=>x.default=i===s.logProfile);toast('已设为默认规则');openRuleDrawer();render()}
+function deleteLogRule(){
+ const p=logProfile();
+ if(s.profiles.log.length<=1)return toast('至少保留一份规则');
+ openModal({title:'删除规则',content:`确定删除 <b>${esc(ruleLabel(p.name))}</b>？此操作不可撤销。`,actions:[{label:'取消'},{label:'删除',kind:'danger',fn:()=>{
+  s.profiles.log.splice(s.logProfile,1);s.logProfile=0;loadLogProfileState();closeDrawer();render();toast('规则已删除');
+ }}]});
+}
+function importLogRule(){
+ const inp=document.createElement('input');inp.type='file';inp.accept='.yaml,.yml';
+ inp.onchange=()=>{
+  const f=inp.files?.[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+   const txt=String(r.result||'');
+   const data=parseLogYaml(txt);
+   if(!data){openModal({title:'无法解析为日志规则',wide:true,content:`${note('文件结构不符合日志规则格式，未导入。','danger')}${hint('需要包含节点（别名 / 关联设备）与日志类型（类型名 / 目录 / 匹配规则）。')}`,actions:[{label:'关闭'}]});return}
+   const name=ruleFile(f.name);
+   if(s.profiles.log.some(x=>x.name===name))return toast('同名规则已存在');
+   s.profiles.log.push({name,default:false,data});
+   guardNav(()=>{s.logProfile=s.profiles.log.length-1;loadLogProfileState();closeDrawer();render();toast('已导入 '+ruleLabel(name))});
+  };
+  r.readAsText(f);
+ };
+ inp.click();
+}
+/* 极简 YAML 读取：只支持日志规则结构，失败返回 null */
+function parseLogYaml(txt){
+ const lines=String(txt).replace(/\r/g,'').split('\n');
+ const out={outputDir:'',remoteLogDir:'',nodes:[]};
+ let node=null,log=null,inNodes=false,inLogs=false;
+ const val=l=>{const m=l.match(/:\s*(.*)$/);if(!m)return '';let v=m[1].trim();if(/^["'].*["']$/.test(v))v=v.slice(1,-1);return v};
+ const arr=v=>v.replace(/^\[|\]$/g,'').split(',').map(x=>x.trim().replace(/^["']|["']$/g,'')).filter(Boolean);
+ for(const raw of lines){
+  const line=raw.replace(/#.*$/,'');if(!line.trim())continue;
+  const ind=line.length-line.trimStart().length,t=line.trim();
+  if(ind===0){
+   inNodes=t.startsWith('nodes:');inLogs=false;node=null;log=null;
+   if(t.startsWith('outputDir:'))out.outputDir=val(t);
+   else if(t.startsWith('remoteLogDir:'))out.remoteLogDir=val(t);
+   continue;
+  }
+  if(inNodes&&t.startsWith('- alias:')){node={alias:val(t),device:'',timezone:'Asia/Shanghai',remoteLogDir:'',logs:[]};out.nodes.push(node);inLogs=false;log=null;continue}
+  if(!node)continue;
+  if(t.startsWith('device:'))node.device=val(t);
+  else if(t.startsWith('timezone:'))node.timezone=val(t);
+  else if(t.startsWith('remoteLogDir:'))node.remoteLogDir=val(t);
+  else if(t.startsWith('logs:')){inLogs=true;log=null}
+  else if(inLogs&&t.startsWith('- type:')){log={type:val(t),directory:'',patterns:[...DEFAULT_PATTERNS],timestampRegex:'',timestampLayout:''};node.logs.push(log)}
+  else if(inLogs&&log){
+   if(t.startsWith('directory:'))log.directory=val(t);
+   else if(t.startsWith('patterns:'))log.patterns=arr(val(t));
+   else if(t.startsWith('timestampRegex:'))log.timestampRegex=val(t);
+   else if(t.startsWith('timestampLayout:'))log.timestampLayout=val(t);
+   else if(t.startsWith('localName:'))log.localName=val(t);
+  }
+ }
+ if(!out.nodes.length)return null;
+ if(!out.outputDir)out.outputDir='C:/CoderTool/exports';
+ return out;
+}
+
+/* ---------- 时间：自建浮层，精确到秒，本机时区 ---------- */
+function localTime(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function timeField(label,key){
+ const v=s[key]||'';
+ return field(label,`<input id="${key}" class="time-input" data-time-input="${key}" type="text" readonly autocomplete="off" value="${esc(v.replace('T',' '))}" placeholder="点击选择日期和时间" aria-haspopup="dialog" aria-expanded="false" onclick="openTimePicker('${key}',this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTimePicker('${key}',this)}">`);
+}
+function setLogRange(v){
+ s.logRange=v;const now=new Date();
+ if(v==='all'){s.logStart='';s.logEnd=''}
+ else{const m={'10m':10,'1h':60,'6h':360,'24h':1440}[v]??10;s.logStart=localTime(new Date(now.getTime()-m*60000));s.logEnd=localTime(now)}
+ render();
+}
+let tp=null;
+function closeTimePicker(restore){
+ const prev=tp;tp=null;document.getElementById('time-pop')?.remove();
+ if(prev?.trigger){prev.trigger.setAttribute('aria-expanded','false');if(restore&&prev.trigger.isConnected)prev.trigger.focus()}
+}
+function openTimePicker(key,trigger){
+ if(tp?.key===key){closeTimePicker(true);return}
+ closeTimePicker();
+ const parsed=s[key]?new Date(s[key]):new Date();
+ tp={key,trigger,date:Number.isNaN(parsed.getTime())?new Date():new Date(parsed)};
+ trigger.setAttribute('aria-expanded','true');drawTimePicker();
+}
+function drawTimePicker(){
+ if(!tp)return;
+ const d=tp.date,y=d.getFullYear(),m=d.getMonth(),days=new Date(y,m+1,0).getDate(),skip=(new Date(y,m,1).getDay()+6)%7;
+ const today=new Date();
+ const cells=Array.from({length:skip},()=>'<span></span>').join('')+Array.from({length:days},(_,i)=>{
+  const n=i+1,on=n===d.getDate(),isT=y===today.getFullYear()&&m===today.getMonth()&&n===today.getDate();
+  return `<button type="button" class="d ${on?'on':''} ${isT?'today':''}" aria-label="${y}年${m+1}月${n}日" aria-pressed="${on}" onclick="tpDay(${n})">${n}</button>`;
+ }).join('');
+ const part=(p,val,max,label)=>`<label class="time-part"><span>${label}</span><select aria-label="${label}" onchange="tpPart('${p}',this.value)">${Array.from({length:max+1},(_,i)=>`<option value="${i}" ${i===val?'selected':''}>${pad(i)}</option>`).join('')}</select></label>`;
+ let root=document.getElementById('time-pop');
+ if(!root){root=document.createElement('div');root.id='time-pop';document.body.append(root)}
+ root.innerHTML=`<div class="time-card" role="dialog" aria-label="选择${tp.key==='logStart'?'开始':'结束'}时间"><div class="time-hd"><b>选择${tp.key==='logStart'?'开始':'结束'}时间</b><button type="button" class="time-x" aria-label="关闭" onclick="closeTimePicker(true)">×</button></div><div class="time-mo"><button type="button" aria-label="上个月" onclick="tpMonth(-1)">‹</button><b>${y} 年 ${m+1} 月</b><button type="button" aria-label="下个月" onclick="tpMonth(1)">›</button></div><div class="time-cal">${['一','二','三','四','五','六','日'].map(x=>`<span class="wd">${x}</span>`).join('')}${cells}</div><div class="time-clock">${part('hour',d.getHours(),23,'时')}<span>:</span>${part('minute',d.getMinutes(),59,'分')}<span>:</span>${part('second',d.getSeconds(),59,'秒')}</div><div class="time-act">${btn('此刻','tpNow()','sm')}${btn('清空','tpClear()','sm ghost')}<span class="grow"></span>${btn('确定','tpApply()','sm primary')}</div></div>`;
+ placeTimePicker();
+}
+function placeTimePicker(){
+ if(!tp)return;const root=document.getElementById('time-pop');if(!root)return;
+ const r=tp.trigger?.getBoundingClientRect();if(!r)return;
+ const w=Math.min(320,Math.max(286,innerWidth-24)),h=root.getBoundingClientRect().height||340;
+ const x=Math.min(Math.max(12,r.left),Math.max(12,innerWidth-w-12));
+ const below=r.bottom+8;
+ root.style.cssText=`width:${w}px;left:${x}px;top:${below+h+12<innerHeight?below:Math.max(12,r.top-h-8)}px`;
+}
+function tpMonth(delta){if(!tp)return;const d=tp.date,f=new Date(d.getFullYear(),d.getMonth()+delta,1);d.setDate(1);d.setFullYear(f.getFullYear(),f.getMonth(),Math.min(d.getDate(),new Date(f.getFullYear(),f.getMonth()+1,0).getDate()));drawTimePicker()}
+function tpDay(n){if(!tp)return;tp.date.setDate(n);drawTimePicker()}
+function tpPart(p,v){if(!tp)return;const n=Number(v);if(!Number.isFinite(n))return;if(p==='hour')tp.date.setHours(Math.max(0,Math.min(23,n)));if(p==='minute')tp.date.setMinutes(Math.max(0,Math.min(59,n)));if(p==='second')tp.date.setSeconds(Math.max(0,Math.min(59,n)))}
+function tpCommit(date){if(!tp)return;const k=tp.key;if(date===null){s[k]=''}else{s[k]=localTime(date);s.logRange='custom'}closeTimePicker();render();document.querySelector(`[data-time-input="${k}"]`)?.focus()}
+function tpNow(){tpCommit(new Date())}
+function tpApply(){if(tp)tpCommit(tp.date)}
+function tpClear(){tpCommit(null)}
+document.addEventListener('pointerdown',e=>{if(tp&&!e.target.closest?.('#time-pop')&&!e.target.closest?.('[data-time-input]'))closeTimePicker()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tp){e.preventDefault();closeTimePicker(true)}});
+window.addEventListener('resize',placeTimePicker);
+document.addEventListener('scroll',e=>{if(tp&&e.target.closest?.('.stage'))placeTimePicker()},true);
+
+/* ---------- 阅读台 ---------- */
+function deskDirty(){
+ if(!s.desk)return false;
+ return s.desk.kind==='log'?!!s.logDirty:s.buildDirty.size>0;
+}
+function syncDeskChrome(){
+ const desk=document.querySelector('#desk-root .desk');
+ if(!desk||s.desk?.confirm)return;
+ const dirty=deskDirty();
+ const status=desk.querySelector('.desk-ft .status');
+ if(status)status.textContent=dirty?'有未保存修改。关闭不会写入配置。':'已与当前配置一致。';
+ const save=desk.querySelector('[data-desk-save]');
+ if(save)save.disabled=!dirty;
+ const close=desk.querySelector('[data-desk-close]');
+ if(close)close.textContent=dirty?'放弃修改':'关闭';
+ const tag=desk.querySelector('.desk-hd .tag.warn');
+ if(dirty&&!tag)desk.querySelector('.desk-hd p')?.insertAdjacentHTML('afterend','<span class="tag warn">未保存</span>');
+ if(!dirty&&tag)tag.remove();
+}
+function deskShell(title,sub,body){
+ const dirty=deskDirty(),confirm=!!s.desk?.confirm;
+ const foot=confirm
+  ?`<div class="confirm-line"><b>放弃未保存的修改？</b><div class="btn-row">${btn('继续编辑','deskKeep()','sm')}${btn('放弃并关闭','deskDiscard()','sm danger')}</div></div>`
+  :`<span class="status">${dirty?'有未保存修改。关闭不会写入配置。':'已与当前配置一致。'}</span><div class="btn-row">${btn(dirty?'放弃修改':'关闭','deskAskClose()','','','data-desk-close')}${btn('保存','saveFromDesk()','primary','check',dirty?'data-desk-save':'disabled data-desk-save')}</div>`;
+ return `<div class="desk-scrim"><div class="desk${s.desk?.kind==='log'?' is-log':''}" role="dialog" aria-modal="true" aria-labelledby="desk-title" tabindex="-1"><header class="desk-hd"><div><h2 id="desk-title">${esc(title)}</h2><p>${esc(sub)}</p></div>${dirty&&!confirm?'<span class="tag warn">未保存</span>':''}<button type="button" class="desk-x" onclick="deskAskClose()" aria-label="关闭">×</button></header><div class="desk-body">${body}</div><footer class="desk-ft">${foot}</footer></div></div>`;
+}
+function clampDesk(){
+ if(!s.desk)return;
+ if(s.desk.kind==='log'){
+  logBegin();
+  const nodes=s.logDraft?.nodes||[];
+  if(!nodes.length){s.desk.node=0;s.desk.type=0;return}
+  s.desk.node=Math.max(0,Math.min(s.desk.node,nodes.length-1));
+  const logs=nodes[s.desk.node].logs||[];
+  s.desk.type=logs.length?Math.max(0,Math.min(s.desk.type,logs.length-1)):0;
+ }else{
+  const files=builderOf(s.buildBuilder)?.files||[];
+  s.desk.file=files.length?Math.max(0,Math.min(s.desk.file||0,files.length-1)):0;
+ }
+}
+function logDeskHtml(){
+ const d=s.desk;
+ const nodes=s.logDraft.nodes||[];
+ const node=nodes[d.node];
+ const log=node?.logs?.[d.type];
+ const index=nodes.map((n,i)=>{
+  const items=(n.logs||[]).map((l,j)=>`<button type="button" class="index-item ${i===d.node&&j===d.type?'on':''}" onclick="deskPickLog(${i},${j})"><b>${esc(l.type||'未命名类型')}</b><small>${esc(l.directory||'未填目录')}</small></button>`).join('');
+  return `<div class="index-node">${esc(n.alias||'未命名节点')}</div>${items||'<p class="hint" style="padding:0 var(--sp-3)">没有日志类型</p>'}`;
+ }).join('')||'<p class="hint" style="padding:var(--sp-3)">还没有节点</p>';
+ const base=node&&log?`nodes.${d.node}.logs.${d.type}`:'';
+ const localName=!log?'':isBuiltin(log.type)?field('本地命名模板','<input value="内置类型固定命名" disabled>'):logField('本地命名模板',base+'.localName','{alias}-{type}-{name}');
+ const typeDoc=!node?'<p class="hint">当前规则还没有节点。</p>':!log?'<p class="hint">这个节点还没有日志类型。可以在左侧添加。</p>':`<section class="doc-block"><div class="doc-kicker"><h3>${esc(log.type||'未命名类型')}</h3><div class="row">${isBuiltin(log.type)?tag('内置'):tag('自定义','warn')}${btn('删除此类型',`removeLogType(${d.node},${d.type})`,'xs ghost danger')}</div></div><div class="form c1"><div class="form c2">${logField('类型名称',base+'.type','例如 mylog')}${logField('日志所在目录',base+'.directory','/var/log')}</div><div class="form c2">${logField('时间戳布局',base+'.timestampLayout','2006-01-02 15:04:05')}${localName}</div>${logField('文件匹配规则',base+'.patterns','*.log',{lines:true,cls:'pat',hint:'每行一条。'})}${logField('时间戳正则',base+'.timestampRegex','(?P<ts>…)',{area:true,cls:'re',hint:'用命名组 ts 标出时间。留空表示不按时间截取。'})}</div></section>`;
+ const nodeDoc=node?`<section class="doc-block"><div class="doc-kicker"><h3 class="minor">节点</h3>${btn('移除节点',`removeLogNode(${d.node})`,'xs ghost danger')}</div><div class="identity">${logField('节点别名',`nodes.${d.node}.alias`,'例如 主服务')}${logSelect('关联设备',`nodes.${d.node}.device`,s.devices.map(x=>x.id))}${logField('时区',`nodes.${d.node}.timezone`,'Asia/Shanghai')}</div>${logField('覆盖日志目录',`nodes.${d.node}.remoteLogDir`,'留空则用全局目录')}</section>`:'';
+ const body=`<aside class="desk-index"><header><span>节点与类型</span>${node?btn('添加类型',`addLogType(${d.node})`,'xs','plus'):btn('添加节点','addLogNode()','xs','plus')}</header><div class="index-scroll">${index}</div></aside><div class="desk-doc">${typeDoc}${nodeDoc}</div>`;
+ return deskShell('编辑采集规则',`${ruleLabel(logProfile().name)} · ${node?.alias||''} / ${log?.type||'无类型'}`,body);
+}
+function renderDesk(){
+ const root=document.getElementById('desk-root');
+ if(!root)return;
+ if(s.desk&&((s.desk.kind==='log'&&s.page!=='logs')||(s.desk.kind==='build'&&s.page!=='build')))s.desk=null;
+ if(!s.desk){root.innerHTML='';return}
+ clampDesk();
+ root.innerHTML=s.desk.kind==='log'?logDeskHtml():buildDeskHtml();
+}
+function deskPickLog(i,j){if(!s.desk)return;s.desk.node=i;s.desk.type=j;s.desk.confirm=false;renderDesk()}
+function deskAskClose(){
+ if(!s.desk)return;
+ if(!deskDirty()){s.desk=null;renderDesk();return}
+ s.desk.confirm=true;renderDesk();
+}
+function deskKeep(){if(!s.desk)return;s.desk.confirm=false;renderDesk()}
+function deskDiscard(){
+ if(!s.desk)return;
+ if(s.desk.kind==='log'){s.logDirty=false;s.logDraft=null;s.logErr=''}
+ else{s.buildDirty=new Set();s.buildDrafts={};s.buildErr=''}
+ s.desk=null;render();
+}
+function saveFromDesk(){
+ if(!s.desk)return;
+ if(s.desk.kind==='log'){
+  if(!saveLogCfg(true))return;
+  s.desk=null;toast('已保存 '+ruleLabel(logProfile().name));render();
+  return;
+ }
+ if(!s.buildDirty.size){s.desk=null;renderDesk();return}
+ const errs=buildValidate();
+ if(Object.keys(errs).length){toast('配置需要修正：'+Object.values(errs)[0]);return}
+ s.desk=null;saveBuildCfg();
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||!s.desk||tp||document.querySelector('.modal')||s.drawer)return;
+ e.preventDefault();deskAskClose();
+});
+
+/* ---------- 采集请求与启动 ---------- */
+function logRequest(){
+ const nodes=(s.logDraft||logProfile().data).nodes;
+ return {picks:nodes.map(n=>({alias:n.alias,device:n.device,types:n.logs.filter(l=>s.logPicks.has(n.alias+'/'+l.type)).map(l=>l.type)})).filter(n=>n.types.length),
+  start:s.logStart?new Date(s.logStart).toISOString():null,end:s.logEnd?new Date(s.logEnd).toISOString():null,outputDir:s.logOutput};
+}
+function logValidateRun(){
+ if(s.logDirty)return '规则有未保存的修改，请先保存';
+ if(!s.logPicks.size)return '请至少选择一种日志类型';
+ if(!s.logOutput.trim())return '请填写本地保存目录';
+ if(s.logStart&&s.logEnd&&s.logStart>s.logEnd)return '开始时间不能晚于结束时间';
+ return '';
+}
+function previewLogs(){
+ const err=logValidateRun();if(err){toast(err);return}
+ const req=logRequest();
+ openModal({title:'采集计划',wide:true,content:`${planRows([['采集节点',req.picks.length+' 个'],['开始时间',s.logStart?s.logStart.replace('T',' '):'不限'],['结束时间',s.logEnd?s.logEnd.replace('T',' '):'不限'],['保存位置',req.outputDir]])}<h4 style="margin:var(--sp-4) 0 var(--sp-2);font-size:var(--fs-13)">采集内容</h4><div class="plan-list">${req.picks.map(p=>`<div><b>${esc(p.alias)}</b><span class="muted">${esc(p.device)}</span><span class="grow"></span><span class="muted">${esc(p.types.join('、'))}</span></div>`).join('')}</div>${hint('这里只展示采集计划，不会读取服务器文件。')}`,actions:[{label:'关闭'}]});
+}
+function startLogFlow(){
+ const err=logValidateRun();if(err){toast(err);return}
+ if(s.task?.status==='running'){toast('已有任务在运行');return}
+ const req=logRequest();
+ confirmDialog('确认采集计划',
+  `<p>采集 <b>${req.picks.length}</b> 个节点共 <b>${s.logPicks.size}</b> 项日志，保存到 <code class="mono">${esc(req.outputDir)}</code>。</p>${note('本原型只模拟后端事件流（PollEvents / log.progress / log.terminal），不连接设备、不生成真实文件。')}`,
+  '启动采集',()=>startTask({kind:'logs',title:'日志采集',detail:ruleLabel(logProfile().name),picks:req.picks,outputDir:req.outputDir}));
+}
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 编译发布：发布计划留在本页，编译配置在阅读台
+   ============================================================ */
+function buildProfile(name){return s.profiles.build.find(x=>x.name===name)||null}
+function buildData(name){return s.buildDrafts[name]||buildProfile(name)?.data||null}
+function buildValue(path){
+ const i=path.indexOf('|'),name=path.slice(0,i),p=path.slice(i+1);
+ return p.split('.').reduce((v,k)=>v?.[k],buildData(name));
+}
+function buildWrite(path,value){
+ const i=path.indexOf('|'),name=path.slice(0,i),p=path.slice(i+1);
+ const prof=buildProfile(name);if(!prof)return;
+ if(!s.buildDrafts[name])s.buildDrafts[name]=clone(prof.data);
+ const bits=p.split('.'),last=bits.pop();let o=s.buildDrafts[name];
+ for(const k of bits){if(o[k]===undefined)o[k]={};o=o[k]}
+ o[last]=value;
+ s.buildDirty.add(name);markBuildDirty();markCellDirty(path);
+}
+function markBuildDirty(){
+ const el=document.getElementById('build-savebar');if(!el)return;
+ // 幂等：同 markLogDirty，避免失焦时重建 DOM 吞掉保存按钮的点击
+ if(s.buildDirty.size){
+  const names=[...s.buildDirty].join('、');
+  const b=el.querySelector('.savebar b');
+  if(!b){el.innerHTML=saveBar(names,'saveBuildCfg()','discardBuildCfg()');el.classList.remove('hide')}
+  else b.textContent=names+'有未保存修改';
+ }else{el.innerHTML='';el.classList.add('hide')}
+ syncDeskChrome();
+}
+function markCellDirty(path){
+ const i=path.indexOf('|'),name=path.slice(0,i),p=path.slice(i+1);
+ const el=document.querySelector(`input.cell-edit[data-path="${CSS.escape(path)}"]`);
+ if(el)el.classList.toggle('dirty',buildValue(path)!==origBuildValue(name,p));
+}
+function buildValidate(){
+ const errs={};
+ for(const name of s.buildDirty){
+  const d=s.buildDrafts[name],prof=buildProfile(name);
+  const b=prof.role==='build'?d.builder:d;
+  if(prof.role!=='server'){
+   if(!b.device)errs[name+'|device']='必须指定编译设备';
+   if(!String(b.projectPath||'').trim())errs[name+'|projectPath']='项目目录不能为空';
+   if(!(b.files||[]).length)errs[name+'|files']='至少一个编译文件';
+   (b.files||[]).forEach((f,i)=>{
+    if(!String(f.name||'').trim())errs[name+'|files.'+i+'.name']='产物名称不能为空';
+    if(!String(f.command||'').trim())errs[name+'|files.'+i+'.command']='构建命令不能为空';
+   });
+  }
+  if(prof.role!=='builder'){
+   const sv=prof.role==='build'?d.server:d;
+   (sv.nodes||[]).forEach((n,i)=>{
+    if(!n.device)errs[name+'|'+srvPrefix(prof)+'nodes.'+i+'.device']='必须指定发布设备';
+    if(!s.devices.some(x=>x.id===n.device))errs[name+'|'+srvPrefix(prof)+'nodes.'+i+'.device']='设备不存在';
+    (n.files||[]).forEach((f,j)=>{
+     if(!String(f.name||'').trim())errs[name+'|'+srvPrefix(prof)+'nodes.'+i+'.files.'+j+'.name']='对应编译文件不能为空';
+     if(!String(f.path||'').trim())errs[name+'|'+srvPrefix(prof)+'nodes.'+i+'.files.'+j+'.path']='发布目标路径不能为空';
+    });
+   });
+  }
+ }
+ return errs;
+}
+function saveBuildCfg(){
+ if(!s.buildDirty.size)return true;
+ const errs=buildValidate();
+ if(Object.keys(errs).length){s.buildErr=Object.values(errs)[0];toast('配置需要修正：'+s.buildErr);return false}
+ // 逐份写回：后端 profiles.save 按 ConfigRole(name) 决定写 build/builder/server，不能合并成一份
+ for(const name of s.buildDirty){
+  const prof=buildProfile(name);
+  prof.data=clone(s.buildDrafts[name]);
+ }
+ const n=s.buildDirty.size;
+ s.buildDirty=new Set();s.buildDrafts={};s.buildErr='';
+ toast(`已保存 ${n} 份配置`);render();
+ return true;
+}
+function discardBuildCfg(){
+ openModal({title:'放弃未保存的修改',content:`以下配置的草稿修改将被丢弃：<b>${esc([...s.buildDirty].join('、'))}</b>。`,actions:[{label:'继续编辑'},{label:'放弃修改',kind:'danger',fn:()=>{s.buildDirty=new Set();s.buildDrafts={};s.buildErr='';render()}}]});
+}
+const srvPrefix=prof=>prof.role==='build'?'server.':'';
+function builderOf(name){const p=buildProfile(name);if(!p)return null;const d=buildData(name);return p.role==='build'?d.builder:d}
+function serverOf(name){const p=buildProfile(name);if(!p)return null;const d=buildData(name);return p.role==='build'?d.server:p.role==='server'?d:null}
+
+function getBuildPlan(){
+ const b=builderOf(s.buildBuilder);
+ const files=(b?.files||[]).filter(x=>s.buildFiles.has(x.name));
+ const servers=[...s.buildServers].map(name=>({name,prof:buildProfile(name),nodes:serverOf(name)?.nodes||[]}));
+ const mapped=[],skipped=[];
+ for(const srv of servers)for(const node of srv.nodes){
+  const defined=new Set(node.files.map(x=>x.name));
+  for(const f of files){
+   if(defined.has(f.name)){const m=node.files.find(x=>x.name===f.name);mapped.push({...m,restart:m.restart,file:f.name,node:node.device,profile:srv.name})}
+   else skipped.push({node:node.device,file:f.name,profile:srv.name,why:'目标配置未声明此文件映射'});
+  }
+ }
+ return {builder:b,servers,files,mapped,skipped,nodes:[...new Set(mapped.map(x=>x.node))]};
+}
+
+function buildCell(name,path,val,ph=''){
+ const dirty=buildValue(name+'|'+path)!==origBuildValue(name,path);
+ return `<input class="cell-edit ${dirty?'dirty':''}" data-model="build" data-path="${esc(name+'|'+path)}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+}
+function origBuildValue(name,path){const p=buildProfile(name);return path.split('.').reduce((v,k)=>v?.[k],p?.data)}
+
+function publishPlanTable(){
+ const p=getBuildPlan();
+ if(!p.servers.length)return empty('folder','本次未选择发布配置','只编译不发布。勾选发布配置后，这里会列出每个目标路径并可就地修改。');
+ const fileSet=new Set(p.files.map(f=>f.name));
+ let html='<table class="tbl plan-tbl"><thead><tr><th>设备</th><th>文件</th><th>阶段</th><th>发布目标路径</th><th>备份目录</th><th>重启</th></tr></thead><tbody>';
+ for(const srv of p.servers){
+  const pre=srvPrefix(srv.prof);
+  const rows=[];
+  srv.nodes.forEach((n,i)=>n.files.forEach((f,j)=>{
+   const base=`${srv.name}|${pre}nodes.${i}.files.${j}`;
+   const used=fileSet.has(f.name);
+   const rkey=`${srv.name}|${n.device}|${f.name}`;
+   const def=f.restart!==false;
+   const cur=rkey in s.buildRestarts?s.buildRestarts[rkey]:def;
+   rows.push(`<tr style="${used?'':'opacity:.55'}"><td><b>${esc(n.device)}</b></td><td class="mono">${esc(f.name)}</td>
+    <td>${buildCell(srv.name,`${pre}nodes.${i}.files.${j}.stage`,f.stage,'app')}</td>
+    <td>${buildCell(srv.name,`${pre}nodes.${i}.files.${j}.path`,f.path,'/opt/...')}</td>
+    <td>${buildCell(srv.name,`${pre}nodes.${i}.files.${j}.backupPath`,f.backupPath,'不备份')}</td>
+    <td><input type="checkbox" aria-label="重启 ${esc(n.device)} ${esc(f.name)}" ${cur?'checked':''} ${s.buildRestart?'':'disabled'} onchange="setFileRestart('${esc(rkey)}',this.checked)"></td></tr>`);
+  }));
+  html+=`<tr class="grp-row"><td colspan="6"><div class="row between"><span>${ico('file',14)} ${esc(srv.name)} ${tag(srv.prof.role==='build'?'组合配置':'仅发布')}</span><span class="muted tiny">${srv.nodes.length} 个发布节点 · ${rows.length} 条映射${rows.some((_,k)=>!fileSet.has(srv.nodes.flatMap(n=>n.files)[k]?.name))?'':''}</span></div></td></tr>`;
+  html+=rows.join('')||`<tr><td colspan="6" class="muted">该配置没有发布节点</td></tr>`;
+ }
+ html+='</tbody></table>';
+ const skipped=p.skipped.length?note(`<b>${p.skipped.length} 条映射会被跳过</b>：选中的编译产物在目标配置中未声明。`,'warn'):'';
+ return html+skipped;
+}
+
+function buildField(label,path,val,opts){
+ const ph=typeof opts==='string'?opts:(opts?.ph||'');
+ const area=!!opts?.area;
+ const hint=opts?.hint||'';
+ const inner=area
+  ?`<textarea class="${opts.cls||''}" data-model="build" data-path="${esc(path)}" placeholder="${esc(ph)}">${esc(val??'')}</textarea>`
+  :Array.isArray(opts)
+   ?`<select data-model="build" data-path="${esc(path)}">${opts.map(o=>`<option value="${esc(o)}" ${String(o)===String(val)?'selected':''}>${esc(o)}</option>`).join('')}</select>`
+   :`<input data-model="build" data-path="${esc(path)}" value="${esc(val??'')}" placeholder="${esc(ph)}">`;
+ return `<label class="field"><span>${esc(label)}</span>${inner}${hint?`<span class="tip">${esc(hint)}</span>`:''}</label>`;
+}
+function openBuildDesk(file=0){
+ s.desk={kind:'build',file,confirm:false};
+ renderDesk();
+ document.querySelector('#desk-root .desk')?.focus();
+}
+function deskPickFile(i){if(!s.desk)return;s.desk.file=i;s.desk.confirm=false;renderDesk()}
+function buildDeskHtml(){
+ const d=s.desk;
+ const name=s.buildBuilder,prof=buildProfile(name),b=builderOf(name);
+ if(!b)return deskShell('编辑编译配置','没有可用的编译配置','<p class="hint">先选择一份编译配置。</p>');
+ const pre=prof.role==='build'?'builder.':'';
+ const file=b.files?.[d.file];
+ const index=(b.files||[]).map((f,i)=>`<button type="button" class="index-item ${i===d.file?'on':''}" onclick="deskPickFile(${i})"><b>${esc(f.name||'未命名')}</b><small class="mono">${esc(f.path||'未填路径')}</small></button>`).join('')||'<p class="hint" style="padding:var(--sp-3)">还没有编译文件</p>';
+ const env=`<section class="doc-block"><div class="form c1"><div class="form c2">${buildField('编译设备',name+'|'+pre+'device',b.device,s.devices.map(x=>x.id))}${buildField('构建分支',name+'|'+pre+'branch',b.branch,'main')}</div>${buildField('项目目录',name+'|'+pre+'projectPath',b.projectPath,'/srv/codertool')}</div></section>`;
+ const doc=!file?'<p class="hint">这份配置还没有编译文件。</p>':`<section class="doc-block"><div class="doc-kicker"><h3>${esc(file.name||'未命名产物')}</h3>${tag(file.path||'未填路径')}</div><div class="form c1"><div class="form c2">${buildField('产物名称',`${name}|${pre}files.${d.file}.name`,file.name,'agent')}${buildField('产物路径',`${name}|${pre}files.${d.file}.path`,file.path,'bin/agent')}</div>${buildField('工作目录',`${name}|${pre}files.${d.file}.workDir`,file.workDir,'.')}${buildField('构建命令',`${name}|${pre}files.${d.file}.command`,file.command,{area:true,cls:'tall',ph:'go build …',hint:'与编译机上执行的命令一致。'})}<div>${btn('删除此文件',`removeBuildFile('${esc(name)}',${d.file})`,'xs ghost danger')}</div></div></section>`;
+ const body=`<aside class="desk-index"><header><span>编译文件</span>${btn('添加',`addBuildFile('${esc(name)}')`,'xs','plus')}</header><div class="index-scroll">${index}</div></aside><div class="desk-doc">${env}${doc}</div>`;
+ return deskShell('编辑编译配置',`${name} · ${file?.name||'无文件'}`,body);
+}
+function addBuildFile(name){
+ const prof=buildProfile(name);if(!s.buildDrafts[name])s.buildDrafts[name]=clone(prof.data);
+ const pre=prof.role==='build'?'builder.':'';
+ const b=prof.role==='build'?s.buildDrafts[name].builder:s.buildDrafts[name];
+ b.files.push({name:'new-artifact',path:'bin/new-artifact',workDir:'.',command:'go build -o bin/new-artifact ./cmd/new'});
+ s.buildDirty.add(name);
+ if(s.desk?.kind==='build'){s.desk.file=b.files.length-1;s.desk.confirm=false}
+ markBuildDirty();render();
+}
+function removeBuildFile(name,i){
+ const prof=buildProfile(name);if(!s.buildDrafts[name])s.buildDrafts[name]=clone(prof.data);
+ const b=prof.role==='build'?s.buildDrafts[name].builder:s.buildDrafts[name];
+ b.files.splice(i,1);s.buildDirty.add(name);markBuildDirty();render();
+}
+
+function build(){
+ const p=getBuildPlan(),b=p.builder;
+ const builderFiles=s.profiles.build.filter(x=>['build','builder'].includes(x.role));
+ const servProfiles=s.profiles.build.filter(x=>['build','server'].includes(x.role));
+ const fileRows=(b?.files||[]).map(f=>{const sel=s.buildFiles.has(f.name);return `<label class="opt ${sel?'on':''}"><input type="checkbox" ${sel?'checked':''} onchange="toggleBuildFile('${esc(f.name)}',this.checked)"><div class="t"><b>${esc(f.name)}</b><small class="mono">${esc(f.path)}</small></div></label>`}).join('');
+ const serverChips=servProfiles.map(pr=>{const on=s.buildServers.has(pr.name),nodes=serverOf(pr.name)?.nodes||[];return `<button type="button" class="chip ${on?'on':''}" aria-pressed="${on}" onclick="toggleBuildServer('${esc(pr.name)}',${!on})" title="${nodes.length} 个发布节点 · ${nodes.reduce((n,x)=>n+x.files.length,0)} 条映射">${ico(on?'check':'plus',13)}${esc(pr.name)}<span class="muted tiny">${nodes.length} 节点</span></button>`}).join('');
+ const modeSeg=`<div class="seg" role="group" aria-label="执行模式">${[['both','编译并发布'],['compile','仅编译'],['publish','仅发布']].map(([v,l])=>`<button type="button" class="${s.buildMode===v?'on':''}" aria-pressed="${s.buildMode===v}" onclick="setBuildMode('${v}')">${l}</button>`).join('')}</div>`;
+
+ const check=`<div class="stack">
+  <div class="kpis mini"><div class="kpi"><span>编译产物</span><b>${p.files.length}</b></div><div class="kpi"><span>发布节点</span><b>${p.nodes.length}</b></div><div class="kpi"><span>有效映射</span><b>${p.mapped.length}</b></div></div>
+  ${kv([['项目目录',`<span class="mono">${esc(b?.projectPath||'未指定')}</span>`],['构建分支',esc(b?.branch||'未设置')],['执行模式',modeLabel(s.buildMode)]])}
+  ${p.servers.length?note('选中的编译产物与发布映射已校验。','ok'):note('本次未选择发布配置，不会进行远端文件覆盖。')}
+  <div>
+   <div class="switchrow"><div><b>编译前更新源码</b><small>强制回滚编译机本地修改并拉取分支；仅编译时生效</small></div><input aria-label="编译前更新源码" type="checkbox" ${s.buildRestore?'checked':''} ${s.buildMode==='publish'?'disabled':''} onchange="toggleRestore(this.checked)"></div>
+   <div class="switchrow"><div><b>发布前备份</b><small>在备份目录保留最近 10 份历史副本，不提供自动回滚</small></div><input aria-label="发布前备份" type="checkbox" ${s.buildBackup?'checked':''} onchange="s.buildBackup=this.checked"></div>
+   <div class="switchrow"><div><b>发布后重启进程</b><small>结束占用该文件的进程，由宿主守护进程重新拉起；找不到进程不算错误</small></div><input aria-label="发布后重启进程" type="checkbox" ${s.buildRestart?'checked':''} ${p.mapped.length?'':'disabled'} onchange="s.buildRestart=this.checked;render()"></div>
+  </div>
+  ${p.mapped.length?`<details class="fold"><summary>逐文件重启覆盖（${Object.keys(s.buildRestarts).length} 项已覆盖）</summary><div class="in">${s.buildRestart?p.mapped.map(m=>{
+    const key=`${m.profile}|${m.node}|${m.file}`,def=m.restart!==false,cur=key in s.buildRestarts?s.buildRestarts[key]:def;
+    return `<label class="switchrow" style="padding:6px 0"><div><b class="mono">${esc(m.node)} / ${esc(m.file)}</b><small>${esc(m.path)}${m.restart===undefined?' · 配置未声明，默认重启':m.restart===false?' · 配置已关闭重启':' · 配置已开启重启'}</small></div><input type="checkbox" aria-label="重启 ${esc(m.node)} ${esc(m.file)}" ${cur?'checked':''} onchange="setFileRestart('${esc(key)}',this.checked)"></label>`}).join('')||'<p class="hint">没有可重启的发布文件</p>':'<p class="hint">已关闭「发布后重启进程」，逐文件设置暂不生效。</p>'}</div></details>`:''}
+ </div>`;
+
+ return `${pageHead('编译与发布','选择编译产物与发布配置。编译配置在子窗口中阅读和修改，发布路径仍在本页。','','TASK / BUILD & RELEASE')}
+ <div id="build-savebar" class="${s.buildDirty.size?'':'hide'}">${s.buildDirty.size?saveBar([...s.buildDirty].join('、'),'saveBuildCfg()','discardBuildCfg()'):''}</div>
+ <div class="row between">
+  <div class="row"><label class="muted" for="b-cfg">编译配置</label>
+   <select id="b-cfg" class="picker" style="min-width:220px" onchange="changeBuildBuilder(this.value)">${builderFiles.map(x=>`<option value="${esc(x.name)}" ${s.buildBuilder===x.name?'selected':''}>${esc(x.name)}${x.default?' · 默认':''}</option>`).join('')}</select>
+   ${modeSeg}</div>
+  <div class="row">${tag('编译设备 '+(b?.device||'未设置'),'info')}${tag('分支 '+(b?.branch||'未设置'))}${tag(s.buildFiles.size+' 个文件','ok')}</div>
+ </div>
+ <div class="grid g-build fill">
+  ${panel('① 编译产物',`<div class="stack">${fileRows?`<div class="stack sm">${fileRows}</div>`:'<p class="hint">该配置未包含可编译文件</p>'}
+   <div class="btn-row">${btn('全选','selectAllBuildFiles(true)','sm')}${btn('清空','selectAllBuildFiles(false)','sm')}${btn('编辑编译配置','openBuildDesk()','sm','edit')}</div>
+   <details class="fold"><summary>每个文件的构建命令</summary><div class="in">${(b?.files||[]).map(f=>`<div class="mapline"><div><b>${esc(f.name)}</b><div class="mono">${esc(f.workDir||'.')} · ${esc(f.command)}</div></div></div>`).join('')}</div></details>
+  </div>`,{right:tag(`${s.buildFiles.size} / ${b?.files?.length||0}`)})}
+  ${panel('② 发布计划',`<div class="stack">
+    <div><div class="row between" style="margin-bottom:6px"><b>发布配置</b><span class="muted tiny">可多选；不选则只编译</span></div>
+     <div class="chips">${serverChips||'<span class="hint">没有可用的发布配置</span>'}</div></div>
+    <div class="sep" style="margin:0"></div>
+    ${publishPlanTable()}
+   </div>`,{sub:'按配置文件分组；目标路径、备份目录、阶段可直接改，保存时逐份写回',right:tag(s.buildServers.size?s.buildServers.size+' 份':'仅编译',s.buildServers.size?'ok':'')})}
+  ${panel('③ 执行检查',check,{foot:`<span class="note">${s.task?.status==='running'?'已有任务在运行':'模拟执行 · 不连接远端'}</span>${btn('检查并启动','confirmBuild()','primary','play',!canStartBuild(p)?'disabled':'')}`})}
+ </div>`;
+}
+const modeLabel=m=>m==='compile'?'仅编译':m==='publish'?'仅发布（使用编译机已有产物）':'编译并发布';
+function canStartBuild(p){
+ if(s.task?.status==='running')return false;
+ if(s.buildMode==='publish')return p.servers.length>0;
+ if(s.buildMode==='both')return p.files.length>0&&p.servers.length>0;
+ return p.files.length>0;
+}
+function setBuildMode(m){s.buildMode=m;if(m!=='both')s.buildRestore=false;render()}
+function setFileRestart(key,v){s.buildRestarts[key]=v}
+function changeBuildBuilder(n){guardNav(()=>{s.buildBuilder=n;s.buildFiles=new Set((builderOf(n)?.files||[]).map(x=>x.name));s.buildRestarts={};if(s.desk?.kind==='build')s.desk=null;render()})}
+function toggleBuildFile(n,v){v?s.buildFiles.add(n):s.buildFiles.delete(n);render()}
+function selectAllBuildFiles(v){s.buildFiles=new Set(v?(builderOf(s.buildBuilder)?.files||[]).map(x=>x.name):[]);render()}
+function toggleBuildServer(n,v){v?s.buildServers.add(n):s.buildServers.delete(n);render()}
+function toggleRestore(v){
+ if(!v){s.buildRestore=false;render();return}
+ openModal({title:'更新源码可能丢失本地修改',content:`${note('编译前将同步远端代码，可能清除编译设备项目目录中尚未提交的修改。','danger')}<p>请确认目标设备上的修改已保存或无需保留。不了解其影响时，请保持关闭。</p>`,actions:[{label:'保持关闭',fn:()=>{s.buildRestore=false;render()}},{label:'已确认风险，开启',kind:'danger',fn:()=>{s.buildRestore=true;render()}}]});
+}
+function confirmBuild(){
+ if(s.buildDirty.size){toast('发布配置有未保存的修改，请先保存');return}
+ const p=getBuildPlan();
+ if(!canStartBuild(p)){
+  if(s.task?.status==='running'){toast('已有任务在运行');return}
+  if(s.buildMode==='publish')toast('仅发布模式需要选择发布配置');
+  else if(s.buildMode==='both')toast('编译并发布需要同时选择编译文件和发布配置');
+  else toast('至少选择一个编译文件');
+  return;
+ }
+ const override=Object.keys(s.buildRestarts).length;
+ const restartTxt=s.buildMode==='compile'?'本次不涉及发布，不重启任何进程'
+  :s.buildRestart?`已开启重启${override?`，其中 ${override} 个文件单独覆盖`:'，按各文件配置执行'}`
+  :'已关闭重启';
+ const info=`<p>执行模式：<b>${modeLabel(s.buildMode)}</b>；编译设备 <b>${esc(p.builder.device)}</b>，${p.files.length} 个产物；发布节点 ${p.nodes.length} 台、有效映射 ${p.mapped.length} 条。</p>`
+  +(p.skipped.length?note(p.skipped.length+' 个编译文件/节点组合会跳过。','warn'):'')
+  +(s.buildRestore?note('已启用源码更新：将强制回滚编译机本地修改并拉取分支，可能丢弃未提交内容。','danger'):'')
+  +note('重启：'+restartTxt+'。备份：'+(s.buildBackup?'开启，保留最近 10 份':'关闭')+'。')
+  +note('本原型只模拟后端事件流，不连接编译或发布设备。');
+ const detail=(s.buildMode==='publish'?`仅发布 → `+p.servers.map(x=>x.name).join('、'):p.files.map(x=>x.name).join('、')+(p.servers.length?' → '+p.servers.map(x=>x.name).join('、'):'（仅编译）'));
+ confirmDialog('确认编译发布计划',info,'启动',()=>startTask({kind:'build',title:'编译与发布',detail,mode:s.buildMode,builder:p.builder?.device,files:p.files,mapped:p.mapped}));
+}
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 设备（页内分栏 + 引用反查）、设置
+   ============================================================ */
+const statusTag=x=>x==='ready'?tag('已信任','ok'):x==='unknown'?tag('待验证','warn'):tag('不可用','danger');
+
+/* 引用反查：设备在多处被引用，这里是唯一能回答「谁在用它」的地方 */
+function deviceRefs(id){
+ const refs=[];
+ s.profiles.log.forEach((p,pi)=>p.data.nodes.forEach((n,ni)=>{
+  if(n.device===id)refs.push({kind:'采集规则',title:`${ruleLabel(p.name)} · 节点「${n.alias}」`,desc:`${n.logs.length} 种日志类型`,act:`jumpLogNode('${esc(p.name)}',${ni})`,icon:'download'});
+ }));
+ s.profiles.build.forEach(p=>{
+  const b=p.role==='build'?p.data.builder:p.role==='builder'?p.data:null;
+  const sv=p.role==='build'?p.data.server:p.role==='server'?p.data:null;
+  if(b&&b.device===id)refs.push({kind:'编译配置',title:`${p.name} · 编译设备`,desc:`${(b.files||[]).length} 个编译产物`,act:`jumpBuildCfg('${esc(p.name)}')`,icon:'hammer'});
+  (sv?.nodes||[]).forEach((n,ni)=>{
+   if(n.device===id)refs.push({kind:p.role==='build'?'组合配置':'发布配置',title:`${p.name} · 发布节点`,desc:`${n.files.length} 条文件映射`,act:`jumpBuildCfg('${esc(p.name)}')`,icon:'hammer'});
+  });
+ });
+ return refs;
+}
+function deviceRoles(id){
+ const roles=new Set();
+ s.profiles.log.forEach(p=>{if(p.data.nodes.some(n=>n.device===id))roles.add('日志设备')});
+ s.profiles.build.forEach(p=>{
+  const b=p.role==='build'?p.data.builder:p.role==='builder'?p.data:null;
+  const sv=p.role==='build'?p.data.server:p.role==='server'?p.data:null;
+  if(b&&b.device===id)roles.add('构建节点');
+  if((sv?.nodes||[]).some(n=>n.device===id))roles.add('发布节点');
+ });
+ return roles.size?[...roles]:['未分组'];
+}
+function jumpLogNode(name,ni){
+ guardNav(()=>{
+  const i=s.profiles.log.findIndex(p=>p.name===name);if(i<0)return;
+  s.logProfile=i;loadLogProfileState();
+  s.page='logs';
+  if(logProfile().data.nodes[ni])s.desk={kind:'log',node:ni,type:0,confirm:false};
+  afterGo();
+ });
+}
+
+function devices(){
+ if(s.forget){
+  const forgetting=s.devices.find(x=>x.id===s.forget.id);
+  if(!forgetting)s.forget=null;
+  else return forgetPage(forgetting);
+ }
+ const q=s.devSearch.trim().toLowerCase();
+ const list=s.devices.map((d,i)=>({d,i})).filter(({d})=>{
+  if(s.devFilter==='ready'&&d.status!=='ready')return false;
+  if(s.devFilter==='unknown'&&d.status==='ready')return false;
+  if(q&&!(d.id+' '+d.host).toLowerCase().includes(q))return false;
+  return true;
+ });
+ const rows=list.map(({d,i})=>`<button class="rowitem ${i===s.deviceIndex?'on':''}" type="button" onclick="selectDevice(${i})">
+  <div class="ico-box">${ico('monitor',17)}</div>
+  <div class="t"><b>${esc(d.id)}</b><small>${esc(d.host)}:${d.port} · ${esc(deviceRoles(d.id).join(' / '))}</small></div>
+  <span class="side"><i class="dot ${d.status==='ready'?'ok':'warn'}" title="${d.status==='ready'?'已信任':'待验证'}"></i></span></button>`).join('');
+ const left=`<div class="stack" style="height:100%">
+  <div class="row" style="flex-wrap:nowrap">
+   <input id="dev-search" style="flex:1;min-width:0;min-height:32px;padding:5px 9px;border:1px solid var(--c-line-strong);border-radius:var(--r-2);background:var(--c-surface)" placeholder="搜索名称或 IP" value="${esc(s.devSearch)}" oninput="s.devSearch=this.value;render();document.getElementById('dev-search').focus();document.getElementById('dev-search').setSelectionRange(this.value.length,this.value.length)" aria-label="搜索设备">
+  </div>
+  <div class="seg">${[['all','全部'],['ready','已信任'],['unknown','待验证']].map(([v,l])=>`<button type="button" class="${s.devFilter===v?'on':''}" onclick="s.devFilter='${v}';render()">${l}</button>`).join('')}</div>
+  <div class="rows" style="border:1px solid var(--c-line);border-radius:var(--r-2)">${rows||'<p class="hint" style="padding:var(--sp-4)">没有匹配的设备</p>'}</div>
+ </div>`;
+ const d=s.devices[s.deviceIndex];
+ const right=d?deviceDetail(d):empty('monitor','未选择设备','从左侧选择一台设备查看详情。');
+ return `${pageHead('设备','设备是全系统的枢纽对象：这里可以查看它被哪些规则引用，并在删除前评估影响。',btn('新增设备','newDevice()','primary','plus'),'ASSET / DEVICE')}
+ <div class="grid g-devices fill">
+  ${panel('设备列表',left,{flush:false,tight:true,right:tag(s.devices.length+' 台')})}
+  ${panel(d?esc(d.id):'设备详情',right,{flush:true,sub:d?`${d.host}:${d.port} · ${deviceRoles(d.id).join(' / ')}`:''})}
+ </div>`;
+}
+function selectDevice(i){s.deviceIndex=i;render()}
+
+function deviceDetail(d){
+ const refs=deviceRefs(d.id);
+ const tabs=[['conn','连接',null],['refs','引用',refs.length],['tasks','最近任务',deviceTaskCount(d.id)],['danger','危险操作',null]];
+ const body=s.deviceTab==='conn'?devConnTab(d):s.deviceTab==='refs'?devRefsTab(d,refs):s.deviceTab==='tasks'?devTasksTab(d):devDangerTab(d,refs);
+ return `<div class="tabs" role="tablist">${tabs.map(([k,l,c])=>`<button type="button" role="tab" class="${s.deviceTab===k?'on':''}" aria-selected="${s.deviceTab===k}" onclick="s.deviceTab='${k}';render()">${esc(l)}${c!==null&&c!==undefined?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</div>
+ <div class="panel-bd">${body}</div>`;
+}
+function devConnTab(d){
+ const r=s.readiness[d.id]||{};
+ const locked=s.task?.status==='running';
+ return `<div class="stack">
+  ${kv([['设备 ID',esc(d.id)],['地址',`<span class="mono">${esc(d.host)}:${d.port}</span>`],['登录用户',esc(d.user)+'（当前仅支持 root）'],['已记录指纹',`<span class="mono">${esc(d.fingerprint||'尚未确认')}</span>`],['known_hosts',`<span class="mono">${esc(d.knownFingerprint||'无此行')}</span>`],['公钥',d.keyInstalled?'已安装':'未安装'],['状态',statusTag(d.status)],['最近检测',r.checkedAt?fmtDateTime(r.checkedAt):'尚未检测']])}
+  ${note(ico('shield',15)+' 指纹生命周期已收拢到此处：检测连接 → 展示指纹 → 确认信任 → 安装公钥。后端 ssh.trustHost 依赖拨号时记录的 pending 指纹，因此「确认信任」必须先检测。','warn')}
+  <div class="btn-row">
+   ${btn('检测连接',`checkDevice('${esc(d.id)}')`,'','shield')}
+   ${btn('安装公钥',`installKey('${esc(d.id)}')`,'','key',d.keyInstalled?'disabled':'')}
+   ${btn('编辑设备',`editDevice()`,'sm','edit',locked?'disabled':'')}
+   ${btn('清除指纹…','openForget()',d.knownFingerprint?'danger':'','',canClearFingerprint(d,locked)?'':'disabled')}
+  </div>
+  ${locked?note('任务运行中：后端 devices.save 被 CONFIG_BUSY 拦截，设备编辑与删除已禁用。','warn'):''}
+  ${!d.fingerprint&&!d.knownFingerprint?hint('known_hosts 和设备清单里都没有这台主机的指纹。'):''}
+ </div>`;
+}
+const KNOWN_HOSTS_PATH='C:/Users/zdns/AppData/Roaming/RemoteLogCollector/known_hosts';
+function canClearFingerprint(d,locked){return !locked&&!!(d.fingerprint||d.knownFingerprint)}
+function knownHostsLine(d){
+ if(!d.knownFingerprint)return '';
+ return `[${d.host}]:${d.port} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJk9xR2mJ8exampleKeyMaterialOnly`;
+}
+function forgetRelation(d){
+ if(s.forget?.phase==='done')return {cls:'ok',text:'已清除'};
+ if(s.task?.status==='running')return {cls:'warn',text:'任务运行中'};
+ if(d.fingerprint&&d.knownFingerprint&&d.fingerprint===d.knownFingerprint)return {cls:'ok',text:'记录与信任一致'};
+ if(d.fingerprint&&d.knownFingerprint)return {cls:'danger',text:'指纹不一致'};
+ if(d.knownFingerprint)return {cls:'warn',text:'仅有信任'};
+ if(d.fingerprint)return {cls:'warn',text:'仅有记录'};
+ return {cls:'',text:'无指纹'};
+}
+function forgetSubtitle(d){
+ if(s.forget?.phase==='done')return '下次连接必须重新检测，并核对服务器给出的指纹。';
+ if(s.task?.status==='running')return '采集或发布正在运行，设备清单已锁定。等任务结束后再清除。';
+ if(d.fingerprint&&d.knownFingerprint&&d.fingerprint!==d.knownFingerprint)return '两边的指纹不一致。清除会同时去掉记录和信任，下次检测会给出服务器当前的指纹。';
+ if(d.knownFingerprint)return '同时删除 known_hosts 里的主机行，并清空设备清单中的已记录指纹。下次连接必须重新核对。';
+ return 'known_hosts 里已经没有这台主机。若只想去掉设备清单上的指纹，使用「仅清除记录」。';
+}
+function forgetMain(d){
+ const line=knownHostsLine(d);
+ const mismatch=d.fingerprint&&d.knownFingerprint&&d.fingerprint!==d.knownFingerprint;
+ const warn=mismatch?note('设备清单记录的指纹与 known_hosts 中的密钥不一致。清除后请向服务器管理员核对新指纹，再确认信任。','warn'):'';
+ const evidence=line
+  ?`<div class="kicker">known_hosts · <span class="mono">${esc(KNOWN_HOSTS_PATH)}</span></div><pre class="kh">${esc(line)}</pre>`
+  :note(`known_hosts 中没有 [${esc(d.host)}]:${d.port}。SSH 信任已经不在，清空设备清单不会改变登录结果。`,'warn');
+ const same=d.fingerprint&&d.knownFingerprint&&d.fingerprint===d.knownFingerprint;
+ const rows=same
+  ?`<div class="kv fp"><div><span>指纹</span><b class="mono">${esc(d.fingerprint)}</b></div></div>`
+  :`<div class="kv fp"><div><span>设备清单</span><b class="mono">${esc(d.fingerprint||'尚未记录')}</b></div><div><span>known_hosts</span><b class="mono">${esc(d.knownFingerprint||'无此行')}</b></div></div>`;
+ return `<div class="stack">${warn}${evidence}${rows}</div>`;
+}
+function forgetSide(){
+ return `<aside class="side"><h3>不会改动</h3><div class="keep"><div><b>本机私钥</b><small>id_ed25519</small></div><div><b>远端公钥</b><small>authorized_keys</small></div><div><b>其他主机</b><small>known_hosts 里其余行</small></div></div></aside>`;
+}
+function forgetFoot(d){
+ const locked=s.task?.status==='running';
+ if(s.forget?.phase==='done')return `<span class="foot-copy"></span><div class="btn-row">${btn('返回设备','closeForget()')}</div>`;
+ if(!d.knownFingerprint)return `<span class="foot-copy">这次不会撤销 SSH 信任。</span><div class="btn-row">${btn('仅清除记录','askForget()','','',d.fingerprint&&!locked?'':'disabled')}</div>`;
+ return `<span class="foot-copy">${locked?'任务运行中，不能清除。':'完成后，这台设备变为「待核对指纹」。'}</span><div class="btn-row">${btn('清除指纹','askForget()','danger','',locked?'disabled':'')}</div>`;
+}
+function forgetDone(d){
+ const f=s.forget;
+ return kv([
+  ['设备',esc(d.id)],
+  ['地址',`<span class="mono">${esc(d.host)}:${d.port}</span>`],
+  ['known_hosts',f.hadTrust?'已移除示例行':'本来就没有这台主机'],
+  ['设备清单',f.hadRecord?'已清空指纹':'本来就没有记录']
+ ]);
+}
+function forgetPage(d){
+ const rel=forgetRelation(d);
+ const body=s.forget.phase==='done'?forgetDone(d):`<div class="split">${forgetMain(d)}${forgetSide()}</div>`;
+ return `<button type="button" class="back" onclick="closeForget()">← 设备 / ${esc(d.id)}</button>
+  ${pageHead('清除指纹',forgetSubtitle(d),'','DEVICE / TRUST')}
+  ${panel(esc(d.id),body,{sub:`${esc(d.host)}:${d.port} · ${esc(d.user)}`,right:tag(rel.text,rel.cls),foot:forgetFoot(d)})}`;
+}
+function openForget(){
+ const d=s.devices[s.deviceIndex];if(!d)return;
+ if(s.task?.status==='running')return toast('任务运行中，不能清除');
+ if(!d.fingerprint&&!d.knownFingerprint)return;
+ s.forget={id:d.id,phase:'edit'};
+ render();
+}
+function closeForget(){s.forget=null;s.deviceTab='conn';render()}
+function askForget(){
+ const d=s.devices.find(x=>x.id===s.forget?.id);if(!d||s.forget.phase==='done')return;
+ if(s.task?.status==='running')return toast('任务运行中，不能清除');
+ const revoke=!!d.knownFingerprint;
+ const mismatch=d.fingerprint&&d.knownFingerprint&&d.fingerprint!==d.knownFingerprint;
+ const content=revoke
+  ?`<p>将删除 known_hosts 中的这一行，并清空设备清单里的已记录指纹。下次检测连接需要重新核对。本机私钥不会改动。</p>${mismatch?'<p>当前记录与 known_hosts 中的密钥不一致。清除后请核对新指纹，不要习惯性确认。</p>':''}<pre class="kh">${esc(knownHostsLine(d))}</pre>`
+  :`<p>known_hosts 里没有 [${esc(d.host)}]:${d.port}。这次只会清空设备清单中的记录，SSH 信任不会改变。</p><p class="mono">${esc(d.fingerprint)}</p>`;
+ openModal({title:revoke?`清除 ${d.id} 的指纹`:'仅清除记录',wide:revoke,focusFirst:true,content,
+  actions:[{label:'取消'},{label:revoke?'清除指纹':'仅清除记录',kind:revoke?'danger':'',fn:applyForget}]});
+}
+function applyForget(){
+ const d=s.devices.find(x=>x.id===s.forget?.id);if(!d)return;
+ const hadTrust=!!d.knownFingerprint,hadRecord=!!d.fingerprint;
+ d.fingerprint='';d.knownFingerprint='';d.status='unknown';
+ if(s.readiness[d.id])s.readiness[d.id]={...s.readiness[d.id],state:'untrusted'};
+ s.forget={id:d.id,phase:'done',hadTrust,hadRecord};
+ toast(hadTrust?`已清除 ${d.id} 的指纹`:`已清除 ${d.id} 的记录`);
+ render();
+}
+function devRefsTab(d,refs){
+ if(!refs.length)return empty('link','这台设备没有被任何规则引用','它目前不参与日志采集或编译发布。');
+ const groups={};
+ refs.forEach(r=>{(groups[r.kind]=groups[r.kind]||[]).push(r)});
+ return `<div class="stack">
+  ${note(`<b>${esc(d.id)}</b> 被 <b>${refs.length}</b> 处引用。删除前请先处理这些引用，否则相关配置会在保存时报错。`)}
+  ${Object.entries(groups).map(([k,arr])=>`<div>
+   <div class="row between" style="margin-bottom:6px"><b>${esc(k)}</b>${tag(arr.length+' 处')}</div>
+   <div class="reflist">${arr.map(r=>`<button type="button" class="refitem" onclick="${r.act}">${ico(r.icon,17)}<div class="t"><b>${esc(r.title)}</b><small>${esc(r.desc)}</small></div>${ico('arrow',14)}</button>`).join('')}</div>
+  </div>`).join('')}
+ </div>`;
+}
+function deviceTaskCount(id){return s.taskHistory.filter(t=>(t.nodes||[]).some(n=>n.node===id)).length}
+function devTasksTab(d){
+ const list=s.taskHistory.filter(t=>(t.nodes||[]).some(n=>n.node===d.id)).slice(0,12);
+ if(!list.length)return empty('clock','这台设备还没有任务记录','完成一次采集或发布后，这里会列出该设备的结果。');
+ return `<div class="stack sm">${list.map(t=>{
+  const n=t.nodes.find(x=>x.node===d.id);
+  const ui=taskUi(t);
+  return `<div class="histrow" style="cursor:default"><i class="dot ${ui.cls==='ok'?'ok':ui.cls==='danger'?'danger':'warn'}"></i>
+   <div class="t"><b>${esc(t.title)} · ${esc(fmtDateTime(t.startedAt))}</b>
+   <small>${esc(ui.headline)}</small>
+   <div class="arts">该设备：已保存 ${n.saved} · 失败 ${n.failed}${n.blocked?' · 连接被阻塞':''}</div></div></div>`;
+ }).join('')}</div>`;
+}
+function devDangerTab(d,refs){
+ const locked=s.task?.status==='running';
+ return `<div class="stack">
+  <div>
+   <b>重命名设备 ID</b>
+   <p class="hint" style="margin-top:4px">后端没有引用迁移能力：改名会破坏上面列出的全部 ${refs.length} 处引用，需要手工同步修改每份配置。</p>
+   <div class="btn-row" style="margin-top:var(--sp-2)">${btn('重命名…',`renameDevice()`,'','',locked?'disabled':'')}</div>
+  </div>
+  <div class="sep"></div>
+  <div>
+   <b>删除设备</b>
+   <p class="hint" style="margin-top:4px">后端 ApplyDevices 在加载时只给警告、保存时才报错，因此影响评估必须在前端前置完成。</p>
+   <div class="btn-row" style="margin-top:var(--sp-2)">${btn('删除设备…',`deleteDevice()`, 'danger','trash',locked?'disabled':'')}</div>
+  </div>
+  ${locked?note('任务运行中不能删除设备。','warn'):''}
+ </div>`;
+}
+
+/* ---------- 设备增删改（新增不切页） ---------- */
+function deviceForm(d){
+ return `<div class="stack"><div class="form">
+  ${field('设备 ID',`<input data-model="device" data-path="id" value="${esc(d.id)}" placeholder="例如 edge-c">`,'允许字母、数字、点、连字符、下划线、冒号；不能包含 ..')}
+  ${field('SSH 主机',`<input data-model="device" data-path="host" value="${esc(d.host)}" placeholder="IP 或域名">`)}
+  ${field('SSH 端口',`<input data-model="device" data-path="port" type="number" value="${esc(d.port)}">`)}
+  ${field('SSH 用户','<input value="root" disabled>','当前仅支持 root 用户')}
+ </div>${note('用途分组不再手工维护：由这台设备被哪些规则引用自动推导（构建节点 / 发布节点 / 日志设备）。')}</div>`;
+}
+function newDevice(){
+ s.deviceDraft={id:'',host:'',port:22,user:'root',fingerprint:'',knownFingerprint:'',status:'unknown',keyInstalled:false};
+ s.drawer={type:'device',title:'新增设备',sub:'保存后停留在当前页面',
+  body:deviceForm(s.deviceDraft),
+  foot:`<span class="note">保存后留在当前页面。要采集它，请把它加入日志规则的节点。</span><div class="btn-row end">${btn('取消','closeDrawer()')}${btn('保存','saveDevice()','primary','check')}</div>`};
+ renderLayer();
+}
+function editDevice(){
+ const d=s.devices[s.deviceIndex];if(!d)return;
+ s.deviceDraft=clone(d);
+ s.drawer={type:'device',title:'编辑设备',sub:`${d.host}:${d.port}`,
+  body:deviceForm(s.deviceDraft),
+  foot:`<span class="note">修改会写回设备清单</span><div class="btn-row end">${btn('取消','closeDrawer()')}${btn('保存','saveDevice()','primary','check')}</div>`};
+ renderLayer();
+}
+function saveDevice(){
+ const d=s.deviceDraft;if(!d)return closeDrawer();
+ if(!d.id||!d.host)return toast('设备 ID 和主机地址不能为空');
+ if(!/^[\p{L}\d][\p{L}\d.\-_:]{0,63}$/u.test(d.id)||d.id.includes('..'))return toast('设备名称格式不正确');
+ const exist=s.devices.findIndex(x=>x.id===d.id);
+ if(exist>=0&&exist!==s.deviceIndex)return toast('设备 ID 重复');
+ if(d.port<1||d.port>65535)return toast('SSH 端口范围为 1–65535');
+ d.user='root';
+ if(exist>=0){s.devices[exist]=clone(d);s.deviceIndex=exist}
+ else{s.devices.push(clone(d));s.deviceIndex=s.devices.length-1}
+ s.deviceDraft=null;closeDrawer();
+ toast('设备已保存：'+d.id);render();
+}
+function renameDevice(){
+ const d=s.devices[s.deviceIndex];if(!d)return;
+ const refs=deviceRefs(d.id);
+ openModal({title:'重命名设备 ID',
+  content:`${field('新的设备 ID',`<input id="rn-dev" value="${esc(d.id)}">`)}
+  ${refs.length?note(`这台设备被 <b>${refs.length}</b> 处引用。后端没有引用迁移能力，改名后这些配置会引用不存在的设备。`,'danger'):note('当前没有配置引用这台设备。','ok')}`,
+  actions:[{label:'取消'},{label:'仍然重命名',kind:'danger',fn:()=>{
+   const v=mval('rn-dev').trim();
+   if(!v||v===d.id)return;
+   if(!/^[\p{L}\d][\p{L}\d.\-_:]{0,63}$/u.test(v)||v.includes('..'))return toast('设备名称格式不正确');
+   if(s.devices.some(x=>x.id===v))return toast('设备 ID 重复');
+   const old=d.id;d.id=v;
+   toast(`已重命名 ${old} → ${v}；引用它的配置需要手工同步`);
+   render();
+  }}]});
+}
+function deleteDevice(){
+ const d=s.devices[s.deviceIndex];if(!d)return;
+ const refs=deviceRefs(d.id);
+ const locked=s.task?.status==='running';
+ if(locked)return toast('任务运行中不能删除设备');
+ openModal({title:'删除设备',wide:true,
+  content:`<p>确定从设备清单中移除 <b>${esc(d.id)}</b>（${esc(d.host)}:${d.port}）？</p>`
+   +(refs.length
+    ?note(`<b>${refs.length} 处引用会失效。</b>后端在加载这些配置时只会给出警告，保存时才报错——因此这里必须提前告知。`,'danger')
+      +`<div class="reflist" style="margin-top:var(--sp-2)">${refs.map(r=>`<div class="refitem" style="cursor:default">${ico(r.icon,16)}<div class="t"><b>${esc(r.title)}</b><small>${esc(r.kind)} · ${esc(r.desc)}</small></div></div>`).join('')}</div>`
+    :note('当前没有任何配置引用这台设备，可以安全删除。','ok')),
+  actions:[{label:'取消'},
+   ...(refs.length?[{label:'先移除这些引用',fn:()=>{s.deviceTab='refs';render()}}]:[]),
+   {label:refs.length?'仍然删除':'确认删除',kind:'danger',fn:()=>{
+    s.devices.splice(s.deviceIndex,1);s.deviceIndex=0;
+    toast('设备已删除：'+d.id);render();
+   }}]});
+}
+
+/* ---------- 设置（瘦身：不再承载密钥管理） ---------- */
+function settings(){
+ const caps={execDir:'C:/CoderTool',defaultName:'operations.log.yaml',sshDataDir:'C:/Users/zdns/AppData/Roaming/RemoteLogCollector',backendVersion:'1.4.0',abiVersion:3};
+ return `${pageHead('设置','外观偏好与本机路径。设备指纹、密钥与信任已全部收拢到「设备」页。','','SYSTEM')}
+ <div class="grid g2 fill">
+  ${panel('外观',`<div class="stack">
+   ${field('主题',`<div class="seg">${[['light','浅色'],['dark','深色']].map(([v,l])=>`<button type="button" class="${s.theme===v?'on':''}" onclick="setTheme('${v}')">${l}</button>`).join('')}</div>`)}
+   ${field('文字缩放',`<div class="seg">${[90,100,110,125].map(n=>`<button type="button" class="${s.zoom===n?'on':''}" onclick="setZoom(${n})">${n}%</button>`).join('')}</div>`)}
+   ${hint('偏好保存在本机 localStorage。')}
+  </div>`)}
+  ${panel('本机路径',`<div class="stack">
+   ${kv([['执行目录',`<span class="mono">${esc(caps.execDir)}</span>`],['默认采集规则',esc(ruleLabel(caps.defaultName))],['SSH 数据目录',`<span class="mono">${esc(caps.sshDataDir)}</span>`],['后端版本',esc(caps.backendVersion)+' · ABI '+caps.abiVersion]])}
+   ${note('SSH 数据目录包含 known_hosts——真正的信任存储。设备页的「已记录指纹」只是操作员曾接受的记录，不等于信任。','warn')}
+   ${hint('这些路径由后端 capabilities() 返回，只读。')}
+  </div>`)}
+ </div>
+ <div class="panel"><div class="panel-bd tight">
+  <b>后续计划</b>
+  <p class="hint" style="margin-top:4px">文件同步、远端目录浏览尚未实现，因此不占用主导航位置；需要时再整体点亮。DHCP 报文模拟已在「工具」中提供页面占位。</p>
+ </div></div>`;
+}
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 工具：画布预览 / API 文档
+   ============================================================ */
+
+/* ---------- 画布预览（后端 canvasRender 已实现，原型此前未调用） ---------- */
+function canvasLoad(inp){
+ const f=inp.files?.[0];inp.value='';if(!f)return;
+ if(!f.name.toLowerCase().endsWith('.canvas.tsx')){toast('请选择 .canvas.tsx 文件');return}
+ const r=new FileReader();
+ r.onload=()=>{s.canvasName=f.name;s.canvasSource=String(r.result||'');s.canvasRendered=null;render();toast('已读取 '+f.name)};
+ r.onerror=()=>toast('读取文件失败');
+ r.readAsText(f);
+}
+function canvasRender(){
+ if(!s.canvasSource)return toast('请先选择文件');
+ const m=s.canvasSource.match(/export\s+default\s+function\s+(\w+)/);
+ const nodes=(s.canvasSource.match(/<(Rect|Text|Group|Frame|Image|Circle|Line)\b/g)||[]).length;
+ s.canvasRendered={component:m?m[1]:'（未找到 default 导出）',nodes,theme:s.theme,at:Date.now()};
+ s.canvasTab='render';render();toast('已调用 canvas.render');
+}
+function canvasPage(){
+ const has=!!s.canvasName;
+ const src=has?`<pre class="code">${esc(s.canvasSource||'（空文件）')}</pre>`:empty('layers','选择一个 .canvas.tsx 文件','读取源码并由本机后端渲染初始画面；不会执行其中的代码。',btn('选择文件',"document.getElementById('canvas-picker').click()",'primary','folder'));
+ const r=s.canvasRendered;
+ const rend=r?`<div class="stack">
+  ${kv([['组件',esc(r.component)],['识别到的节点',r.nodes+' 个'],['渲染主题',r.theme==='dark'?'深色':'浅色'],['渲染时间',fmtDateTime(r.at)]])}
+  <div style="border:1px dashed var(--c-line-strong);border-radius:var(--r-2);min-height:190px;display:grid;place-items:center;background:var(--c-inset)">
+   <div style="text-align:center"><div class="ico-box" style="margin:0 auto var(--sp-2)">${ico('layers',22)}</div><b>初始画面占位</b><p class="hint" style="max-width:280px;margin-top:4px">真实运行时由后端 canvas.render 返回位图；原型只验证调用链与状态。</p></div>
+  </div></div>`:empty('eye','尚未渲染','点「渲染初始画面」调用后端 canvas.render。');
+ const body=!has?src:`<div class="tabs" role="tablist" style="margin:calc(var(--sp-4) * -1) calc(var(--sp-4) * -1) var(--sp-3);background:var(--c-surface)">
+   <button type="button" role="tab" class="${s.canvasTab==='source'?'on':''}" onclick="s.canvasTab='source';render()">源码</button>
+   <button type="button" role="tab" class="${s.canvasTab==='render'?'on':''}" onclick="s.canvasTab='render';render()">渲染结果</button></div>
+  ${s.canvasTab==='source'?src:rend}`;
+ return `${pageHead('画布预览','打开本地 .canvas.tsx，由本机后端渲染初始画面。',btn('选择 .canvas.tsx',"document.getElementById('canvas-picker').click()",'','folder')+btn('渲染初始画面','canvasRender()','primary','play',has?'':'disabled')+'<input id="canvas-picker" type="file" accept=".tsx" class="hide" onchange="canvasLoad(this)">','TOOL / CANVAS')}
+ <div class="grid fill">${panel(has?esc(s.canvasName):'尚未选择文件',body,{right:has?tag('只读源码'):''})}</div>`;
+}
+
+/* ---------- API 文档：只生成请求计划，不发送请求 ---------- */
+function currApiDoc(){return s.apiDocs[s.apiDocIndex]||s.apiDocs[0]}
+function currApiEndpoint(){const d=currApiDoc();return d?d.endpoints.find(e=>e.id===s.apiEndpoint)||null:null}
+function apiInvalidate(){s.apiStale=!!s.apiPreview;if(s.apiStale){const el=document.getElementById('api-stale');if(el)el.classList.remove('hide')}}
+function depCycle(epId,deps,seen=new Set(),stack=new Set()){
+ if(stack.has(epId))return true;
+ if(seen.has(epId))return false;
+ seen.add(epId);stack.add(epId);
+ for(const d of deps(epId)){if(depCycle(d,deps,seen,stack))return true}
+ stack.delete(epId);return false;
+}
+function apiDepsMap(){
+ const d=currApiDoc(),m={};
+ d.endpoints.forEach(e=>m[e.id]=e.deps||[]);
+ return m;
+}
+function apiBuildPlan(){
+ const d=currApiDoc(),m=apiDepsMap();
+ if(depCycle(s.apiEndpoint,id=>m[id]||[])){toast('依赖关系存在循环，无法生成计划');return}
+ const order=[],seen=new Set();
+ const visit=id=>{if(seen.has(id))return;seen.add(id);(m[id]||[]).forEach(visit);order.push(id)};
+ visit(s.apiEndpoint);
+ s.apiPreview=order.map(id=>d.endpoints.find(e=>e.id===id)).filter(Boolean);
+ s.apiStale=false;render();
+}
+function apiImportFile(inp){
+ const f=inp.files?.[0];inp.value='';if(!f)return;
+ if(!f.name.toLowerCase().endsWith('.json')){toast('请选择 .json 文件');return}
+ if(f.size>1.5*1024*1024){toast('文件超过 1.5MB');return}
+ const r=new FileReader();
+ r.onload=()=>{
+  let j;try{j=JSON.parse(String(r.result||''))}catch{toast('JSON 解析失败');return}
+  const paths=Object.keys(j.paths||{}).slice(0,75);
+  if(!paths.length){toast('未找到 paths 定义');return}
+  const eps=[];
+  paths.forEach(p=>Object.entries(j.paths[p]||{}).forEach(([mth,op])=>{
+   if(!['get','post','put','delete','patch'].includes(mth.toLowerCase()))return;
+   eps.push({id:uid('api'),name:op.summary||op.operationId||(mth.toUpperCase()+' '+p),method:mth.toUpperCase(),path:p,headers:'',body:'',deps:[]});
+  }));
+  if(!eps.length){toast('未解析出可用接口');return}
+  s.apiDocs.push({id:uid('doc'),name:f.name.replace(/\.json$/,''),endpoints:eps});
+  s.apiDocIndex=s.apiDocs.length-1;s.apiEndpoint=eps[0].id;s.apiPreview=null;render();
+  toast(`已导入 ${eps.length} 个接口`);
+ };
+ r.readAsText(f);
+}
+function apiAddDoc(){s.apiDocs.push({id:uid('doc'),name:'新接口组',endpoints:[]});s.apiDocIndex=s.apiDocs.length-1;s.apiEndpoint='';s.apiPreview=null;render()}
+function apiDelDoc(){
+ if(s.apiDocs.length<=1)return toast('至少保留一组');
+ s.apiDocs.splice(s.apiDocIndex,1);s.apiDocIndex=0;s.apiEndpoint=s.apiDocs[0].endpoints[0]?.id||'';s.apiPreview=null;render();
+}
+function apiAddEp(){
+ const d=currApiDoc();
+ const e={id:uid('api'),name:'新接口',method:'GET',path:'/v1/new',headers:'',body:'',deps:[]};
+ d.endpoints.push(e);s.apiEndpoint=e.id;s.apiPreview=null;render();
+}
+function apiDelEp(id){
+ const d=currApiDoc();
+ d.endpoints.forEach(e=>e.deps=(e.deps||[]).filter(x=>x!==id));
+ d.endpoints=d.endpoints.filter(e=>e.id!==id);
+ if(s.apiEndpoint===id)s.apiEndpoint=d.endpoints[0]?.id||'';
+ s.apiPreview=null;render();
+}
+function apiToggleDep(epId,depId,on){
+ const d=currApiDoc(),e=d.endpoints.find(x=>x.id===epId);if(!e)return;
+ e.deps=e.deps||[];
+ if(on){if(e.deps.includes(depId))return;e.deps.push(depId)}
+ else e.deps=e.deps.filter(x=>x!==depId);
+ if(depCycle(epId,id=>{const x=d.endpoints.find(y=>y.id===id);return x?.deps||[]})){
+  if(on)e.deps=e.deps.filter(x=>x!==depId);else e.deps.push(depId);
+  toast('不能形成循环依赖');
+ }
+ s.apiPreview=null;render();
+}
+function api(){
+ const d=currApiDoc(),ep=currApiEndpoint();
+ const docs=s.apiDocs.map((x,i)=>`<button class="rowitem ${i===s.apiDocIndex?'on':''}" type="button" onclick="s.apiDocIndex=${i};s.apiEndpoint=s.apiDocs[${i}].endpoints[0]?.id||'';s.apiPreview=null;render()"><div class="t"><b>${esc(x.name)}</b><small>${x.endpoints.length} 个接口</small></div></button>`).join('');
+ const eps=d.endpoints.map(e=>`<button class="rowitem ${e.id===s.apiEndpoint?'on':''}" type="button" onclick="s.apiEndpoint='${esc(e.id)}';s.apiPreview=null;render()"><span class="method ${e.method.toLowerCase()}">${esc(e.method)}</span><div class="t"><b>${esc(e.name)}</b><small class="mono">${esc(e.path)}</small></div></button>`).join('');
+ const editor=ep?`<div class="stack">
+  <div class="form c3">
+   ${field('名称',`<input data-model="api" data-path="name" value="${esc(ep.name)}">`)}
+   ${field('方法',`<select data-model="api" data-path="method">${['GET','POST','PUT','DELETE','PATCH'].map(m=>`<option value="${m}" ${ep.method===m?'selected':''}>${m}</option>`).join('')}</select>`)}
+   ${field('路径',`<input data-model="api" data-path="path" value="${esc(ep.path)}">`)}
+  </div>
+  ${field('请求头',`<textarea data-model="api" data-path="headers" placeholder="每行一个，如 Authorization: Bearer \${token}">${esc(ep.headers)}</textarea>`)}
+  ${field('请求体',`<textarea data-model="api" data-path="body" placeholder='{"key":"value"}'>${esc(ep.body)}</textarea>`)}
+  <div class="tabs" style="margin:0 calc(var(--sp-4) * -1);background:var(--c-surface)">
+   <button type="button" role="tab" class="${s.apiTab==='params'?'on':''}" onclick="s.apiTab='params';render()">请求参数</button>
+   <button type="button" role="tab" class="${s.apiTab==='deps'?'on':''}" onclick="s.apiTab='deps';render()">前置接口</button>
+  </div>
+  ${s.apiTab==='params'
+   ?`<div class="plan-list">${(ep.path.match(/\{(\w+)\}/g)||[]).map(x=>`<div><b class="mono">${esc(x)}</b><span class="muted">路径参数</span></div>`).join('')||'<div class="muted">路径中没有参数</div>'}${(ep.body.match(/"(\w+)"\s*:/g)||[]).slice(0,12).map(x=>`<div><b class="mono">${esc(x.replace(/["\s:]/g,''))}</b><span class="muted">请求体字段</span></div>`).join('')}</div>`
+   :`<div class="stack sm">${d.endpoints.filter(x=>x.id!==ep.id).map(x=>`<label class="switchrow" style="padding:6px 0"><div><b>${esc(x.name)}</b><small class="mono">${esc(x.method)} ${esc(x.path)}</small></div><input type="checkbox" ${(ep.deps||[]).includes(x.id)?'checked':''} onchange="apiToggleDep('${esc(ep.id)}','${esc(x.id)}',this.checked)"></label>`).join('')||'<p class="hint">没有其他接口可作为前置</p>'}
+     ${note('前置接口会按依赖顺序排在计划前面；形成循环依赖时会被拒绝。')}</div>`}
+ </div>`:empty('api','这个接口组还没有接口','新增一个接口，或导入 OpenAPI JSON。',btn('新增接口','apiAddEp()','primary','plus'));
+
+ const plan=s.apiPreview
+  ?`<div class="stack"><div class="plan-list">${s.apiPreview.map((e,i)=>`<div><span class="muted mono">${i+1}</span><span class="method ${e.method.toLowerCase()}">${esc(e.method)}</span><b class="mono">${esc(e.path)}</b><span class="grow"></span><span class="muted">${esc(e.name)}</span></div>`).join('')}</div>${note('计划只描述调用顺序，<b>不会发送任何请求</b>。')}</div>`
+  :empty('list','尚未生成请求计划','选择接口后点「生成请求计划」，会按前置依赖做拓扑排序。');
+
+ return `${pageHead('API 文档','整理接口定义并生成调用计划。仅生成计划，不发送请求。',btn('导入 OpenAPI',"document.getElementById('api-picker').click()",'','upload')+'<input id="api-picker" type="file" accept=".json" class="hide" onchange="apiImportFile(this)">','TOOL / API')}
+ <div class="grid g3-api fill">
+  ${panel('接口组',`<div class="stack" style="height:100%"><div class="rows" style="border:1px solid var(--c-line);border-radius:var(--r-2)">${docs}</div><div class="btn-row">${btn('新增组','apiAddDoc()','sm','plus')}${btn('删除组','apiDelDoc()','sm danger','trash')}</div></div>`,{tight:true})}
+  ${panel('接口',`<div class="stack" style="height:100%"><div class="rows" style="border:1px solid var(--c-line);border-radius:var(--r-2)">${eps||'<p class="hint" style="padding:var(--sp-3)">暂无接口</p>'}</div><div class="btn-row">${btn('新增接口','apiAddEp()','sm','plus')}${ep?btn('删除接口',`apiDelEp('${esc(ep.id)}')`,'sm danger','trash'):''}</div></div>`,{tight:true,right:tag(d.endpoints.length+' 个')})}
+  ${panel('定义',editor,{sub:'修改会立刻使已生成的计划失效',right:`<span id="api-stale" class="${s.apiStale?'':'hide'}">${tag('计划已过期','warn')}</span>`})}
+ </div>
+ <div class="panel"><div class="panel-bd tight">
+  <div class="row between"><b>请求计划</b><div class="btn-row">${btn('生成请求计划','apiBuildPlan()','sm primary','play',ep?'':'disabled')}</div></div>
+  <div style="margin-top:var(--sp-2)">${plan}</div>
+ </div></div>`;
+}
+
+/* ============================================================
+   DHCP 报文模拟（页面占位）
+   左栏填写去向、申请范围和 Options，右栏对照客户端。
+   整批选项用于全部客户端；单个地址的同代码代替整批中的第一处。
+   后端尚无 DHCP 接口：不提供发送、收包或“已成功”的操作。
+   MAC 固定由 IPv4 计算：02:00 加上地址的四个字节。
+   ============================================================ */
+const DHCP_MSGS=['DISCOVER','REQUEST','RELEASE','DECLINE','INFORM'];
+const DHCP_APPLY=[['network','网络'],['pool','地址池'],['exact','指定 IP']];
+const DHCP_CLIENT_MAX=512;
+const DHCP_CLIENT_SHOW=8;
+function dhcpParseV4(text){
+ const m=String(text??'').trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+ if(!m)return null;
+ const o=m.slice(1).map(Number);
+ return o.some(n=>n>255)?null:o;
+}
+function dhcpParseV6(text){
+ const v=String(text??'').trim();
+ if(!v.includes(':')||!/^[0-9a-fA-F:]+$/.test(v))return false;
+ if((v.match(/::/g)||[]).length>1)return false;
+ if(v.startsWith(':')&&!v.startsWith('::'))return false;
+ if(v.endsWith(':')&&!v.endsWith('::'))return false;
+ const groups=v.split('::').join(':').split(':').filter(Boolean);
+ if(groups.some(g=>g.length>4))return false;
+ if(!v.includes('::'))return groups.length===8;
+ return groups.length<8;
+}
+function dhcpV4Int(o){return ((o[0]<<24)|(o[1]<<16)|(o[2]<<8)|o[3])>>>0}
+function dhcpIntV4(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.')}
+function dhcpMac(o){return '02:00:'+o.map(n=>n.toString(16).padStart(2,'0')).join(':')}
+function dhcpRowsFrom(start,count){
+ const rows=[];
+ let n=start>>>0;
+ for(let i=0;i<count;i++){
+  const o=[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+  rows.push({ip:o.join('.'),mac:dhcpMac(o)});
+  n=(n+1)>>>0;
+ }
+ return rows;
+}
+function dhcpTooMany(count){
+ return {error:`指定了 ${count.toLocaleString('zh-CN')} 个地址，本页最多展开 ${DHCP_CLIENT_MAX} 个。`,total:count,rows:[]};
+}
+function dhcpWant(){
+ const raw=String(s.dhcp.requestCount??'').trim();
+ if(!/^[1-9]\d*$/.test(raw))return {error:'请求数量要填大于 0 的整数。'};
+ const n=Number(raw);
+ if(n>DHCP_CLIENT_MAX)return {error:`请求数量最多 ${DHCP_CLIENT_MAX}。`};
+ return {n};
+}
+function dhcpTake(start,available,label){
+ const want=dhcpWant();
+ if(want.error)return {error:want.error,total:0,rows:[],span:label};
+ if(want.n>available)return {error:`这里只有 ${available.toLocaleString('zh-CN')} 个可申请地址，请求数量不能超过它。`,total:0,rows:[],span:label};
+ const rows=dhcpRowsFrom(start,want.n);
+ const hosts=want.n===1?rows[0].ip:`${rows[0].ip} – ${rows[want.n-1].ip}`;
+ return {total:want.n,rows,span:`${label} · ${hosts}`};
+}
+function dhcpClients(){
+ const d=s.dhcp;
+ if(d.protocol==='ipv6')return {error:'当前是 IPv6。MAC 只按 IPv4 地址计算，本页不展开 IPv6 客户端。',total:0,rows:[],span:'—'};
+ if((d.apply||'network')==='pool'){
+  const a=dhcpParseV4(d.poolStart),b=dhcpParseV4(d.poolEnd);
+  if(!a||!b)return {error:'地址池需要有效的起始 IP 和结束 IP。',total:0,rows:[],span:'—'};
+  const ia=dhcpV4Int(a),ib=dhcpV4Int(b);
+  if(ib<ia)return {error:'结束地址要在起始地址之后，或与它相同。',total:0,rows:[],span:'—'};
+  return dhcpTake(ia,ib-ia+1,`${a.join('.')} – ${b.join('.')}`);
+ }
+ if(d.apply==='exact'){
+  const parts=String(d.exact||'').split(/[\s,;]+/).filter(Boolean);
+  if(!parts.length)return {error:'请填写至少一个 IPv4 地址。',total:0,rows:[],span:'—'};
+  const rows=[],bad=[],seen=new Set();
+  for(const part of parts){
+   const o=dhcpParseV4(part);
+   if(!o){bad.push(part);continue}
+   const ip=o.join('.');
+   if(seen.has(ip))continue;
+   seen.add(ip);
+   rows.push({ip,mac:dhcpMac(o)});
+  }
+  if(bad.length)return {error:`这些不是有效的 IPv4 地址：${bad.slice(0,3).join('、')}${bad.length>3?' 等':''}。`,total:0,rows:[],span:'—'};
+  if(rows.length>DHCP_CLIENT_MAX)return {...dhcpTooMany(rows.length),span:`${rows.length} 个指定地址`};
+  return {total:rows.length,rows,span:rows.length===1?rows[0].ip:`${rows.length} 个指定地址`};
+ }
+ const m=String(d.network||'').trim().match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
+ if(!m)return {error:'网络写成 192.0.2.0/24 这样的形式。',total:0,rows:[],span:'—'};
+ const ip=dhcpParseV4(m[1]);
+ const prefix=Number(m[2]);
+ if(!ip)return {error:'网段里的地址无效。',total:0,rows:[],span:'—'};
+ if(prefix>32)return {error:'前缀长度应为 0–32。',total:0,rows:[],span:'—'};
+ const network=(dhcpV4Int(ip)&(prefix===0?0:((0xffffffff<<(32-prefix))>>>0)))>>>0;
+ const size=2**(32-prefix);
+ const start=prefix>=31?network:(network+1)>>>0;
+ const count=prefix>=31?size:size-2;
+ const label=`${dhcpIntV4(network)}/${prefix}`;
+ if(count<=0)return {error:'这个网段没有可申请的主机地址。',total:0,rows:[],span:label};
+ return dhcpTake(start,count,label);
+}
+const DHCP_OPT_KINDS=[['text','文本'],['ipv4','IPv4'],['ipv6','IPv6'],['seconds','秒数'],['hex','十六进制'],['codes','代码列表'],['empty','空值']];
+const DHCP_OPT_PH={text:'demo-host',ipv4:'192.0.2.10',ipv6:'2001:db8::10',seconds:'3600',hex:'0c0d',codes:'1 3 6 15',empty:''};
+function dhcpOptKinds(){
+ const v6=s.dhcp.protocol==='ipv6';
+ return DHCP_OPT_KINDS.filter(([k])=>v6?k!=='ipv4':k!=='ipv6');
+}
+function dhcpKindChoices(row){
+ const kinds=dhcpOptKinds();
+ if(row&&!kinds.some(k=>k[0]===row.kind)){
+  const extra=DHCP_OPT_KINDS.find(k=>k[0]===row.kind);
+  if(extra)kinds.push(extra);
+ }
+ return kinds;
+}
+function dhcpKindLabel(kind){return (DHCP_OPT_KINDS.find(k=>k[0]===kind)||['',kind||'文本'])[1]}
+function dhcpOptNew(){return {id:uid('opt'),code:'',kind:'text',value:''}}
+function dhcpOptRow(scope,id){
+ if(scope==='all')return (s.dhcp.sharedOptions||[]).find(r=>r.id===id)||null;
+ for(const rows of Object.values(s.dhcp.ipOptions||{})){
+  const hit=(rows||[]).find(r=>r.id===id);
+  if(hit)return hit;
+ }
+ return null;
+}
+function dhcpOptIssue(row){
+ const v6=s.dhcp.protocol==='ipv6';
+ const code=String(row.code??'').trim();
+ const value=String(row.value??'').trim();
+ if(!code&&!value&&row.kind!=='empty')return '';
+ const max=v6?65535:254;
+ const codeErr=v6?'代码要是 1–65535 的整数':'代码要是 1–254 的整数';
+ if(!/^\d+$/.test(code))return codeErr;
+ const n=Number(code);
+ if(n<1||n>max)return codeErr;
+ if(!v6&&n===53)return '53 由客户端报文决定，这里不重复填写';
+ if(row.kind==='ipv4'&&v6)return 'IPv6 草稿不用 IPv4 值';
+ if(row.kind==='ipv6'&&!v6)return 'IPv4 草稿不用 IPv6 值';
+ if(row.kind==='empty')return '';
+ if(!value)return '填写值，或把类型改成空值';
+ if(row.kind==='ipv4'&&!dhcpParseV4(value))return '值要是 IPv4 地址';
+ if(row.kind==='ipv6'&&!dhcpParseV6(value))return '值要是 IPv6 地址';
+ if(row.kind==='seconds'&&(!/^\d+$/.test(value)||Number(value)>4294967295))return '秒数要是 0–4294967295 的整数';
+ if(row.kind==='hex'){
+  const hex=value.replace(/[:\s]/g,'');
+  if(!/^[0-9a-fA-F]+$/.test(hex)||hex.length%2)return '十六进制按字节填写，例如 0c0d';
+ }
+ if(row.kind==='codes'){
+  const parts=value.split(/[\s,]+/).filter(Boolean);
+  if(!parts.length||parts.some(p=>!/^\d+$/.test(p)||Number(p)<1||Number(p)>max))return '代码列表用空格或逗号分隔';
+ }
+ return '';
+}
+function dhcpOptWarn(row,scope){
+ if(dhcpOptIssue(row)||scope!=='all'||s.dhcp.protocol==='ipv6')return '';
+ const n=Number(String(row.code??'').trim());
+ if(n===50)return '50 写在整批会让所有客户端请求同一个地址';
+ if(n===61)return '61 写在整批会让所有客户端共用同一个 Client-ID';
+ return '';
+}
+function dhcpOptMsg(row,scope){
+ const issue=dhcpOptIssue(row);
+ const warn=!issue?dhcpOptWarn(row,scope):'';
+ return {text:issue||warn,cls:issue?'bad':warn?'warn':''};
+}
+function dhcpOptText(row){
+ const val=row.kind==='empty'?'（无值）':(String(row.value??'').trim()||'未填写');
+ return `${String(row.code??'').trim()||'—'} ${dhcpKindLabel(row.kind)} ${val}`;
+}
+function dhcpIpInBatch(ip){
+ const clients=dhcpClients();
+ return !clients.error&&clients.rows.some(r=>r.ip===ip);
+}
+function dhcpIpOptCount(ip){return ((s.dhcp.ipOptions||{})[ip]||[]).length}
+function dhcpEditOpt(scope,id,field,value){
+ const row=dhcpOptRow(scope,id);
+ if(!row)return;
+ row[field]=value;
+ if(field==='kind'){
+  if(value==='empty')row.value='';
+  render();
+  return;
+ }
+ syncDhcpProof({keepIpEditor:true});
+}
+function dhcpRemoveOpt(scope,id){
+ if(scope==='all')s.dhcp.sharedOptions=(s.dhcp.sharedOptions||[]).filter(r=>r.id!==id);
+ else{
+  for(const ip of Object.keys(s.dhcp.ipOptions||{})){
+   s.dhcp.ipOptions[ip]=(s.dhcp.ipOptions[ip]||[]).filter(r=>r.id!==id);
+   if(!s.dhcp.ipOptions[ip].length)delete s.dhcp.ipOptions[ip];
+  }
+ }
+ render();
+}
+function dhcpAddShared(){
+ s.dhcp.sharedOptions=s.dhcp.sharedOptions||[];
+ s.dhcp.sharedOptions.push(dhcpOptNew());
+ render();
+}
+function dhcpAddIpOpt(){
+ const ip=String(s.dhcp.optionIp||'').trim();
+ if(!dhcpIpInBatch(ip))return;
+ s.dhcp.ipOptions=s.dhcp.ipOptions||{};
+ if(!s.dhcp.ipOptions[ip])s.dhcp.ipOptions[ip]=[];
+ s.dhcp.ipOptions[ip].push(dhcpOptNew());
+ render();
+}
+function dhcpFocusIp(ip){s.dhcp.optionIp=ip;render()}
+function dhcpSetOptionIp(value){
+ s.dhcp.optionIp=value;
+ syncDhcpProof();
+}
+function dhcpRefreshOptMsgs(){
+ document.querySelectorAll('[data-opt-msg]').forEach(el=>{
+  const raw=el.dataset.optMsg||'';
+  const i=raw.indexOf(':');
+  const row=dhcpOptRow(raw.slice(0,i),raw.slice(i+1));
+  const msg=row?dhcpOptMsg(row,raw.slice(0,i)):{text:'',cls:''};
+  el.textContent=msg.text;
+  el.classList.toggle('bad',msg.cls==='bad');
+  el.classList.toggle('warn',msg.cls==='warn');
+ });
+}
+function dhcpOptEditRow(scope,r){
+ const msg=dhcpOptMsg(r,scope);
+ const kinds=dhcpKindChoices(r);
+ return `<tr>
+  <td><input class="cell-edit mono" aria-label="选项代码" value="${esc(r.code)}" oninput="dhcpEditOpt('${scope}','${r.id}','code',this.value)"></td>
+  <td><select class="picker" aria-label="值类型" onchange="dhcpEditOpt('${scope}','${r.id}','kind',this.value)">${kinds.map(([k,l])=>`<option value="${k}" ${r.kind===k?'selected':''}>${esc(l)}</option>`).join('')}</select></td>
+  <td><input class="cell-edit mono" aria-label="选项值" value="${esc(r.value)}" ${r.kind==='empty'?'disabled':''} placeholder="${esc(DHCP_OPT_PH[r.kind]||'')}" oninput="dhcpEditOpt('${scope}','${r.id}','value',this.value)"><span class="opt-msg ${msg.cls}" data-opt-msg="${scope}:${r.id}">${esc(msg.text)}</span></td>
+  <td>${btn('',`dhcpRemoveOpt('${scope}','${r.id}')`,'xs ghost','trash','aria-label="删除这条选项"')}</td>
+ </tr>`;
+}
+function dhcpOptEditor(scope,rows){
+ if(!rows.length)return hint(scope==='all'?'还没有整批选项。':'这个地址还没有单独选项。');
+ return `<table class="tbl opt-tbl"><thead><tr><th>代码</th><th>类型</th><th>值</th><th></th></tr></thead><tbody>${rows.map(r=>dhcpOptEditRow(scope,r)).join('')}</tbody></table>`;
+}
+function dhcpOptReadout(rows,scope){
+ return `<table class="tbl"><thead><tr><th>代码</th><th>类型</th><th>值</th></tr></thead><tbody>${rows.map(r=>{
+  const msg=dhcpOptMsg(r,scope);
+  return `<tr><td class="mono">${esc(String(r.code||'—'))}</td><td>${esc(dhcpKindLabel(r.kind))}</td><td class="mono">${esc(r.kind==='empty'?'（无值）':(String(r.value||'').trim()||'未填写'))}${msg.text?`<span class="opt-msg ${msg.cls}">${esc(msg.text)}</span>`:''}</td></tr>`;
+ }).join('')}</tbody></table>`;
+}
+function dhcpIpOptBody(ip){
+ if(!ip)return hint('填写名单里的一个地址，为它单独添加选项。右侧每一行的「编辑」也会定位到这里。');
+ if(!dhcpParseV4(ip))return hint(/^[\d.]+$/.test(ip)?'继续把地址写完整，例如 192.0.2.10。':'地址要写成 IPv4，例如 192.0.2.10。');
+ const rows=(s.dhcp.ipOptions||{})[ip]||[];
+ if(!dhcpIpInBatch(ip)){
+  const stored=rows.length?dhcpOptEditor('ip',rows):'';
+  return `${note(`地址 <b class="mono">${esc(ip)}</b> 不在当前名单里，这些选项不会进入这次草稿。`,'danger')}${stored}`;
+ }
+ return `${dhcpOptEditor('ip',rows)}<div class="btn-row">${btn('添加这个地址的选项','dhcpAddIpOpt()','sm','plus')}</div>`;
+}
+function dhcpProofOptionsInner(){
+ const shared=s.dhcp.sharedOptions||[];
+ const sharedHtml=shared.length?dhcpOptReadout(shared,'all'):hint('整批还没有选项。');
+ const ips=Object.keys(s.dhcp.ipOptions||{}).filter(ip=>(s.dhcp.ipOptions[ip]||[]).length);
+ const ipHtml=ips.length?`<div class="plan-list">${ips.map(ip=>{
+  const bits=(s.dhcp.ipOptions[ip]||[]).map(dhcpOptText).join('；');
+  const extra=dhcpIpInBatch(ip)?'':' · 不在当前名单';
+  return `<div><b class="mono">${esc(ip)}</b><span class="muted">${esc(bits+extra)}</span></div>`;
+ }).join('')}</div>`:hint('没有单独配置的地址。');
+ return `<div class="kicker">整批选项</div>${sharedHtml}<div class="kicker" style="margin-top:10px">单个地址</div>${ipHtml}`;
+}
+function dhcpOptionsFields(){
+ const d=s.dhcp;
+ const clients=dhcpClients();
+ const ips=clients.error?[]:clients.rows.map(r=>r.ip);
+ return `<div class="stack sm">
+  <div class="kicker">Options</div>
+  ${hint('整批选项用于全部客户端。某个地址写了相同代码时，这个地址用自己的值，其他客户端仍用整批。')}
+  <div class="kicker">整批</div>
+  ${dhcpOptEditor('all',d.sharedOptions||[])}
+  <div class="btn-row">${btn('添加整批选项','dhcpAddShared()','sm','plus')}</div>
+  <div class="kicker">单个地址</div>
+  <label class="field"><span>地址</span><input aria-label="单独配置选项的地址" list="dhcp-ip-list" value="${esc(d.optionIp||'')}" placeholder="192.0.2.10" oninput="dhcpSetOptionIp(this.value)"><span class="tip">只能为当前名单里的地址添加选项。</span></label>
+  <datalist id="dhcp-ip-list">${ips.map(ip=>`<option value="${esc(ip)}"></option>`).join('')}</datalist>
+  <div id="dhcp-ip-opts">${dhcpIpOptBody(String(d.optionIp||'').trim())}</div>
+ </div>`;
+}
+function dhcpClientInner(clients){
+ if(clients.error)return `<div class="note danger">${esc(clients.error)}</div>`;
+ const shown=clients.rows.slice(0,DHCP_CLIENT_SHOW);
+ const focused=String(s.dhcp.optionIp||'').trim();
+ const body=shown.map(r=>{
+  const n=dhcpIpOptCount(r.ip);
+  return `<tr data-ip="${esc(r.ip)}" class="${r.ip===focused?'on':''}"><td class="mono">${esc(r.ip)}</td><td class="mono">${esc(r.mac)}</td><td>${n?esc(n+' 项单独'):'同整批'}</td><td>${btn('编辑',`dhcpFocusIp('${r.ip}')`,'xs')}</td></tr>`;
+ }).join('');
+ const more=clients.total>shown.length
+  ?`<p class="hint">共 ${clients.total} 个。这里列出前 ${shown.length} 个，其余地址用同一规则计算 MAC。要为未列出的地址写选项，在左侧填写该 IP。</p>`
+  :`<p class="hint">共 ${clients.total} 个客户端。</p>`;
+ return `<table class="tbl"><thead><tr><th>请求 IP</th><th>客户端 MAC</th><th>单独选项</th><th></th></tr></thead><tbody>${body}</tbody></table>${more}`;
+}
+function setDhcpApply(mode){s.dhcp.apply=mode;render()}
+function dhcpField(label,path,ph='',opts={}){
+ const v=s.dhcp[path]??'';
+ const inner=opts.area
+  ?`<textarea data-model="dhcp" data-path="${path}" placeholder="${esc(ph)}">${esc(v)}</textarea>`
+  :`<input data-model="dhcp" data-path="${path}" value="${esc(v)}" placeholder="${esc(ph)}" ${opts.type?`type="${opts.type}"`:''}>`;
+ return `<label class="field ${opts.grow?'grow':''}"><span>${esc(label)}</span>${inner}${opts.tip?`<span class="tip">${esc(opts.tip)}</span>`:''}</label>`;
+}
+function dhcpSelect(label,path,arr){
+ const v=s.dhcp[path];
+ return field(label,`<select data-model="dhcp" data-path="${path}">${arr.map(o=>{const val=typeof o==='string'?o:o.value,lab=typeof o==='string'?o:o.label;return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`}).join('')}</select>`);
+}
+function dhcpDeviceLabel(id){
+ const dev=s.devices.find(x=>x.id===id);
+ return dev?`${dev.id} · ${dev.host}`:(id||'未选择');
+}
+function dhcpApplyLabel(mode){return (DHCP_APPLY.find(x=>x[0]===mode)||DHCP_APPLY[0])[1]}
+function dhcpLines(){
+ const d=s.dhcp;
+ const clients=dhcpClients();
+ const proto=d.protocol==='ipv6'?'IPv6':'IPv4';
+ const scene=d.scene==='relay'?'中继':'直连';
+ const count=clients.error?'无法展开':`${clients.total} 个`;
+ const shared=(d.sharedOptions||[]).length;
+ const alone=Object.values(d.ipOptions||{}).filter(rows=>rows.length).length;
+ return {
+  lead:`${proto} · ${scene} · ${d.message||'未选择报文'} → ${d.device||'未选择设备'} · ${count}`,
+  rows:[
+   ['protocol', '协议', proto],
+   ['scene', '场景', scene],
+   ['device', '目标', dhcpDeviceLabel(d.device)],
+   ['message', '报文', d.message||'未选择'],
+   ['apply', '申请方式', dhcpApplyLabel(d.apply)],
+   ['span', '地址范围', clients.span||'—'],
+   ['count', '客户端', count],
+   ['relay', '中继', d.scene==='relay'?(d.relay||'未填写'):'直连不使用'],
+   ['opts', 'Options', shared?`整批 ${shared} 项${alone?` · ${alone} 个地址另有选项`:''}`:'未配置']
+  ],
+  clients
+ };
+}
+function syncDhcpProof(opts){
+ const root=document.getElementById('dhcp-proof');
+ if(!root)return;
+ const m=dhcpLines();
+ const lead=root.querySelector('[data-proof="lead"]');
+ if(lead)lead.textContent=m.lead;
+ for(const [key,,val] of m.rows){
+  const el=root.querySelector(`[data-proof="${key}"]`);
+  if(el)el.textContent=val;
+ }
+ const box=root.querySelector('[data-proof="clients"]');
+ if(box)box.innerHTML=dhcpClientInner(m.clients);
+ const opt=root.querySelector('[data-proof="opt-body"]');
+ if(opt)opt.innerHTML=dhcpProofOptionsInner();
+ if(!opts?.keepIpEditor){
+  const ipBox=document.getElementById('dhcp-ip-opts');
+  if(ipBox)ipBox.innerHTML=dhcpIpOptBody(String(s.dhcp.optionIp||'').trim());
+ }
+ dhcpRefreshOptMsgs();
+}
+function dhcpProof(){
+ const m=dhcpLines();
+ return `<div class="stack" id="dhcp-proof">
+  <b data-proof="lead">${esc(m.lead)}</b>
+  <div class="plan">${m.rows.map(([key,label,val])=>`<div><span>${esc(label)}</span><b data-proof="${esc(key)}">${esc(val)}</b></div>`).join('')}</div>
+  <div>
+   <div class="kicker">客户端</div>
+   <div data-proof="clients">${dhcpClientInner(m.clients)}</div>
+  </div>
+  <div data-proof="opt-body">${dhcpProofOptionsInner()}</div>
+  ${note('对照的是本页草稿，<b>不会发送报文，也不会接收响应</b>。','warn')}
+  <details class="fold">
+   <summary>尚未接入的能力</summary>
+   <div class="in stack sm">
+    <div class="plan-list">
+     <div><b>发送接口</b><span class="grow"></span><span class="muted">本机网口待后端枚举</span></div>
+     <div><b>报文收发</b><span class="grow"></span><span class="muted">发送、响应捕获、事务与超时都未接入</span></div>
+     <div><b>结果</b><span class="grow"></span><span class="muted">没有交互时序，也没有应答内容</span></div>
+    </div>
+    ${hint('草稿只在当前会话里，刷新页面即清空。')}
+   </div>
+  </details>
+ </div>`;
+}
+function dhcpApplyFields(){
+ const d=s.dhcp;
+ const seg=`<div class="seg" role="group" aria-label="申请方式">${DHCP_APPLY.map(([v,l])=>`<button type="button" class="${(d.apply||'network')===v?'on':''}" aria-pressed="${(d.apply||'network')===v}" onclick="setDhcpApply('${v}')">${l}</button>`).join('')}</div>`;
+ const count=dhcpField('请求数量','requestCount','4',{type:'number'});
+ const fields=d.apply==='pool'
+  ?`<div class="form c3">${dhcpField('起始 IP','poolStart','192.0.2.10')}${dhcpField('结束 IP','poolEnd','192.0.2.40')}${count}</div>`
+  :d.apply==='exact'
+   ?dhcpField('地址','exact','每行一个 IPv4',{area:true,tip:'每行一个，也可用空格或逗号分隔。重复地址只保留一次。'})
+   :`<div class="form">${dhcpField('网段','network','192.0.2.0/24',{tip:'使用其中的主机地址，不含网络地址和广播地址。/31 与 /32 按全部地址计算。'})}${count}</div>`;
+ const rule=d.apply==='exact'
+  ?'每个地址一个客户端。MAC 由 IP 计算为 02:00 加上四个地址字节，不能单独修改。'
+  :'从起始主机起连续取请求数量个地址。MAC 由 IP 计算为 02:00 加上四个地址字节，不能单独修改。';
+ return `<div><div class="kicker">申请地址</div><div class="stack sm">${seg}${fields}<p class="hint">${rule}</p></div></div>`;
+}
+function dhcp(){
+ const d=s.dhcp;
+ const relay=d.scene==='relay'
+  ?`<div><div class="kicker">中继</div><div class="form">${dhcpField('Relay / giaddr','relay','198.51.100.1')}</div></div>`
+  :'';
+ const form=`<div class="stack fill">
+  <div><div class="kicker">去向</div><div class="stack sm">
+   <div class="form c3">
+    ${dhcpSelect('协议','protocol',[{value:'ipv4',label:'IPv4'},{value:'ipv6',label:'IPv6'}])}
+    ${dhcpSelect('交互场景','scene',[{value:'direct',label:'直连'},{value:'relay',label:'中继'}])}
+    ${dhcpSelect('目标设备','device',s.devices.map(x=>({value:x.id,label:dhcpDeviceLabel(x.id)})))}
+   </div>
+   <div class="form">${dhcpSelect('客户端报文','message',DHCP_MSGS)}</div>
+  </div></div>
+  ${dhcpApplyFields()}
+  ${relay}
+  ${dhcpOptionsFields()}
+ </div>`;
+ return `${pageHead('DHCP 报文模拟','按网络、地址池或指定 IP 申请地址，MAC 由 IP 计算。报文收发尚未实现。','','TOOL / DHCP')}
+ <div class="grid g2-wide fill">
+  ${panel('报文草稿',form,{sub:'修改只留在本页'})}
+  ${panel('当前草稿',dhcpProof(),{sub:'每个地址对应一个 MAC',right:tag('页面占位','warn')})}
+ </div>`;
+}
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 任务引擎（全局唯一运行时状态）
+   模拟后端语义：PollEvents 事件流 + noteProgress 累计字段 + log.terminal 终态
+   ============================================================ */
+const SIM_SCENES=[['ok','全部成功'],['partial','完成但有错误'],['failed','全部失败'],['ssh','SSH 连接失败'],['overflow','事件溢出（bridge.warning）']];
+const simLabel=v=>(SIM_SCENES.find(x=>x[0]===v)||['','未知'])[1];
+const HIST_KEY='atlas10-task-history',HIST_MAX=50;
+
+function loadTaskHistory(){
+ try{const p=JSON.parse(store.get(HIST_KEY)||'[]');if(Array.isArray(p))s.taskHistory=p.slice(0,HIST_MAX)}catch{s.taskHistory=[]}
+}
+loadTaskHistory();
+function saveTaskHistory(){
+ s.taskHistory=s.taskHistory.slice(0,HIST_MAX);
+ try{store.set(HIST_KEY,JSON.stringify(s.taskHistory))}catch{}
+}
+
+function pushEvent(t,ev){
+ const e={t:Date.now(),kind:ev.kind||'info',node:ev.node||'',file:ev.file||'',message:ev.message||''};
+ t.events.push(e);
+ // 后端 enqueueLocked 会合并覆盖同 node+file 的连续非关键事件，
+ // 因此进度一律读累计字段，绝不用事件条数推算。
+ return e;
+}
+function noteProgress(t,node,delta){
+ const p=t.nodeProgress[node];if(!p)return;
+ if(delta.saved)p.saved+=delta.saved;
+ if(delta.failed)p.failed+=delta.failed;
+ if(delta.done)p.done+=delta.done;
+ if(delta.blocked)p.blocked=true;
+ t.savedCount=Object.values(t.nodeProgress).reduce((a,n)=>a+n.saved,0);
+ // build 侧 failedCount 是「错误事件数」而不是失败文件数
+ t.failedCount=delta.errEvents?t.failedCount+delta.errEvents:Object.values(t.nodeProgress).reduce((a,n)=>a+n.failed,0);
+}
+
+function planSteps(spec){
+ const sc=s.sim,steps=[];
+ if(spec.kind==='logs'){
+  spec.picks.forEach((p,pi)=>{
+   p.types.forEach((ty,ti)=>{
+    for(let k=0;k<3;k++){
+     const file=`${ty}-${String(k+1).padStart(2,'0')}.log`;
+     steps.push({node:p.alias,device:p.device,file,type:ty,nodeIdx:pi});
+    }
+   });
+  });
+ }else{
+  steps.push({node:spec.builder,device:spec.builder,phase:'build',file:'',message:'开始编译'});
+  spec.mapped.forEach(m=>steps.push({node:m.node,device:m.node,phase:'publish',file:m.file,path:m.path,profile:m.profile}));
+ }
+ // 按场景改写
+ const out=[];
+ steps.forEach((st,i)=>{
+  if(sc==='ok'||sc==='overflow'){out.push({...st,kind:'saved'});return}
+  if(sc==='partial'){out.push({...st,kind:(spec.kind==='logs'?i===1:i===2)?'error':(spec.kind==='logs'?'saved':st.phase==='build'?'info':'saved')});return}
+  if(sc==='failed'){out.push({...st,kind:st.phase==='build'?'error':'error'});return}
+  if(sc==='ssh'){
+   const first=steps[0].node;
+   if(st.node===first&&!out.some(x=>x.blockedNode)){
+    out.push({...st,kind:'error',blockedNode:true,
+     message:spec.kind==='logs'?'SSH 连接失败: dial tcp '+st.device+':22: i/o timeout':'连接'+(st.phase==='build'?'编译':'发布')+'服务器失败: dial tcp '+st.device+':22: i/o timeout'});
+    return;
+   }
+   out.push({...st,kind:st.node===first?'skip':(st.phase==='build'?'info':'saved')});
+  }
+ });
+ return out;
+}
+
+function startTask(spec){
+ if(s.task?.status==='running'){toast('已有任务在运行');return}
+ const t={id:uid(spec.kind==='logs'?'log':'build'),kind:spec.kind,title:spec.title,detail:spec.detail,
+  startedAt:Date.now(),endedAt:null,status:'running',savedCount:0,failedCount:0,message:'',
+  nodeExpected:{},nodeProgress:{},events:[],artifacts:[],warning:false,
+  profile:spec.kind==='logs'?logProfile().name:null,
+  profiles:spec.kind==='build'?[...new Set(spec.mapped.map(m=>m.profile))]:null,
+  outputDir:spec.outputDir||null,mode:spec.mode||null};
+ if(spec.kind==='logs'){
+  spec.picks.forEach(p=>{
+   const n=p.types.length*3;
+   t.nodeExpected[p.alias]=n;                       // 只有 startDownload 填 nodeExpected
+   t.nodeProgress[p.alias]={saved:0,failed:0,done:0,expected:n,blocked:false,device:p.device};
+  });
+ }else{
+  const nodes=[...new Set([spec.builder,...spec.mapped.map(m=>m.node)].filter(Boolean))];
+  nodes.forEach(n=>t.nodeProgress[n]={saved:0,failed:0,done:0,expected:null,blocked:false,device:n});
+ }
+ t.pending=planSteps(spec);
+ t.total=t.pending.length;
+ pushEvent(t,{kind:'info',message:`任务已启动 · ${spec.detail}`});
+ if(spec.kind==='build')pushEvent(t,{kind:'info',message:`执行模式 ${modeLabel(spec.mode)}`});
+ s.task=t;s.taskDrawerOpen=false;s.taskTab='current';
+ if(s.taskTimer)clearInterval(s.taskTimer);
+ s.taskTimer=setInterval(tickTask,620);
+ render();
+}
+
+function tickTask(){
+ const t=s.task;if(!t||t.status!=='running'){clearInterval(s.taskTimer);return}
+ const batch=t.pending.splice(0,2);
+ for(const st of batch){
+  if(st.kind==='skip'){continue}
+  if(st.kind==='info'){
+   pushEvent(t,{kind:'info',node:st.node,message:st.message||'编译中'});
+   continue;
+  }
+  if(st.kind==='saved'){
+   const path=st.phase==='publish'
+    ?`${st.path}`
+    :`${t.outputDir||'C:/CoderTool/exports'}/${st.node}-${st.file}`;
+   pushEvent(t,{kind:'saved',node:st.node,file:st.file,message:path});
+   t.artifacts.push(path);
+   noteProgress(t,st.node,{saved:1,done:1});
+   continue;
+  }
+  // error
+  const msg=st.message||(st.phase==='publish'?`写入 ${st.path} 失败: permission denied`:`读取 ${st.file} 失败: 权限不足`);
+  pushEvent(t,{kind:'error',node:st.node,file:st.file,message:msg});
+  // logger 的 blocked 由后端按文案判定；build 的连接失败文案不含「SSH 连接失败」，不会置 blocked
+  const isSsh=msg.includes('SSH 连接失败');
+  noteProgress(t,st.node,{failed:1,done:1,blocked:isSsh,errEvents:1});
+  if(st.blockedNode){
+   // 该节点剩余步骤全部跳过
+   t.pending=t.pending.filter(x=>x.node!==st.node);
+  }
+ }
+ if(t.simOverflow&&!t.warning&&t.events.length>=4){
+  t.warning=true;
+  pushEvent(t,{kind:'warn',message:'bridge.warning: 事件队列溢出，部分非关键事件已被丢弃（日志可能不完整）'});
+ }
+ if(!t.pending.length)finishTask(t);
+ else render();
+}
+
+function finishTask(t){
+ clearInterval(s.taskTimer);
+ const sc=s.sim;
+ t.endedAt=Date.now();
+ if(sc==='failed'){t.status='failed';t.message='全部节点失败';}
+ else if(sc==='ssh'){t.status='failed';t.message='存在连接失败的节点';}
+ else{t.status='succeeded';t.message=t.failedCount?`完成，${t.failedCount} 条错误`:'全部成功';}
+ pushEvent(t,{kind:t.status==='failed'?'error':'info',message:`log.terminal · status=${t.status} · savedCount=${t.savedCount} · failedCount=${t.failedCount} · ${t.message}`});
+ finalizeTask(t);
+}
+function finalizeTask(t){
+ const rec={id:t.id,kind:t.kind,title:t.title,detail:t.detail,startedAt:t.startedAt,endedAt:t.endedAt||Date.now(),
+  status:t.status,savedCount:t.savedCount,failedCount:t.failedCount,message:t.message,warning:t.warning,
+  artifacts:t.artifacts.slice(0,40),outputDir:t.outputDir,profile:t.profile,profiles:t.profiles,
+  nodeExpected:t.nodeExpected,
+  nodes:Object.entries(t.nodeProgress).map(([node,n])=>({node,device:n.device,saved:n.saved,failed:n.failed,done:n.done,expected:n.expected,blocked:n.blocked})),
+  events:t.events.slice(-120)};
+ s.taskHistory.unshift(rec);
+ saveTaskHistory();
+ render();
+}
+
+function cancelTask(){
+ const t=s.task;if(!t||t.status!=='running')return;
+ clearInterval(s.taskTimer);
+ // 后端校验 activeTaskID，不匹配返回 {accepted:false}；此时不能显示「已取消」
+ if(!t.pending.length){
+  toast('任务已结束，无需取消（后端返回 accepted:false）');
+  finishTask(t);return;
+ }
+ t.status='cancelled';t.endedAt=Date.now();t.message='用户取消';
+ pushEvent(t,{kind:'info',message:'用户取消任务（携带真实 taskId='+t.id+'）'});
+ finalizeTask(t);
+}
+function dismissTask(){s.task=null;s.taskDrawerOpen=false;render()}
+
+/* ---------- 渲染辅助 ---------- */
+function taskUi(t){
+ const running=t.status==='running';
+ let cls='',headline;
+ if(running){cls='running';headline=t.detail+' · 进行中'}
+ else if(t.status==='cancelled'){headline='已取消 · '+t.detail}
+ else if(t.status==='failed'){cls='danger';headline=(t.savedCount>0?'部分失败':'全部失败')+(t.message?' · '+t.message:'')}
+ else if(t.status==='succeeded'&&t.failedCount>0){cls='warn';headline=`完成，但有 ${t.failedCount} 条错误`}
+ else{cls='ok';headline='完成 · '+t.detail}
+ const metrics=[];
+ let pct=null;
+ if(t.kind==='logs'){
+  const exp=Object.values(t.nodeExpected||{}).reduce((a,b)=>a+b,0);
+  const done=Object.values(t.nodeProgress||{}).reduce((a,n)=>a+n.done,0);
+  metrics.push({text:`${t.savedCount} 已保存 / ${exp} 预期`});
+  if(t.failedCount)metrics.push({text:`${t.failedCount} 条错误`,kind:'err'});
+  pct=exp?Math.min(100,Math.round(done/exp*100)):null;
+ }else{
+  // build 不填 nodeExpected，无法算百分比；failedCount 是错误事件数
+  metrics.push({text:`已处理 ${t.events.length} 条事件`});
+  metrics.push({text:`${t.savedCount} 成功`,kind:'ok'});
+  if(t.failedCount)metrics.push({text:`${t.failedCount} 条错误`,kind:'err'});
+ }
+ return {cls,headline,metrics,pct,running};
+}
+const isConnFail=m=>/SSH 连接失败|连接.*服务器失败/.test(m||'');
+function failList(t){
+ const seen=new Set(),out=[];
+ (t.events||[]).forEach(e=>{
+  if(e.kind!=='error')return;
+  const k=e.node+'|'+e.file+'|'+e.message;
+  if(seen.has(k))return;seen.add(k);
+  const np=(t.nodeProgress||{})[e.node];
+  out.push({node:e.node,device:np?.device||e.node,file:e.file,message:e.message,time:e.t,conn:isConnFail(e.message)});
+ });
+ return out;
+}
+function deviceOfNode(t,node){return (t.nodeProgress||{})[node]?.device||node}
+
+function taskCurrentHtml(t){
+ const ui=taskUi(t);
+ const rows=Object.entries(t.nodeProgress||{}).map(([node,n])=>{
+  const expTxt=n.expected===null||n.expected===undefined?'—':n.expected;
+  const last=[...(t.events||[])].reverse().find(e=>e.node===node);
+  return `<tr><td><b>${esc(node)}</b><div class="muted tiny mono">${esc(n.device||'')}</div></td>
+   <td class="num">${n.saved}</td><td class="num">${n.failed}</td><td class="num">${n.done} / ${expTxt}</td>
+   <td>${n.blocked?tag('连接被阻塞','danger'):(last&&last.kind==='error'?tag('有错误','warn'):tag('正常','ok'))}</td>
+   <td class="mono tiny">${esc(last?last.message.slice(0,70):'—')}</td></tr>`;
+ }).join('');
+ const prog=t.kind==='logs'&&ui.pct!==null
+  ?`<div class="row between"><b>总进度</b><span class="mono">${ui.pct}%</span></div><div class="bar-track"><i style="width:${ui.pct}%"></i></div>`
+  :`<div class="row between"><b>进度</b><span class="muted tiny">编译发布任务不提供百分比（后端未填充 nodeExpected）</span></div><div class="bar-track indet"><i></i></div>`;
+ return `<div class="grid g2" style="align-items:start">
+  <div class="stack">
+   ${prog}
+   <table class="tbl"><thead><tr><th>节点</th><th>已保存</th><th>失败</th><th>完成/预期</th><th>状态</th><th>最近事件</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="muted">暂无节点</td></tr>'}</tbody></table>
+   ${t.artifacts?.length?`<div><b>产物（${t.artifacts.length}）</b><div class="plan-list" style="margin-top:6px">${t.artifacts.slice(0,20).map(a=>`<div class="mono tiny">${esc(a)}</div>`).join('')}</div></div>`:''}
+  </div>
+  <div class="stack">
+   <b>事件流（${t.events.length}）</b>
+   <pre class="evlog">${t.events.slice(-60).map(e=>`<span class="${e.kind==='error'?'e':e.kind==='warn'?'w':e.kind==='saved'?'s':''}">${esc(fmtTime(e.t))} [${esc(e.kind)}]${e.node?' '+esc(e.node):''}${e.file?' / '+esc(e.file):''} ${esc(e.message)}</span>`).join('\n')}</pre>
+  </div></div>`;
+}
+function taskFailsHtml(t){
+ const list=failList(t);
+ if(!list.length)return empty('check','这次任务没有错误','所有节点与文件都按计划处理完成。');
+ return `<div class="stack sm">${list.map(f=>`<div class="failrow">
+  <div class="t"><b>${esc(f.device)}${f.file?' / '+esc(f.file):''}</b><small>${esc(f.message)}</small>
+   <small class="muted">${esc(fmtDateTime(f.time))}${f.conn?' · 连接类错误':''}</small></div>
+  <div class="btn-row">${btn('检查连接',`failCheckConn('${esc(t.id)}','${esc(f.node)}')`,'xs','shield')}${btn('查看规则',`failViewRule('${esc(t.id)}','${esc(f.node)}')`,'xs','edit')}</div>
+ </div>`).join('')}</div>`;
+}
+function findHistory(id){return s.taskHistory.find(x=>x.id===id)||null}
+function failCheckConn(taskId,node){
+ const t=s.task&&s.task.id===taskId?s.task:findHistory(taskId);
+ const dev=deviceOfNode(t,node);
+ const i=s.devices.findIndex(d=>d.id===dev);
+ if(i<0)return toast('设备已不存在：'+dev);
+ guardNav(()=>{s.deviceIndex=i;s.deviceTab='conn';s.forget=null;s.page='devices';afterGo();checkDevice(dev)});
+}
+function failViewRule(taskId,node){
+ const t=s.task&&s.task.id===taskId?s.task:findHistory(taskId);
+ if(!t)return;
+ if(t.kind==='logs'&&t.profile){
+  const p=s.profiles.log.find(x=>x.name===t.profile);if(!p)return toast('规则已不存在：'+ruleLabel(t.profile));
+  const ni=p.data.nodes.findIndex(n=>n.alias===node);
+  jumpLogNode(t.profile,Math.max(0,ni));
+  return;
+ }
+ const prof=(t.profiles||[])[0];
+ if(prof){jumpBuildCfg(prof);return}
+ toast('没有可定位的配置');
+}
+function taskHistoryHtml(){
+ if(!s.taskHistory.length)return empty('clock','还没有执行记录','完成一次采集或发布后，这里会保留最近 50 条记录（含产物路径）。');
+ return `<div class="stack sm">${s.taskHistory.map((t,i)=>{
+  const ui=taskUi({...t,nodeProgress:Object.fromEntries((t.nodes||[]).map(n=>[n.node,n])),events:t.events||[]});
+  return `<details class="fold sub" style="margin-top:0"><summary>
+   <span><i class="dot ${ui.cls==='ok'?'ok':ui.cls==='danger'?'danger':'warn'}" style="margin-right:6px"></i>${esc(t.title)} · ${esc(fmtDateTime(t.startedAt))}</span>
+   <span class="muted tiny">${esc(ui.headline)}</span></summary>
+   <div class="in">
+    ${kv([['状态',t.status==='succeeded'?(t.failedCount?`完成，${t.failedCount} 条错误`:'成功'):t.status==='failed'?'失败':'已取消'],['已保存 / 错误',`${t.savedCount} / ${t.failedCount}`],['说明',esc(t.message||'—')],['耗时',((t.endedAt-t.startedAt)/1000).toFixed(1)+' 秒']])}
+    ${(t.nodes||[]).length?`<div style="margin-top:var(--sp-2)"><b>节点</b><div class="plan-list" style="margin-top:6px">${t.nodes.map(n=>`<div><b>${esc(n.node)}</b><span class="grow"></span><span class="muted">已保存 ${n.saved} · 失败 ${n.failed}${n.blocked?' · 连接被阻塞':''}</span></div>`).join('')}</div></div>`:''}
+    ${(t.artifacts||[]).length?`<div style="margin-top:var(--sp-2)"><b>产物路径</b><div class="plan-list" style="margin-top:6px">${t.artifacts.slice(0,12).map(a=>`<div class="mono tiny">${esc(a)}</div>`).join('')}</div></div>`:''}
+    ${t.warning?note('这次任务的事件队列曾溢出，日志可能不完整。','warn'):''}
+   </div></details>`;
+ }).join('')}</div>`;
+}
+</script>
+
+<script>
+/* ============================================================
+   ATLAS v10 · 启动
+   ============================================================ */
+loadLogProfileState();
+render();
+</script>
+</body>
+</html>
+

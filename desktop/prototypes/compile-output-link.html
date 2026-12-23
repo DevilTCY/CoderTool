@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>编译产物关联原型</title>
+<style>
+:root{--ink:#172638;--ink2:#35465a;--muted:#69798b;--accent:#137b72;--accentHover:#0e665f;--accentBg:#e7f4f0;--app:#f3f6f6;--paper:#fff;--line:#e1e8e8;--deep:#132334;--red:#b04446;--amber:#956a25;--amberBg:#fcf4e3}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;color:var(--ink);background:var(--app)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #76bfb3;outline-offset:2px}
+.app{height:100vh;display:grid;grid-template-rows:56px 1fr 32px;grid-template-columns:78px minmax(0,1fr)}
+.appbar{grid-column:1/-1;background:var(--deep);color:#fff;display:flex;align-items:center;gap:14px;padding:0 18px}
+.logo{display:flex;align-items:center;gap:10px}.logo-mark{width:30px;height:30px;border-radius:9px;background:#58d1b6;color:#102e34;display:grid;place-items:center;font-weight:800}
+.logo strong{display:block;font-size:15px}.logo small{display:block;color:#9eafbb;font-size:10px;letter-spacing:1px}
+.rail{background:var(--paper);border-right:1px solid var(--line);padding:12px 6px;display:flex;flex-direction:column;gap:4px}
+.rail button{border:0;background:transparent;border-radius:12px;height:62px;color:#758496;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.rail button.selected{background:#eaf6f2;color:var(--accent);font-weight:700}
+.stage{min-width:0;overflow:auto}.stage-inner{max-width:1480px;margin:0 auto;padding:22px 24px 36px}
+.statusbar{grid-column:1/-1;display:flex;align-items:center;gap:12px;background:#e8eeed;border-top:1px solid #d8e1df;color:#647585;padding:0 16px;font-size:12px}
+h1{font-size:24px;letter-spacing:-.4px;margin:0 0 4px}h2{font-size:18px;margin:0}h3{font-size:15px;margin:0}
+.page-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;margin-bottom:16px}
+.page-header p{margin:0;color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;align-items:start}
+.three{display:grid;grid-template-columns:minmax(280px,.95fr) minmax(240px,.8fr) minmax(320px,1fr);gap:12px;align-items:stretch}
+.surface{background:var(--paper);border:1px solid var(--line);border-radius:13px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.body{padding:16px}.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.file{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--accentBg);color:var(--accent);padding:14px 16px;font-weight:700}
+.row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;background:#f8fbfa;padding:8px 8px 8px 14px;margin-bottom:8px}
+.row button.grow{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:4px 0;color:inherit}
+.row strong,.choice strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small,.choice small{display:block;margin-top:3px;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkbtn{border:0;background:transparent;color:var(--muted);padding:4px 8px;font-size:12px}.linkbtn.danger{color:var(--red)}
+.btn{border:1px solid #d8e2e2;background:var(--paper);color:var(--ink2);border-radius:9px;min-height:36px;padding:8px 14px;font-weight:650}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.sm{min-height:30px;padding:4px 10px;font-size:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0;margin-bottom:12px}
+.field span{font-size:12px;font-weight:700;color:#52677a}
+.field input,.field select,.field textarea{width:100%;border:1px solid #d8e2e2;border-radius:8px;padding:8px 10px;min-height:38px;background:#fff;color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.quiet{color:var(--muted);font-size:12px;line-height:1.5}
+.tag{display:inline-flex;align-items:center;border-radius:6px;background:#f0f4f4;color:#637581;font-size:11px;font-weight:700;padding:3px 7px}
+.tag.ok{background:var(--accentBg);color:var(--accent)}.tag.warn{background:var(--amberBg);color:var(--amber)}
+.choice{display:flex;gap:10px;align-items:center;border:1px solid #e0e8e8;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.choice.selected{border-color:#78bfa9;background:#eef7f4}.choice input{accent-color:var(--accent)}
+.job{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.job.live{border-color:#78bfa9}.job-hd{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;background:#f7faf9;border-bottom:1px solid var(--line)}
+.job.live .job-hd{background:#eef7f4}.job .choice{border:0;border-radius:0;border-bottom:1px solid var(--line);margin:0}
+.job .choice:last-child{border-bottom:0}.cmd{padding:8px 12px;color:var(--muted);font:12px/1.45 Consolas,monospace;background:#fbfcfc}
+.notice{border:1px solid #d8e9e4;background:#eef6f4;color:#41665d;border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.55}
+.notice.warn{background:var(--amberBg);border-color:#f0dfbf;color:#755b2e}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mini div{background:#f4f7f7;border-radius:8px;padding:10px 12px}.mini strong{display:block;font-size:18px}.mini span{font-size:11px;color:var(--muted)}
+.run{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.run small{display:block;color:var(--muted);margin-top:3px}
+.backdrop{position:fixed;inset:0;background:#0d18229c;display:grid;place-items:center;padding:18px;z-index:20}
+.modal{width:min(760px,100%);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border-radius:15px;box-shadow:0 24px 70px #13233455}
+.modal.narrow{width:min(560px,100%)}.mhd{display:flex;justify-content:space-between;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.mbody{padding:16px 18px}.mfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+.x{width:32px;height:32px;border:0;background:transparent;font-size:20px}
+.out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:end;margin-bottom:8px}
+.err{color:var(--red);font-size:12px;margin:0 0 8px}
+pre{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#f7faf9;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
+h4{font-size:13px;margin:16px 0 8px}
+@media(max-width:1100px){.three,.two{grid-template-columns:1fr}.out{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="appbar"><div class="logo"><div class="logo-mark">L</div><div><strong>编译产物关联</strong><small>PROTOTYPE</small></div></div></header>
+  <nav class="rail" aria-label="原型页面">
+    <button type="button" data-act="page" data-page="config">配置</button>
+    <button type="button" data-act="page" data-page="build">编译发布</button>
+  </nav>
+  <main class="stage"><div class="stage-inner" id="stage"></div></main>
+  <footer class="statusbar">原型只在本页演示关联，不会写入 YAML，也不会连接设备。</footer>
+</div>
+<div id="modal"></div>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blanks = command => {
+  const names = [];
+  const seen = new Set();
+  for (const match of String(command).matchAll(/\{\{([^{}]*)\}\}/g)) {
+    const name = match[1].trim();
+    if (!name) return { names: [], error: '编译命令包含无效空位' };
+    if (!seen.has(name)) { seen.add(name); names.push(name); }
+  }
+  return { names, error: '' };
+};
+const fill = (command, values) => String(command).replace(/\{\{([^{}]*)\}\}/g, (token, raw) => {
+  const name = String(raw).trim();
+  return name && Object.hasOwn(values, name) ? values[name] : token;
+});
+let seq = 10;
+const uid = () => 'id' + (++seq);
+const state = {
+  page: 'config',
+  device: '10.2.19.63',
+  project: '/root/ipam',
+  branch: 'release-V300R015B42',
+  tasks: [
+    { id: 'dhcp', workDir: 'app/interface/dhcp', command: 'rm -rf build && make build', outputs: [
+      { name: 'dhcp', path: 'app/interface/dhcp' },
+      { name: 'dhcp-worker', path: 'app/interface/dhcp-worker' }
+    ]},
+    { id: 'ipplus', workDir: 'app/interface/ipplus', command: 'rm -rf build && make build', outputs: [
+      { name: 'ipplus', path: 'app/interface/ipplus' }
+    ]},
+    { id: 'probe', workDir: 'app/interface/probe-interface', command: 'rm -rf build && make VERSION={{版本}}', outputs: [
+      { name: 'probe-interface', path: 'app/interface/probe-interface' }
+    ]}
+  ],
+  node: { device: '10.2.19.71', files: [
+    { name: 'dhcp', stage: '替换文件', path: '/usr/local/appsys/normal/package/dhcp_dhcp/server_ipplus_dhcp', restart: true },
+    { name: 'dhcp-worker', stage: '替换文件', path: '/usr/local/appsys/normal/package/dhcp_dhcp/server_ipplus_dhcp_worker', restart: true },
+    { name: 'ipplus', stage: '替换文件', path: '/usr/local/appsys/normal/package/dhcp_dhcp/server_ipplus', restart: true },
+    { name: 'probe-interface', stage: '替换文件', path: '/usr/local/appsys/normal/package/dhcp_probe/server_ipplus_probe', restart: true }
+  ]},
+  picked: ['dhcp', 'dhcp-worker', 'ipplus'],
+  publishOn: true,
+  dialog: null,
+  note: ''
+};
+const outputs = () => state.tasks.flatMap(task => task.outputs.map(output => ({ ...output, task })));
+const outputByName = name => outputs().find(item => item.name === name);
+const taskTitle = task => task.workDir || task.outputs[0]?.name || '未命名编译';
+const namesOf = task => task.outputs.map(item => item.name).filter(Boolean).join('、') || '尚未添加产物';
+const siblings = name => {
+  const found = outputByName(name);
+  if (!found) return [];
+  return found.task.outputs.map(item => item.name).filter(item => item && item !== name);
+};
+const duplicate = (name, ignoreTask, ignoreIndex) => outputs().some(item => item.name === name && !(item.task.id === ignoreTask && item.task.outputs[ignoreIndex]?.name === name));
+const taskError = task => {
+  const names = task.outputs.map(item => item.name.trim());
+  if (names.some(name => !name)) return '每份产物都要填写文件名称';
+  if (new Set(names).size !== names.length) return '同一条编译命令里的产物名称不能重复';
+  for (let index = 0; index < names.length; index++) {
+    if (outputs().some(item => item.name === names[index] && item.task.id !== task.id)) return `产物名称 ${names[index]} 已在其他编译命令中使用`;
+  }
+  return blanks(task.command).error;
+};
+const runs = () => state.tasks.map(task => {
+  const chosen = task.outputs.filter(item => state.picked.includes(item.name));
+  return { task, chosen, skipped: task.outputs.filter(item => item.name && !state.picked.includes(item.name)) };
+}).filter(item => item.chosen.length);
+function setPath(root, path, value) {
+  const parts = path.split('.');
+  let cur = root;
+  for (let i = 0; i < parts.length - 1; i++) cur = cur[/^\d+$/.test(parts[i]) ? Number(parts[i]) : parts[i]];
+  const last = parts.at(-1);
+  cur[/^\d+$/.test(last) ? Number(last) : last] = value;
+}
+function render() {
+  const active = document.activeElement;
+  const bind = active?.dataset?.bind || '';
+  const caret = active?.selectionStart;
+  document.querySelectorAll('.rail button').forEach(button => button.classList.toggle('selected', button.dataset.page === state.page));
+  document.getElementById('stage').innerHTML = state.page === 'config' ? configPage() : buildPage();
+  document.getElementById('modal').innerHTML = state.dialog ? dialogHtml() : '';
+  if (bind) {
+    const next = document.querySelector(`[data-bind="${CSS.escape(bind)}"]`);
+    if (next) {
+      next.focus();
+      if (typeof caret === 'number' && next.setSelectionRange) next.setSelectionRange(caret, caret);
+    }
+  }
+}
+function configPage() {
+  return `<div class="page-header"><div><h1>编译发布配置</h1><p>一条编译命令对应多份产物。发布文件选择的是产物名称。</p></div></div>
+  <div class="two"><section class="surface"><div class="hd"><h3>配置列表</h3></div><button class="file" type="button">build-10.2.19.63</button></section>
+  <section class="surface"><div class="hd"><div><h3>build-10.2.19.63</h3></div></div><div class="body">
+    <div class="grid"><label class="field"><span>编译设备</span><input data-bind="device" value="${esc(state.device)}"></label><label class="field"><span>项目路径</span><input data-bind="project" value="${esc(state.project)}"></label><label class="field"><span>代码分支</span><input data-bind="branch" value="${esc(state.branch)}"></label></div>
+    <h3>编译命令</h3><p class="quiet">一行是一次编译。产物名称会供给发布配置和编译发布页选择。</p>
+    ${state.tasks.map(task => `<div class="row"><button class="grow" type="button" data-act="edit-task" data-id="${task.id}"><strong>${esc(taskTitle(task))}</strong><small>${esc(namesOf(task))} · ${esc(task.command || '编译命令留空，执行时跳过')}</small></button><button class="linkbtn" type="button" data-act="edit-task" data-id="${task.id}">配置</button></div>`).join('')}
+    <button class="btn sm" type="button" data-act="add-task">添加编译命令</button>
+    <h4>发布目标 · ${esc(state.node.device)}</h4>
+    ${state.node.files.map((file, index) => {
+      const found = outputByName(file.name);
+      const withs = siblings(file.name);
+      const missing = file.name && !found;
+      return `<div class="row"><button class="grow" type="button" data-act="edit-publish" data-index="${index}"><strong>${esc(file.name || '未选择产物')}</strong><small>${missing ? '这份产物已经不在编译命令里' : found ? `来自 ${esc(taskTitle(found.task))}${withs.length ? ' · 同一次编译还有 ' + esc(withs.join('、')) : ''}` : '选择编译产物'}</small></button><button class="linkbtn" type="button" data-act="edit-publish" data-index="${index}">配置</button></div>`;
+    }).join('')}
+    <button class="btn sm" type="button" data-act="add-publish">添加发布文件</button>
+  </div></section></div>`;
+}
+function buildPage() {
+  const plan = runs();
+  const published = state.publishOn ? plan.flatMap(item => item.chosen) : [];
+  const skipped = state.publishOn ? plan.flatMap(item => item.skipped) : outputs().filter(item => !state.picked.includes(item.name));
+  return `<div class="page-header"><div><h1>编译发布</h1><p>勾选产物。同一条编译命令无论勾中几份产物，都只执行一次。</p></div><div><span class="tag dark">${esc(state.device)}</span> <span class="tag">${esc(state.branch)}</span></div></div>
+  <div class="three">
+    <section class="surface"><div class="hd"><h3>选择产物</h3><span class="tag">${state.picked.length} / ${outputs().length}</span></div><div class="body">
+      ${state.tasks.map(task => {
+        const live = task.outputs.some(item => state.picked.includes(item.name));
+        return `<section class="job ${live ? 'live' : ''}"><div class="job-hd"><strong>${esc(taskTitle(task))}</strong><span class="tag ${live ? 'ok' : ''}">${live ? '执行 1 次' : '不执行'}</span></div>
+        ${task.outputs.map(item => `<label class="choice ${state.picked.includes(item.name) ? 'selected' : ''}"><input type="checkbox" data-act="pick" data-name="${esc(item.name)}" ${state.picked.includes(item.name) ? 'checked' : ''}><span><strong>${esc(item.name)}</strong><small>${esc(item.path || '未配置编译目录')}</small></span></label>`).join('')}
+        <div class="cmd">${esc(task.command || '编译命令留空')}</div></section>`;
+      }).join('')}
+    </div></section>
+    <section class="surface"><div class="hd"><h3>发布配置</h3><span class="tag ${state.publishOn ? 'ok' : ''}">${state.publishOn ? '1 份' : '仅编译'}</span></div><div class="body">
+      <label class="choice ${state.publishOn ? 'selected' : ''}"><input type="checkbox" data-act="publish-toggle" ${state.publishOn ? 'checked' : ''}><span><strong>${esc(state.node.device)}</strong><small>${state.node.files.length} 条发布文件，按产物名称对应</small></span></label>
+      <p class="quiet">不勾选发布配置时，命令仍按上面的产物选择执行，但不会覆盖远端文件。</p>
+    </div></section>
+    <section class="surface"><div class="hd"><h3>执行检查</h3></div><div class="body">
+      <div class="mini"><div><strong>${plan.length}</strong><span>编译命令</span></div><div><strong>${published.length}</strong><span>发布产物</span></div><div><strong>${skipped.length}</strong><span>不发布</span></div></div>
+      ${plan.map(item => `<div class="run"><strong>${esc(taskTitle(item.task))}</strong><small>发布 ${esc(item.chosen.map(file => file.name).join('、'))}${item.skipped.length ? ' · 不发布 ' + esc(item.skipped.map(file => file.name).join('、')) : ''}</small></div>`).join('') || '<p class="quiet">还没有勾选产物。</p>'}
+      ${skipped.length && !plan.length ? '' : skipped.length ? `<div class="notice warn" style="margin-top:12px">未勾选的产物不会发布。它们所属的命令只有在同组至少一份产物被勾选时才会执行。</div>` : '<div class="notice" style="margin-top:12px">勾选的产物都会进入发布。</div>'}
+    </div><div class="foot"><span class="quiet">原型不会连接设备</span><button class="btn primary" type="button" data-act="start" ${plan.length ? '' : 'disabled'}>${state.publishOn ? '开始编译与发布' : '开始编译'}</button></div></section>
+  </div>${state.note ? `<div class="notice" style="margin-top:12px">${esc(state.note)}</div>` : ''}`;
+}
+function outputOptions(selected) {
+  return state.tasks.map(task => `<optgroup label="${esc(taskTitle(task))}">${task.outputs.filter(item => item.name).map(item => `<option ${item.name === selected ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}</optgroup>`).join('');
+}
+function dialogHtml() {
+  const dialog = state.dialog;
+  if (dialog.type === 'task') return taskDialog(dialog.draft);
+  if (dialog.type === 'confirm') return confirmDialog(dialog);
+  if (dialog.type === 'publish') return publishDialog(dialog.draft, dialog.index);
+  if (dialog.type === 'start') return startDialog();
+  return '';
+}
+function taskDialog(task) {
+  const error = taskError(task);
+  return `<div class="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-title"><div class="mhd"><div><h2 id="task-title">编译命令</h2><p class="quiet">${esc(namesOf(task))}</p></div><button class="x" type="button" data-act="close" aria-label="关闭">×</button></div>
+  <div class="mbody"><label class="field"><span>编译命令</span><input data-bind="dialog.draft.command" value="${esc(task.command)}" placeholder="可留空，空位写成 {{名称}}"></label><p class="quiet">保存时确认。命令里的空位只填写一次，这一次编译出的全部产物共用填好的命令。</p>
+  <label class="field"><span>命令执行目录</span><input data-bind="dialog.draft.workDir" value="${esc(task.workDir)}" placeholder="相对项目路径，命令在这里运行"></label>
+  <h4>产物</h4>${task.outputs.map((item, index) => `<div class="out"><label class="field"><span>文件名称(编译结果文件名称)</span><input data-bind="dialog.draft.outputs.${index}.name" value="${esc(item.name)}"></label><label class="field"><span>编译目录</span><input data-bind="dialog.draft.outputs.${index}.path" value="${esc(item.path)}"></label><button class="linkbtn danger" type="button" data-act="remove-output" data-index="${index}" ${task.outputs.length === 1 ? 'disabled' : ''}>删除</button></div>`).join('')}
+  ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}<button class="btn sm" type="button" data-act="add-output">添加产物</button></div>
+  <div class="mfoot"><span class="quiet">确认后更新本页草稿</span><button class="btn primary" type="button" data-act="ask-save" ${error ? 'disabled' : ''}>保存</button></div></div></div>`;
+}
+function confirmDialog(dialog) {
+  const parsed = blanks(dialog.draft.command);
+  const values = dialog.values || {};
+  const missing = parsed.names.filter(name => !(values[name] || '').trim());
+  const preview = fill(dialog.draft.command, values).trim();
+  return `<div class="backdrop"><div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="save-title"><div class="mhd"><h2 id="save-title">确认保存编译命令</h2></div><div class="mbody">
+  <p>${esc(taskTitle(dialog.draft))} · ${dialog.draft.outputs.length} 份产物：${esc(namesOf(dialog.draft))}</p>
+  ${parsed.names.map(name => `<label class="field"><span>${esc(name)}</span><input data-bind="dialog.values.${name}" value="${esc(values[name] || '')}"></label>`).join('')}
+  ${preview ? `<p class="quiet">确认后的编译命令</p><pre>${esc(preview)}</pre>` : '<p class="quiet">编译命令留空。执行时跳过这整条命令，产物仍可单独发布。</p>'}
+  ${missing.length ? `<p class="err">请填写空位 ${esc(missing.join('、'))}</p>` : ''}
+  </div><div class="mfoot"><button class="btn" type="button" data-act="back-task">返回修改</button><button class="btn primary" type="button" data-act="commit-task" ${missing.length ? 'disabled' : ''}>确认保存</button></div></div></div>`;
+}
+function publishDialog(file, index) {
+  const found = outputByName(file.name);
+  const withs = siblings(file.name);
+  return `<div class="backdrop"><div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="pub-title"><div class="mhd"><div><h2 id="pub-title">发布文件</h2><p class="quiet">选择一份编译产物</p></div><button class="x" type="button" data-act="close" aria-label="关闭">×</button></div>
+  <div class="mbody"><label class="field"><span>发布文件名称</span><select data-bind="dialog.draft.name"><option value="">选择产物</option>${outputOptions(file.name)}</select></label>
+  <p class="quiet">${found ? `这条产物来自编译命令「${esc(taskTitle(found.task))}」。${withs.length ? '同一次编译还有 ' + esc(withs.join('、')) + '。' : '这条命令目前只有这一份产物。'}` : '先在编译命令里添加产物。'}</p>
+  <label class="field"><span>发布名称(携带发布的绝对路径)</span><input data-bind="dialog.draft.path" value="${esc(file.path)}"></label>
+  </div><div class="mfoot"><button class="btn" type="button" data-act="close">取消</button><button class="btn primary" type="button" data-act="commit-publish" data-index="${index}" ${file.name ? '' : 'disabled'}>保存</button></div></div></div>`;
+}
+function startDialog() {
+  const plan = runs();
+  return `<div class="backdrop"><div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="go-title"><div class="mhd"><h2 id="go-title">确认执行</h2></div><div class="mbody">
+  ${plan.map(item => `<div class="run"><strong>${esc(taskTitle(item.task))} · 执行 1 次</strong><small>${esc(item.task.command || '编译命令留空')}<br>发布 ${esc(item.chosen.map(file => file.name).join('、'))}${item.skipped.length ? ' · 不发布 ' + esc(item.skipped.map(file => file.name).join('、')) : ''}</small></div>`).join('')}
+  <p class="quiet">原型停在确认，不会连接 ${esc(state.device)}。</p></div>
+  <div class="mfoot"><button class="btn" type="button" data-act="close">返回</button><button class="btn primary" type="button" data-act="fake-start">知道了</button></div></div></div>`;
+}
+document.body.addEventListener('input', event => {
+  const el = event.target.closest('[data-bind]');
+  if (!el) return;
+  if (el.dataset.bind.includes('.')) setPath(state, el.dataset.bind, el.value);
+  else state[el.dataset.bind] = el.value;
+  if (state.dialog) render();
+});
+document.body.addEventListener('change', event => {
+  const el = event.target.closest('[data-bind]');
+  if (el && state.dialog) { setPath(state, el.dataset.bind, el.value); render(); }
+});
+document.body.addEventListener('click', event => {
+  const el = event.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'page') { state.page = el.dataset.page; state.dialog = null; state.note = ''; render(); }
+  if (act === 'edit-task') state.dialog = { type: 'task', draft: structuredClone(state.tasks.find(task => task.id === el.dataset.id)) };
+  if (act === 'add-task') state.dialog = { type: 'task', draft: { id: uid(), workDir: '', command: '', outputs: [{ name: '', path: '' }] } };
+  if (act === 'add-output') state.dialog.draft.outputs.push({ name: '', path: '' });
+  if (act === 'remove-output' && state.dialog.draft.outputs.length > 1) state.dialog.draft.outputs.splice(Number(el.dataset.index), 1);
+  if (act === 'ask-save') {
+    const draft = state.dialog.draft;
+    const error = taskError(draft);
+    if (error) return;
+    state.dialog = { type: 'confirm', draft, values: {} };
+  }
+  if (act === 'back-task') state.dialog = { type: 'task', draft: state.dialog.draft };
+  if (act === 'commit-task') {
+    const draft = structuredClone(state.dialog.draft);
+    draft.command = fill(draft.command, state.dialog.values || {}).trim();
+    draft.outputs.forEach(item => { item.name = item.name.trim(); item.path = item.path.trim(); });
+    const index = state.tasks.findIndex(task => task.id === draft.id);
+    if (index >= 0) state.tasks[index] = draft; else state.tasks.push(draft);
+    const live = new Set(outputs().map(item => item.name));
+    state.picked = state.picked.filter(name => live.has(name));
+    state.dialog = null;
+  }
+  if (act === 'edit-publish') state.dialog = { type: 'publish', index: Number(el.dataset.index), draft: structuredClone(state.node.files[Number(el.dataset.index)]) };
+  if (act === 'add-publish') { state.node.files.push({ name: '', stage: '替换文件', path: '', restart: true }); state.dialog = { type: 'publish', index: state.node.files.length - 1, draft: state.node.files.at(-1) }; }
+  if (act === 'commit-publish') { state.node.files[state.dialog.index] = { ...state.node.files[state.dialog.index], ...state.dialog.draft, name: state.dialog.draft.name.trim() }; state.dialog = null; }
+  if (act === 'pick') {
+    const name = el.dataset.name;
+    state.picked = state.picked.includes(name) ? state.picked.filter(item => item !== name) : [...state.picked, name];
+  }
+  if (act === 'publish-toggle') state.publishOn = !state.publishOn;
+  if (act === 'start') state.dialog = { type: 'start' };
+  if (act === 'fake-start') { state.note = '已确认执行计划。原型没有连接设备，也没有修改配置文件。'; state.dialog = null; }
+  if (act === 'close') state.dialog = null;
+  render();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !state.dialog) return;
+  state.dialog = state.dialog.type === 'confirm' ? { type: 'task', draft: state.dialog.draft } : null;
+  render();
+});
+render();
+</script>
+</body>
+</html>

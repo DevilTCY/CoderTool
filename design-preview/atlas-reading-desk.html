@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoderTool · 阅读台 · 编辑子窗口</title>
+<style>
+:root{
+  color-scheme:light;
+  --c-canvas:#eef2f2; --c-surface:#ffffff; --c-inset:#f4f7f6; --c-raised:#f9fbfb;
+  --c-line:#e0e8e7; --c-line-strong:#cdd9d7;
+  --c-ink:#15263a; --c-ink2:#33475b; --c-ink3:#5f7183; --c-ink4:#8b9aa8;
+  --c-brand:#12786f; --c-brand-hover:#0d635c; --c-brand-soft:#e6f4f0; --c-brand-line:#a2d0c3;
+  --c-on-brand:#ffffff;
+  --c-ok-soft:#e6f4f0; --c-ok-ink:#0f6a61; --c-ok-line:#c5e3d9;
+  --c-warn-soft:#fdf3df; --c-warn-ink:#7d5715; --c-warn-line:#ead3a2;
+  --c-danger-soft:#fdeeed; --c-danger-ink:#a53d42; --c-danger-line:#eec6c4;
+  --c-info-soft:#eef4f7; --c-info-ink:#3d5d70; --c-info-line:#d6e2e9;
+  --c-bar:#132334; --c-bar-line:#2c3f52; --c-bar-ink:#e8f1f4; --c-bar-ink2:#9fb1bd;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
+  --r-1:6px; --r-2:9px; --r-3:13px;
+  --fs-11:11px; --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-19:19px; --fs-24:24px;
+  --h-bar:60px; --h-status:26px; --w-rail:74px; --w-index:232px;
+  --shadow-1:0 1px 2px rgba(20,40,50,.05); --shadow-2:0 18px 50px rgba(18,36,48,.22);
+  --focus:#6fbcb0;
+  --ico-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%235f7183' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:var(--fs-13);line-height:1.55;color:var(--c-ink);background:var(--c-canvas);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+*::-webkit-scrollbar{width:8px;height:8px}
+*::-webkit-scrollbar-thumb{background:var(--c-line-strong);border-radius:8px}
+
+#app{height:100vh;min-height:560px;display:grid;grid-template-rows:var(--h-bar) minmax(0,1fr) var(--h-status);grid-template-columns:var(--w-rail) minmax(0,1fr)}
+.bar{grid-column:1/-1;background:var(--c-bar);color:var(--c-bar-ink);display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-5)}
+.brand{display:flex;align-items:center;gap:var(--sp-3)}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:#55d4b6;display:grid;place-items:center;color:#062c28;font-weight:800}
+.brand b{display:block;font-size:var(--fs-16);font-weight:750;letter-spacing:-.3px;line-height:1.2}
+.brand small{display:block;font-size:10px;letter-spacing:1.1px;color:var(--c-bar-ink2);text-transform:uppercase}
+.bar-spacer{flex:1}
+.rail{background:var(--c-surface);border-right:1px solid var(--c-line);display:flex;flex-direction:column;padding:var(--sp-3) 6px;gap:2px}
+.rail-group{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--c-ink4);text-align:center;margin:0 0 2px}
+.rail-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:54px;border:0;background:transparent;border-radius:var(--r-2);color:var(--c-ink3);font-size:10px}
+.rail-item:hover{background:var(--c-inset);color:var(--c-ink)}
+.rail-item[aria-current="page"]{background:var(--c-brand-soft);color:var(--c-brand);font-weight:700}
+.rail-item[aria-current="page"]::before{content:"";position:absolute;left:-6px;top:13px;width:3px;height:28px;background:var(--c-brand);border-radius:0 3px 3px 0}
+.stage{min-width:0;min-height:0;overflow:auto}
+.stage-inner{max-width:1720px;margin:0 auto;padding:var(--sp-4) clamp(var(--sp-4),1.8vw,var(--sp-6)) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3);min-height:100%}
+.statusbar{grid-column:1/-1;display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-4);background:var(--c-inset);border-top:1px solid var(--c-line);color:var(--c-ink3);font-size:var(--fs-11)}
+.statusbar b{font-weight:600;color:var(--c-ink2)}
+.statusbar .grow{flex:1}
+
+.page-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4)}
+.page-hd h1{margin:0;font-size:var(--fs-24);font-weight:750;letter-spacing:-.6px;line-height:1.2}
+.page-hd p{margin:4px 0 0;color:var(--c-ink3);font-size:var(--fs-13)}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--c-brand);margin-bottom:3px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--c-line-strong);border-radius:var(--r-2);background:var(--c-surface);color:var(--c-ink2);font-weight:650;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--c-inset);border-color:var(--c-brand-line)}
+.btn.primary{background:var(--c-brand);border-color:var(--c-brand);color:var(--c-on-brand)}
+.btn.primary:hover:not(:disabled){background:var(--c-brand-hover);border-color:var(--c-brand-hover)}
+.btn.danger{color:var(--c-danger-ink);border-color:var(--c-danger-line);background:transparent}
+.btn.danger:hover:not(:disabled){background:var(--c-danger-soft)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.sm{min-height:28px;padding:0 var(--sp-2);font-size:var(--fs-12);border-radius:var(--r-1)}
+.btn.xs{min-height:24px;padding:0 7px;font-size:var(--fs-11);border-radius:var(--r-1);font-weight:600}
+.btn-row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.btn-row.end{justify-content:flex-end}
+
+.panel{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-3);box-shadow:var(--shadow-1);display:flex;flex-direction:column;min-width:0;min-height:0}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:50px;padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--c-line)}
+.panel-hd h2{margin:0;font-size:var(--fs-14);font-weight:750;letter-spacing:-.15px}
+.panel-hd .sub{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px}
+.panel-bd{padding:var(--sp-4);min-height:0;overflow:auto;flex:1}
+.panel-ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:50px;padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--c-line)}
+.panel-ft .note{font-size:var(--fs-11);color:var(--c-ink3)}
+.grid{display:grid;gap:var(--sp-3);min-height:0;min-width:0;flex:1}
+.g-logs{grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr)}
+.g-build{grid-template-columns:minmax(240px,.78fr) minmax(0,1.35fr) minmax(240px,.72fr)}
+
+.tag{display:inline-flex;align-items:center;min-height:21px;padding:2px 7px;border-radius:var(--r-1);background:var(--c-inset);color:var(--c-ink3);font-size:var(--fs-11);font-weight:650;white-space:nowrap}
+.tag.ok{background:var(--c-ok-soft);color:var(--c-ok-ink)}
+.tag.warn{background:var(--c-warn-soft);color:var(--c-warn-ink)}
+.tag.info{background:var(--c-info-soft);color:var(--c-info-ink)}
+.note{border:1px solid var(--c-info-line);background:var(--c-info-soft);color:var(--c-info-ink);border-radius:var(--r-2);padding:9px var(--sp-3);font-size:var(--fs-12);line-height:1.55}
+.hint{font-size:var(--fs-12);color:var(--c-ink3);margin:0}
+.mono{font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-12);overflow-wrap:anywhere}
+.muted{color:var(--c-ink3)}
+.tiny{font-size:var(--fs-11)}
+.stack{display:flex;flex-direction:column;gap:var(--sp-3)}
+.row{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.picker{height:34px;min-width:180px;padding:0 28px 0 10px;border:1px solid var(--c-line-strong);border-radius:var(--r-2);background:var(--c-surface) var(--ico-chevron) no-repeat right 9px center;font-weight:600;-webkit-appearance:none;appearance:none}
+
+.nodecard{border-bottom:1px solid var(--c-line)}
+.nodecard:last-child{border-bottom:0}
+.nodecard-hd,.nodecard-bd{padding:var(--sp-3) var(--sp-4)}
+.nodecard-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.nodecard-hd b{display:block;font-size:var(--fs-14)}
+.nodecard-hd .meta{font-size:var(--fs-12);color:var(--c-ink3);margin-top:2px}
+.id{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.ico-box{width:34px;height:34px;border-radius:var(--r-2);background:var(--c-inset);color:var(--c-ink3);display:grid;place-items:center;flex:none;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--c-line-strong);background:var(--c-surface);color:var(--c-ink2);font-size:var(--fs-12);font-weight:650}
+.chip.on{background:var(--c-brand-soft);border-color:var(--c-brand-line);color:var(--c-brand)}
+
+.opt{display:flex;align-items:center;gap:var(--sp-3);min-height:48px;padding:var(--sp-2) var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-2);background:var(--c-surface);text-align:left}
+.opt.on{background:var(--c-brand-soft);border-color:var(--c-brand-line)}
+.opt input{accent-color:var(--c-brand);width:16px;height:16px}
+.opt .t{min-width:0;flex:1}
+.opt .t b,.opt .t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .t small{font-size:var(--fs-11);color:var(--c-ink3);margin-top:2px}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:var(--r-2);background:var(--c-inset)}
+.seg button{border:0;border-radius:var(--r-1);padding:6px 10px;background:transparent;color:var(--c-ink3);font-size:var(--fs-12);font-weight:700}
+.seg button.on{background:var(--c-brand-soft);color:var(--c-brand);box-shadow:inset 0 0 0 1px var(--c-brand-line)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-12)}
+table.tbl th{text-align:left;background:var(--c-raised);color:var(--c-ink3);font-size:var(--fs-11);font-weight:700;padding:8px var(--sp-3);border-bottom:1px solid var(--c-line)}
+table.tbl td{padding:8px var(--sp-3);border-bottom:1px solid var(--c-line);vertical-align:top}
+.toast{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);background:var(--c-bar);color:var(--c-bar-ink);border-radius:var(--r-2);padding:8px 14px;font-size:var(--fs-12);z-index:80;box-shadow:var(--shadow-2)}
+
+/* 阅读台：应用内子窗口，不是确认框 */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(19,35,52,.34);display:grid;place-items:center;padding:var(--sp-6)}
+.desk{width:min(1180px,100%);height:min(780px,100%);background:var(--c-surface);border:1px solid var(--c-line-strong);border-radius:var(--r-3);box-shadow:var(--shadow-2);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.desk-hd{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--c-line);background:var(--c-raised)}
+.desk-hd h2{margin:0;font-size:var(--fs-16);font-weight:750;letter-spacing:-.3px}
+.desk-hd p{margin:2px 0 0;font-size:var(--fs-12);color:var(--c-ink3)}
+.desk-x{margin-left:auto;width:32px;height:32px;border:0;border-radius:var(--r-2);background:transparent;color:var(--c-ink3);font-size:18px;line-height:1}
+.desk-x:hover{background:var(--c-inset);color:var(--c-ink)}
+.desk-body{display:grid;grid-template-columns:var(--w-index) minmax(0,1fr);min-height:0}
+.desk-index{border-right:1px solid var(--c-line);background:var(--c-inset);display:flex;flex-direction:column;min-height:0}
+.desk-index header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-3) var(--sp-3) var(--sp-2);font-size:var(--fs-11);font-weight:700;color:var(--c-ink3)}
+.index-scroll{overflow:auto;padding:0 var(--sp-2) var(--sp-3);display:flex;flex-direction:column;gap:2px}
+.index-node{margin:var(--sp-2) var(--sp-2) 2px;font-size:var(--fs-11);font-weight:700;color:var(--c-ink3)}
+.index-item{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-width:0;text-align:left;border:0;border-radius:var(--r-2);background:transparent;padding:7px 10px;color:var(--c-ink2)}
+.index-item:hover{background:var(--c-surface)}
+.index-item.on{background:var(--c-surface);color:var(--c-brand);box-shadow:inset 3px 0 0 var(--c-brand)}
+.index-item b{font-size:var(--fs-13);font-weight:700;overflow-wrap:anywhere}
+.index-item small{font-size:var(--fs-11);color:var(--c-ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.desk-doc{overflow:auto;padding:var(--sp-5) var(--sp-6) var(--sp-6)}
+.doc-block+.doc-block{margin-top:0;padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.doc-kicker{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.doc-kicker h3{margin:0;font-size:var(--fs-19);font-weight:750;letter-spacing:-.4px}
+.doc-kicker h3.minor{font-size:var(--fs-14)}
+.identity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.quiet{border:0;background:none;padding:0;color:var(--c-danger-ink);font-size:var(--fs-12);font-weight:650}
+.quiet:hover{text-decoration:underline}
+.form{display:grid;gap:var(--sp-3)}
+.form.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>span{font-size:var(--fs-12);font-weight:700;color:var(--c-ink2)}
+.field input,.field select,.field textarea{width:100%;min-height:34px;padding:7px 10px;border:1px solid var(--c-line-strong);border-radius:var(--r-2);background:var(--c-surface)}
+.field select{padding-right:28px;background-image:var(--ico-chevron);background-repeat:no-repeat;background-position:right 9px center;-webkit-appearance:none;appearance:none}
+.field textarea{resize:vertical;background:var(--c-inset);font-family:Consolas,"Cascadia Code",monospace;font-size:var(--fs-13);line-height:1.65}
+.field textarea.tall{min-height:120px}
+.field textarea.mid{min-height:64px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--c-brand);box-shadow:0 0 0 3px var(--c-brand-soft);outline:none}
+.field .tip{font-size:var(--fs-11);color:var(--c-ink3)}
+.desk-ft{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--c-line);background:var(--c-surface)}
+.desk-ft .status{font-size:var(--fs-12);color:var(--c-ink3)}
+.confirm-line{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%}
+.confirm-line b{font-size:var(--fs-13)}
+@media (max-width:860px){
+  .g-logs,.g-build,.desk-body,.form.c2,.identity{grid-template-columns:minmax(0,1fr)}
+  .desk{height:100%}
+  .scrim{padding:var(--sp-3)}
+  .desk-index{border-right:0;border-bottom:1px solid var(--c-line);max-height:180px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="desk"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+const BUILTIN = ['ipplus','ipplus_dhcp','ipplus_dhcp_worker'];
+const DEVICES = ['ci-builder','edge-a','edge-b','ops-log'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = v => JSON.parse(JSON.stringify(v));
+const isBuiltin = t => BUILTIN.includes(t);
+
+const saved = {
+  logName: 'operations.log.yaml',
+  nodes: [
+    {alias:'主服务', device:'edge-a', timezone:'Asia/Shanghai', remoteLogDir:'', logs:[
+      {type:'ipplus', directory:'/usr/local/appdata/normal/log', patterns:['*.log','*.log.[0-9]','*.log.*.gz'], timestampRegex:'', timestampLayout:''},
+      {type:'ipplus_dhcp', directory:'/usr/local/appdata/normal/log', patterns:['*.log','*.log.[0-9]','*.log.*.gz'], timestampRegex:'(?P<ts>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)', timestampLayout:'2006-01-02 15:04:05'},
+      {type:'custom-isc', directory:'/var/log', patterns:['dhcpd.log','dhcpd.log.[0-9]'], timestampRegex:'^(?P<ts>[A-Z][a-z]{2}\\s+\\d{1,2}\\s+\\d{2}:\\d{2}:\\d{2})\\s+\\S+\\s+dhcpd', timestampLayout:'Jan _2 15:04:05', localName:'{alias}-{type}-{name}'}
+    ]},
+    {alias:'日志节点', device:'ops-log', timezone:'Asia/Shanghai', remoteLogDir:'/data/remote-log', logs:[
+      {type:'ipplus_dhcp_worker', directory:'/usr/local/appdata/normal/log', patterns:['worker-*.log','worker-*.log.[0-9].gz'], timestampRegex:'', timestampLayout:''}
+    ]}
+  ],
+  builderName: 'release.build.yaml',
+  builder: {
+    device:'ci-builder', projectPath:'/srv/codertool', branch:'main',
+    files:[
+      {name:'agent', path:'bin/agent', workDir:'.', command:'CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=$(git describe --tags --always)" -o bin/agent ./cmd/agent'},
+      {name:'worker', path:'bin/worker', workDir:'./cmd/worker', command:'go build -o bin/worker ./cmd/worker'},
+      {name:'dhcp-parser', path:'bin/dhcp-parser', workDir:'./cmd/parser', command:'go build -ldflags "-X main.build=$(date -u +%Y%m%d%H%M%S)" -o bin/dhcp-parser ./cmd/parser'}
+    ]
+  }
+};
+
+const ui = { page:'logs', picks:new Set(['主服务/ipplus','主服务/ipplus_dhcp']), files:new Set(['agent','worker']), desk:null, toastTimer:0 };
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.hidden = false; el.textContent = msg;
+  clearTimeout(ui.toastTimer);
+  ui.toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+function render(){
+  const page = ui.page === 'logs' ? logsPage() : buildPage();
+  document.getElementById('app').innerHTML = `
+    <header class="bar"><div class="brand"><div class="brand-mark">C</div><div><b>CoderTool</b><small>Atlas · 阅读台原型</small></div></div><div class="bar-spacer"></div></header>
+    <nav class="rail" aria-label="主导航">
+      <div class="rail-group">任务</div>
+      <button type="button" class="rail-item" aria-current="${ui.page==='logs'?'page':'false'}" data-act="page" data-page="logs">采集<br>日志</button>
+      <button type="button" class="rail-item" aria-current="${ui.page==='build'?'page':'false'}" data-act="page" data-page="build">编译<br>发布</button>
+    </nav>
+    <main class="stage"><div class="stage-inner">${page}</div></main>
+    <footer class="statusbar"><span>原型</span><b>阅读台</b><span class="grow"></span><span>子窗口只改当前草稿，保存后回到本页</span></footer>`;
+  renderDesk();
+}
+
+function logsPage(){
+  const cards = saved.nodes.map((n,i) => {
+    const chips = n.logs.map(l => {
+      const key = n.alias+'/'+l.type;
+      const on = ui.picks.has(key);
+      return `<button type="button" class="chip ${on?'on':''}" aria-pressed="${on}" data-act="pick" data-key="${esc(key)}">${esc(l.type)}</button>`;
+    }).join('');
+    return `<article class="nodecard">
+      <div class="nodecard-hd"><div class="id"><div class="ico-box">▣</div><div><b>${esc(n.alias)}</b><div class="meta">${esc(n.device)} · ${n.logs.length} 种日志</div></div></div>
+        <button type="button" class="btn xs" data-act="open-log" data-node="${i}">编辑规则</button></div>
+      <div class="nodecard-bd"><div class="chips">${chips}</div></div>
+    </article>`;
+  }).join('');
+  return `
+    <header class="page-hd"><div><div class="eyebrow">Task / Log collection</div><h1>日志采集</h1><p>选择节点与日志类型，设定时间后启动。规则在子窗口里阅读和修改。</p></div></header>
+    <div class="row between"><div class="row"><label class="muted" for="rule">采集规则</label><select id="rule" class="picker" disabled><option>${esc(saved.logName)} · 默认</option></select></div><div class="row"><span class="tag">${saved.nodes.length} 个节点</span><span class="tag ok">${ui.picks.size} 项日志已选</span></div></div>
+    <div class="grid g-logs">
+      <section class="panel"><div class="panel-hd"><div><h2>节点与日志类型</h2><div class="sub">在这里勾选要采集的类型；规则内容进子窗口阅读</div></div></div><div class="panel-bd" style="padding:0">${cards}</div></section>
+      <section class="panel"><div class="panel-hd"><h2>采集参数</h2></div>
+        <div class="panel-bd"><div class="stack">
+          <div class="seg" role="group" aria-label="时间范围"><button type="button" class="on">最近 1 小时</button><button type="button">6 小时</button><button type="button">24 小时</button></div>
+          <p class="hint">时间、目录和启动仍留在本页。编辑规则不会把这一列挤下去。</p>
+          <div class="note">只能采集规则里已经声明的节点和日志类型。</div>
+        </div></div>
+        <div class="panel-ft"><span class="note">不会连接设备</span><button type="button" class="btn primary" data-act="toast" data-msg="原型只演示编辑窗口">启动采集</button></div>
+      </section>
+    </div>`;
+}
+
+function buildPage(){
+  const b = saved.builder;
+  const files = b.files.map(f => {
+    const on = ui.files.has(f.name);
+    return `<label class="opt ${on?'on':''}"><input type="checkbox" data-act="file" data-name="${esc(f.name)}" ${on?'checked':''}><div class="t"><b>${esc(f.name)}</b><small class="mono">${esc(f.path)}</small></div></label>`;
+  }).join('');
+  return `
+    <header class="page-hd"><div><div class="eyebrow">Task / Build & release</div><h1>编译与发布</h1><p>选择产物和发布目标。编译配置在子窗口里阅读和修改，发布路径仍在本页。</p></div></header>
+    <div class="row between">
+      <div class="row"><label class="muted" for="bcfg">编译配置</label><select id="bcfg" class="picker" disabled><option>${esc(saved.builderName)} · 默认</option></select>
+        <div class="seg" role="group" aria-label="执行模式"><button type="button" class="on">编译并发布</button><button type="button">仅编译</button><button type="button">仅发布</button></div></div>
+      <div class="row"><span class="tag info">编译设备 ${esc(b.device)}</span><span class="tag">分支 ${esc(b.branch)}</span><span class="tag ok">${ui.files.size} 个文件</span></div>
+    </div>
+    <div class="grid g-build">
+      <section class="panel"><div class="panel-hd"><h2>① 编译产物</h2><span class="tag">${ui.files.size} / ${b.files.length}</span></div>
+        <div class="panel-bd"><div class="stack">${files}
+          <div class="btn-row"><button type="button" class="btn sm" data-act="open-build">编辑编译配置</button></div>
+          <p class="hint">设备、目录、分支和构建命令在「编辑编译配置」中修改。</p>
+        </div></div>
+      </section>
+      <section class="panel"><div class="panel-hd"><div><h2>② 发布计划</h2><div class="sub">目标路径仍在本页修改，不进编译配置窗口</div></div></div>
+        <div class="panel-bd" style="padding:0"><table class="tbl"><thead><tr><th>设备</th><th>文件</th><th>发布目标路径</th></tr></thead><tbody>
+          <tr><td><b>edge-a</b></td><td class="mono">agent</td><td class="mono">/opt/codertool/agent</td></tr>
+          <tr><td><b>edge-a</b></td><td class="mono">worker</td><td class="mono">/opt/codertool/worker</td></tr>
+          <tr><td><b>edge-b</b></td><td class="mono">agent</td><td class="mono">/opt/codertool/agent</td></tr>
+        </tbody></table></div>
+      </section>
+      <section class="panel"><div class="panel-hd"><h2>③ 执行检查</h2></div>
+        <div class="panel-bd"><div class="stack"><div class="note">项目目录 <span class="mono">${esc(b.projectPath)}</span><br>分支 ${esc(b.branch)} · ${ui.files.size} 个产物</div><p class="hint">确认无误后再启动。未保存的编译配置不能带入本次执行。</p></div></div>
+        <div class="panel-ft"><span class="note">模拟执行</span><button type="button" class="btn primary" data-act="toast" data-msg="原型只演示编辑窗口">检查并启动</button></div>
+      </section>
+    </div>`;
+}
+
+function openLog(nodeIndex){
+  ui.desk = { kind:'log', node:nodeIndex, type:0, draft:clone(saved.nodes), dirty:false, confirm:false };
+  renderDesk();
+  focusDesk();
+}
+function openBuild(){
+  ui.desk = { kind:'build', file:0, draft:clone(saved.builder), dirty:false, confirm:false };
+  renderDesk();
+  focusDesk();
+}
+function focusDesk(){
+  const el = document.querySelector('.desk');
+  if (el) el.focus();
+}
+
+function renderDesk(){
+  const root = document.getElementById('desk');
+  const d = ui.desk;
+  if (!d){ root.innerHTML = ''; return; }
+  root.innerHTML = d.kind === 'log' ? logDesk(d) : buildDesk(d);
+}
+
+function deskChrome(title, sub, body){
+  const d = ui.desk;
+  const status = d.confirm ? '' : (d.dirty ? '有未保存修改。关闭不会写入配置。' : '已与当前配置一致。');
+  const actions = d.confirm
+    ? `<div class="confirm-line"><b>放弃未保存的修改？</b><div class="btn-row"><button type="button" class="btn sm" data-act="keep">继续编辑</button><button type="button" class="btn sm danger" data-act="discard">放弃并关闭</button></div></div>`
+    : `<span class="status">${status}</span><div class="btn-row"><button type="button" class="btn" data-act="ask-close">${d.dirty?'放弃修改':'关闭'}</button><button type="button" class="btn primary" data-act="save" ${d.dirty?'':'disabled'}>保存</button></div>`;
+  return `<div class="scrim"><div class="desk" role="dialog" aria-modal="true" aria-labelledby="desk-title" tabindex="-1">
+    <header class="desk-hd"><div><h2 id="desk-title">${title}</h2><p>${sub}</p></div>${d.dirty?'<span class="tag warn">未保存</span>':''}<button type="button" class="desk-x" data-act="ask-close" aria-label="关闭">×</button></header>
+    <div class="desk-body">${body}</div>
+    <footer class="desk-ft">${actions}</footer>
+  </div></div>`;
+}
+
+function logDesk(d){
+  const nodes = d.draft;
+  const node = nodes[d.node];
+  const log = node?.logs?.[d.type];
+  const index = nodes.map((n,i) => {
+    const items = n.logs.map((l,j) => `<button type="button" class="index-item ${i===d.node&&j===d.type?'on':''}" data-act="pick-type" data-node="${i}" data-type="${j}"><b>${esc(l.type||'未命名类型')}</b><small>${esc(l.directory||'未填目录')}</small></button>`).join('');
+    return `<div class="index-node">${esc(n.alias||'未命名节点')}</div>${items}`;
+  }).join('');
+  const nodeDoc = node ? `<section class="doc-block">
+      <div class="doc-kicker"><h3 class="minor">节点</h3><button type="button" class="quiet" data-act="remove-node">移除节点</button></div>
+      <div class="identity">
+        ${textField('节点别名','alias',node.alias,'例如 主服务')}
+        ${selectField('关联设备','device',node.device,DEVICES)}
+        ${textField('时区','timezone',node.timezone,'Asia/Shanghai')}
+      </div>
+      ${textField('覆盖日志目录','remoteLogDir',node.remoteLogDir,'留空则用全局目录')}
+    </section>` : '';
+  const typeDoc = !log ? `<p class="hint">这个节点还没有日志类型。可以在左侧添加。</p>` : `
+    <section class="doc-block">
+      <div class="doc-kicker"><h3>${esc(log.type||'未命名类型')}</h3>${isBuiltin(log.type)?'<span class="tag">内置</span>':'<span class="tag warn">自定义</span>'}</div>
+      <div class="form">
+        <div class="form c2">
+          ${textField('类型名称','log.type',log.type,'例如 mylog')}
+          ${textField('日志所在目录','log.directory',log.directory,'/var/log')}
+        </div>
+        ${areaField('文件匹配规则','log.patterns',(log.patterns||[]).join('\n'),'*.log', 'mid', '每行一条。')}
+        ${areaField('时间戳正则','log.timestampRegex',log.timestampRegex,'(?P<ts>…)', 'mid', '用命名组 ts 标出时间。留空表示不按时间截取。')}
+        ${textField('时间戳布局','log.timestampLayout',log.timestampLayout,'2006-01-02 15:04:05')}
+        ${isBuiltin(log.type) ? textField('本地命名模板','', '内置类型固定命名', '', true) : textField('本地命名模板','log.localName', log.localName||'', '{alias}-{type}-{name}')}
+        <div><button type="button" class="quiet" data-act="remove-type">删除此类型</button></div>
+      </div>
+    </section>`;
+  const doc = node ? typeDoc + nodeDoc : `<p class="hint">当前规则还没有节点。</p>`;
+  const body = `<aside class="desk-index"><header><span>节点与类型</span><button type="button" class="btn xs" data-act="add-type">添加类型</button></header><div class="index-scroll">${index}</div></aside><div class="desk-doc">${doc}</div>`;
+  return deskChrome('编辑采集规则', `${esc(saved.logName)} · ${esc(node?.alias||'')} / ${esc(log?.type||'无类型')}`, body);
+}
+
+function buildDesk(d){
+  const b = d.draft;
+  const file = b.files[d.file];
+  const index = b.files.map((f,i) => `<button type="button" class="index-item ${i===d.file?'on':''}" data-act="pick-file" data-file="${i}"><b>${esc(f.name||'未命名')}</b><small class="mono">${esc(f.path||'未填路径')}</small></button>`).join('');
+  const doc = !file ? `<p class="hint">这份配置还没有编译文件。</p>` : `
+    <section class="doc-block">
+      <div class="form">
+        <div class="form c2">
+          ${selectField('编译设备','device',b.device,DEVICES)}
+          ${textField('构建分支','branch',b.branch,'main')}
+        </div>
+        ${textField('项目目录','projectPath',b.projectPath,'/srv/codertool')}
+      </div>
+    </section>
+    <section class="doc-block">
+      <div class="doc-kicker"><h3>${esc(file.name||'未命名产物')}</h3><span class="tag">${esc(file.path||'未填路径')}</span></div>
+      <div class="form">
+        <div class="form c2">
+          ${textField('产物名称','file.name',file.name,'agent')}
+          ${textField('产物路径','file.path',file.path,'bin/agent')}
+        </div>
+        ${textField('工作目录','file.workDir',file.workDir,'.')}
+        ${areaField('构建命令','file.command',file.command,'go build …','tall','与编译机上执行的命令一致。')}
+        <div><button type="button" class="quiet" data-act="remove-file">删除此文件</button></div>
+      </div>
+    </section>`;
+  const body = `<aside class="desk-index"><header><span>编译文件</span><button type="button" class="btn xs" data-act="add-file">添加</button></header><div class="index-scroll">${index}</div></aside><div class="desk-doc">${doc}</div>`;
+  return deskChrome('编辑编译配置', `${esc(saved.builderName)} · ${esc(file?.name||'无文件')}`, body);
+}
+
+function textField(label, path, value, ph, disabled){
+  return `<label class="field"><span>${esc(label)}</span><input ${disabled?'disabled':''} data-path="${esc(path)}" value="${esc(value)}" placeholder="${esc(ph)}"></label>`;
+}
+function selectField(label, path, value, options){
+  return `<label class="field"><span>${esc(label)}</span><select data-path="${esc(path)}">${options.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+}
+function areaField(label, path, value, ph, size, tip){
+  return `<label class="field"><span>${esc(label)}</span><textarea class="${size||''}" data-path="${esc(path)}" placeholder="${esc(ph)}">${esc(value)}</textarea>${tip?`<span class="tip">${esc(tip)}</span>`:''}</label>`;
+}
+
+function currentTarget(){
+  const d = ui.desk;
+  if (!d) return null;
+  if (d.kind==='log') return { node:d.draft[d.node], log:d.draft[d.node]?.logs[d.type] };
+  return { file:d.draft.files[d.file], builder:d.draft };
+}
+
+function writePath(path, value){
+  const d = ui.desk;
+  const cur = currentTarget();
+  if (!cur || !path) return;
+  if (d.kind==='log'){
+    if (path.startsWith('log.')){
+      const key = path.slice(4);
+      if (key==='patterns') cur.log.patterns = value.split('\n');
+      else cur.log[key] = value;
+    } else cur.node[path] = value;
+  } else if (path.startsWith('file.')) cur.file[path.slice(5)] = value;
+  else d.draft[path] = value;
+  d.dirty = true;
+  const tag = document.querySelector('.desk-hd .tag');
+  if (!tag){
+    const sub = document.querySelector('.desk-hd p');
+    sub.insertAdjacentHTML('afterend','<span class="tag warn">未保存</span>');
+  }
+  const status = document.querySelector('.desk-ft .status');
+  if (status) status.textContent = '有未保存修改。关闭不会写入配置。';
+  const save = document.querySelector('[data-act="save"]');
+  if (save) save.disabled = false;
+  const closeBtn = document.querySelector('.desk-ft [data-act="ask-close"]');
+  if (closeBtn) closeBtn.textContent = '放弃修改';
+  const titleSub = document.querySelector('.desk-hd p');
+  if (d.kind==='log' && cur.log) titleSub.textContent = `${saved.logName} · ${cur.node.alias||''} / ${cur.log.type||'无类型'}`;
+  if (d.kind==='build' && cur.file) titleSub.textContent = `${saved.builderName} · ${cur.file.name||'无文件'}`;
+}
+
+document.body.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act==='page'){ if (ui.desk?.dirty){ toast('请先关闭正在编辑的子窗口'); return; } ui.page = btn.dataset.page; ui.desk=null; render(); return; }
+  if (act==='pick'){ const k=btn.dataset.key; ui.picks.has(k)?ui.picks.delete(k):ui.picks.add(k); render(); return; }
+  if (act==='file'){ const n=btn.dataset.name; ui.files.has(n)?ui.files.delete(n):ui.files.add(n); render(); return; }
+  if (act==='open-log'){ openLog(Number(btn.dataset.node)); return; }
+  if (act==='open-build'){ openBuild(); return; }
+  if (act==='toast'){ toast(btn.dataset.msg); return; }
+  if (!ui.desk) return;
+  if (act==='pick-type'){ ui.desk.node=Number(btn.dataset.node); ui.desk.type=Number(btn.dataset.type); ui.desk.confirm=false; renderDesk(); return; }
+  if (act==='pick-file'){ ui.desk.file=Number(btn.dataset.file); ui.desk.confirm=false; renderDesk(); return; }
+  if (act==='add-type'){ const n=ui.desk.draft[ui.desk.node]; if(!n) return; n.logs.push({type:'',directory:n.remoteLogDir||'/var/log',patterns:['*.log'],timestampRegex:'',timestampLayout:'',localName:'{alias}-{type}-{name}'}); ui.desk.type=n.logs.length-1; ui.desk.dirty=true; ui.desk.confirm=false; renderDesk(); return; }
+  if (act==='remove-type'){ const n=ui.desk.draft[ui.desk.node]; n.logs.splice(ui.desk.type,1); ui.desk.type=Math.max(0, ui.desk.type-1); ui.desk.dirty=true; renderDesk(); return; }
+  if (act==='remove-node'){ ui.desk.draft.splice(ui.desk.node,1); ui.desk.node=Math.max(0, ui.desk.node-1); ui.desk.type=0; ui.desk.dirty=true; renderDesk(); return; }
+  if (act==='add-file'){ ui.desk.draft.files.push({name:'new-artifact',path:'bin/new-artifact',workDir:'.',command:'go build -o bin/new-artifact ./cmd/new'}); ui.desk.file=ui.desk.draft.files.length-1; ui.desk.dirty=true; renderDesk(); return; }
+  if (act==='remove-file'){ ui.desk.draft.files.splice(ui.desk.file,1); ui.desk.file=Math.max(0, ui.desk.file-1); ui.desk.dirty=true; renderDesk(); return; }
+  if (act==='keep'){ ui.desk.confirm=false; renderDesk(); return; }
+  if (act==='ask-close'){ askClose(); return; }
+  if (act==='discard'){ ui.desk=null; render(); return; }
+  if (act==='save'){ saveDesk(); return; }
+});
+
+document.body.addEventListener('input', e => {
+  const el = e.target.closest('[data-path]');
+  if (!el || !ui.desk) return;
+  writePath(el.dataset.path, el.value);
+});
+document.body.addEventListener('change', e => {
+  const el = e.target.closest('select[data-path]');
+  if (!el || !ui.desk) return;
+  writePath(el.dataset.path, el.value);
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape' && ui.desk){ e.preventDefault(); askClose(); }
+});
+
+function askClose(){
+  if (!ui.desk.dirty){ ui.desk=null; render(); return; }
+  ui.desk.confirm = true;
+  renderDesk();
+}
+function saveDesk(){
+  if (ui.desk.kind==='log'){
+    saved.nodes = clone(ui.desk.draft);
+    ui.picks = new Set([...ui.picks].filter(k => saved.nodes.some(n => n.logs.some(l => n.alias+'/'+l.type===k))));
+  } else {
+    saved.builder = clone(ui.desk.draft);
+    ui.files = new Set([...ui.files].filter(n => saved.builder.files.some(f => f.name===n)));
+  }
+  ui.desk = null;
+  render();
+  toast('已保存，并回到任务页');
+}
+
+render();
+if (location.hash==='#build'){ ui.page='build'; render(); }
+if (location.hash==='#log-desk') openLog(0);
+if (location.hash==='#build-desk'){ ui.page='build'; render(); openBuild(); }
+</script>
+</body>
+</html>

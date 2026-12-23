@@ -1,0 +1,230 @@
+/* DHCP 报文模拟：按 CoderTool-v12-Atlas-dhcp-session.html 移植的令牌与样式，只作用于本页；前缀重复类名用于压过外壳的全局样式。 */
+.app.atlas .dhcp-v10{color-scheme:light;
+  --c-canvas:#f3f5f5; --c-surface:#ffffff; --c-inset:#f1f4f4; --c-raised:#fafbfb;
+  --c-line:#e3e8e8; --c-line-strong:#d0d9d8;
+  --c-ink:#1b2733; --c-ink2:#3a4855; --c-ink3:#65727e; --c-ink4:#8f9aa4;
+  --c-brand:#12786f; --c-brand-hover:#0d635c; --c-brand-soft:#e6f4f0; --c-brand-line:#a2d0c3;
+  --c-on-brand:#ffffff;
+  --c-ok-soft:#e6f4f0; --c-ok-ink:#0f6a61; --c-ok-line:#c5e3d9;
+  --c-warn-soft:#fdf3df; --c-warn-ink:#7d5715; --c-warn-line:#ead3a2;
+  --c-danger-soft:#fdeeed; --c-danger-ink:#a53d42; --c-danger-line:#eec6c4;
+  --c-info-soft:#eef4f7; --c-info-ink:#3d5d70; --c-info-line:#d6e2e9;
+  --c-bar:rgba(250,251,251,.86); --c-bar-line:#e3e8e8; --c-bar-ink:#1b2733; --c-bar-ink2:#65727e;
+  --c-bar-field:#eef1f1; --c-bar-field-line:transparent;
+  --c-side:#f7f8f8;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
+  --r-1:7px; --r-2:10px; --r-3:14px; --r-pill:999px;
+  --fs-11:12px; --fs-12:12.5px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-19:19px; --fs-24:22px;
+  --h-bar:52px; --h-taskdrawer:min(560px,62vh);
+  --w-rail:196px; --w-rail-min:60px; --h-panel-hd:50px; --h-panel-ft:56px;
+  --shadow-1:0 1px 1px rgba(20,40,50,.04); --shadow-2:0 18px 48px rgba(18,36,48,.16),0 2px 6px rgba(18,36,48,.06);
+  --ease:cubic-bezier(.2,.8,.2,1); --dur:200ms;
+  --focus:#6fbcb0;
+  /* 下拉箭头：data URI 内无法引用 var()，故按主题各给一份，颜色取 --c-ink3 / --c-bar-ink2 */
+  --ico-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%235f7183' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  --ico-chevron-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%239fb1bd' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;font-size:13px;line-height:1.55;color:var(--c-ink)}
+:root[data-theme="dark"] .app.atlas .dhcp-v10{color-scheme:dark;
+  --c-canvas:#0f1a25; --c-surface:#1a2837; --c-inset:#213244; --c-raised:#22364a;
+  --c-line:#2e4255; --c-line-strong:#40586c;
+  --c-ink:#e9f1f4; --c-ink2:#cfdde4; --c-ink3:#a2b4c0; --c-ink4:#7f94a2;
+  --c-brand:#5ccfb4; --c-brand-hover:#6fd9bf; --c-brand-soft:#1d423d; --c-brand-line:#2f7367;
+  --c-on-brand:#062c28;
+  --c-ok-soft:#1d423d; --c-ok-ink:#8fe4cf; --c-ok-line:#2f7367;
+  --c-warn-soft:#3f3723; --c-warn-ink:#f1d08a; --c-warn-line:#7d6a44;
+  --c-danger-soft:#422b33; --c-danger-ink:#f2b3b9; --c-danger-line:#86535d;
+  --c-info-soft:#223544; --c-info-ink:#b6cbd8; --c-info-line:#3d5567;
+  --c-bar:rgba(20,32,44,.86); --c-bar-line:#2a3d50; --c-bar-ink:#e9f1f4; --c-bar-ink2:#93a6b3;
+  --c-bar-field:#22354a; --c-bar-field-line:transparent;
+  --c-side:#152331;
+  --shadow-1:0 1px 2px rgba(0,0,0,.3); --shadow-2:0 12px 36px rgba(0,0,0,.5);
+  --focus:#4fae9f;
+  --ico-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23a2b4c0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  --ico-chevron-bar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2393a6b3' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 button{font: inherit; color: inherit;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 input{font: inherit; color: inherit;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 textarea{font: inherit; color: inherit;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 select{font: inherit; color: inherit;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 button{cursor: pointer;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 button:disabled{cursor: not-allowed; opacity: 0.5;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 svg{flex: 0 0 auto; vertical-align: middle;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :focus-visible{outline: 2px solid var(--focus); outline-offset: 2px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 ::-webkit-scrollbar{width: 8px; height: 8px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 ::-webkit-scrollbar-thumb{background: var(--c-line-strong); border-radius: 8px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 ::-webkit-scrollbar-track{background: transparent;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn{display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 var(--sp-3); border: 1px solid var(--c-line-strong); border-radius: var(--r-2); background: var(--c-surface); color: var(--c-ink2); font-weight: 650; white-space: nowrap; transition: background 0.12s, border-color 0.12s;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn:hover:not(:disabled){background: var(--c-inset); border-color: var(--c-brand-line);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn.ghost{background: transparent; border-color: transparent;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn.ghost:hover:not(:disabled){background: var(--c-inset); border-color: transparent;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn.sm{min-height: 28px; padding: 0 var(--sp-2); font-size: var(--fs-12); border-radius: var(--r-1);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn.xs{min-height: 24px; padding: 0px 7px; font-size: var(--fs-11); border-radius: var(--r-1); font-weight: 600;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn-row{display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .panel{background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-3); box-shadow: var(--shadow-1); display: flex; flex-direction: column; min-width: 0px; min-height: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .panel-hd{display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--h-panel-hd); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--c-line); flex: 0 0 auto;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .panel-hd h2{margin: 0px; font-size: var(--fs-14); font-weight: 680; letter-spacing: -0.15px; display: flex; align-items: center; gap: 6px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .panel-hd .sub{font-size: var(--fs-11); color: var(--c-ink3); margin-top: 2px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .panel-bd{padding: var(--sp-4); min-height: 0px; overflow: auto; flex: 1 1 0%;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .grid{display: grid; gap: var(--sp-3); min-height: 0px; min-width: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .grid.g2-wide{grid-template-columns: minmax(0px, 1.45fr) minmax(300px, 0.85fr);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .grid.fill{flex: 1 1 0%;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .tag{display: inline-flex; align-items: center; gap: 5px; min-height: 21px; padding: 2px 7px; border-radius: var(--r-1); background: var(--c-inset); color: var(--c-ink3); font-size: var(--fs-11); font-weight: 650; white-space: nowrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .tag.info{background: var(--c-info-soft); color: var(--c-info-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .note{border: 1px solid var(--c-info-line); background: var(--c-info-soft); color: var(--c-info-ink); border-radius: var(--r-2); padding: 9px var(--sp-3); font-size: var(--fs-12); line-height: 1.55;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .note.warn{background: var(--c-warn-soft); border-color: var(--c-warn-line); color: var(--c-warn-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .note.danger{background: var(--c-danger-soft); border-color: var(--c-danger-line); color: var(--c-danger-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .hint{font-size: var(--fs-12); color: var(--c-ink3); line-height: 1.6; margin: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .mono{font-family: Consolas, "Cascadia Code", monospace; font-size: var(--fs-12); overflow-wrap: anywhere;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .muted{color: var(--c-ink3);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .tiny{font-size: var(--fs-11);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .stack{display: flex; flex-direction: column; gap: var(--sp-3);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .row{display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .row.between{justify-content: space-between;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .grow{flex: 1 1 0%; min-width: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .form{display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: var(--sp-3);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .form.c3{grid-template-columns: repeat(3, minmax(0px, 1fr));}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .form.c4{grid-template-columns: repeat(4, minmax(0px, 1fr));}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field{display: flex; flex-direction: column; gap: 5px; min-width: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field > span{font-size: var(--fs-12); font-weight: 700; color: var(--c-ink2);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field input{width: 100%; min-width: 0px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--c-line-strong); border-radius: var(--r-2); background-color: var(--c-surface); color: var(--c-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field select{width: 100%; min-width: 0px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--c-line-strong); border-radius: var(--r-2); background-color: var(--c-surface); color: var(--c-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field textarea{width: 100%; min-width: 0px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--c-line-strong); border-radius: var(--r-2); background-color: var(--c-surface); color: var(--c-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field input:focus{border-color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-soft); outline: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field select:focus{border-color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-soft); outline: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field textarea:focus{border-color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-soft); outline: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 select{appearance: none; background-image: var(--ico-chevron); background-repeat: no-repeat; background-position: right 9px center; background-size: 12px 12px; padding-right: 28px; cursor: pointer;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 select:disabled{cursor: not-allowed;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 select option{background: var(--c-surface); color: var(--c-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field select{padding-right: 28px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field select:hover:not(:disabled){border-color: var(--c-brand-line);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .picker{height: 34px; min-height: 34px; min-width: 0px; padding: 0px 28px 0px 10px; border: 1px solid var(--c-line-strong); border-radius: var(--r-2); background-color: var(--c-surface); color: var(--c-ink); font-weight: 600; line-height: 1; appearance: none; cursor: pointer;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .picker:hover:not(:disabled){border-color: var(--c-brand-line); background-color: var(--c-inset);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .picker:focus{border-color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-soft); outline: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field textarea{min-height: 74px; resize: vertical; font-family: Consolas, "Cascadia Code", monospace; font-size: var(--fs-12); line-height: 1.6;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field input:disabled{background: var(--c-inset); color: var(--c-ink3);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .field .tip{font-size: var(--fs-11); color: var(--c-ink3); line-height: 1.5;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .seg{display: inline-flex; gap: 3px; padding: 3px; border-radius: var(--r-2); background: var(--c-inset); max-width: 100%; overflow-x: auto;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .seg button{flex: 0 0 auto; border: 0px; border-radius: var(--r-1); padding: 6px 10px; background: transparent; color: var(--c-ink3); font-size: var(--fs-12); font-weight: 700; white-space: nowrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .seg button:hover:not(.on){color: var(--c-ink); background: var(--c-raised);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .seg button.on{background: var(--c-brand-soft); color: var(--c-brand); box-shadow: inset 0 0 0 1px var(--c-brand-line);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl{width: 100%; border-collapse: collapse; font-size: var(--fs-13);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl th{position: sticky; top: 0px; z-index: 1; text-align: left; background: var(--c-raised); color: var(--c-ink3); font-size: var(--fs-11); font-weight: 700; padding: 8px var(--sp-3); border-bottom: 1px solid var(--c-line); white-space: nowrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl td{padding: 8px var(--sp-3); border-bottom: 1px solid var(--c-line); vertical-align: middle;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl tbody tr:last-child td{border-bottom: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl tbody tr:hover{background: var(--c-inset);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl tbody tr.click{cursor: pointer;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .cell-edit{width: 100%; min-width: 0px; border: 1px solid transparent; border-radius: var(--r-1); background: transparent; padding: 4px 6px; min-height: 28px; font-family: Consolas, "Cascadia Code", monospace; font-size: var(--fs-12);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .cell-edit:hover{border-color: var(--c-line-strong); background: var(--c-surface);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .cell-edit:focus{border-color: var(--c-brand); background: var(--c-surface); box-shadow: 0 0 0 3px var(--c-brand-soft); outline: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl{table-layout: fixed;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl th{padding: 6px 8px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl td{padding: 6px 8px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl th:nth-child(1){width: 76px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl td:nth-child(1){width: 76px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl th:nth-child(2){width: 118px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl td:nth-child(2){width: 118px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl th:nth-child(4){width: 44px; text-align: center;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl td:nth-child(4){width: 44px; text-align: center;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl .picker{width: 100%;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.opt-tbl .cell-edit{width: 100%;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl tbody tr.on td{background: var(--c-brand-soft);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .opt-msg{display: block; font-size: var(--fs-11); line-height: 1.45; margin-top: 3px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .opt-msg:empty{display: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .opt-msg.bad{color: var(--c-danger-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .opt-msg.warn{color: var(--c-warn-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-sec{display: flex; flex-direction: column; gap: var(--sp-2); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--c-line);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-sec:last-child{border-bottom: 0px; padding-bottom: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-sec > h3{display: flex; align-items: center; gap: var(--sp-2); margin: 0px 0px 2px; font-size: var(--fs-14); font-weight: 700; color: var(--c-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-sec > h3 .n{width: 20px; height: 20px; border-radius: var(--r-pill); display: grid; place-items: center; background: var(--c-inset); color: var(--c-ink3); font-size: var(--fs-11); font-weight: 700;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-sub{font-size: var(--fs-11); font-weight: 700; color: var(--c-ink3); margin-top: 2px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-check{display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--c-ink2); cursor: pointer;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-check input{accent-color: var(--c-brand); width: 15px; height: 15px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps{list-style: none; margin: 0px; padding: 0px; border: 1px solid var(--c-line); border-radius: var(--r-2); overflow: hidden;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps li{display: grid; grid-template-columns: 24px minmax(0px, 1fr) minmax(0px, 1.25fr) minmax(0px, 1.15fr) auto; gap: var(--sp-2); align-items: center; padding: 6px var(--sp-2); border-bottom: 1px solid var(--c-line);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps li:last-child{border-bottom: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps li.on{background: var(--c-brand-soft);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps .n{width: 22px; height: 22px; border: 0px; border-radius: var(--r-pill); background: var(--c-inset); color: var(--c-ink2); font-size: var(--fs-11); font-weight: 700; cursor: pointer;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps li.on .n{background: var(--c-brand); color: var(--c-on-brand);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps .picker{width: 100%; height: 30px; min-height: 30px; font-size: var(--fs-12);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-exp{display: flex; align-items: center; gap: 6px; min-width: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-exp .muted{font-size: var(--fs-11); flex: 0 0 auto;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-acts{display: flex; gap: 2px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-layer{display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--c-line); border-radius: var(--r-2); background: var(--c-raised);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-pv-hd{display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-pv-hd .picker{max-width: 220px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-route{display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding: 8px var(--sp-3); border-radius: var(--r-2); background: var(--c-inset);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-route b{font-weight: 650;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .ph{display: inline-block; padding: 0px 5px; border-radius: var(--r-1); border: 1px dashed var(--c-info-line); background: var(--c-info-soft); color: var(--c-info-ink); font-size: var(--fs-11); line-height: 1.6; max-width: 100%; overflow-wrap: anywhere;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-kv td{padding: 5px var(--sp-3);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-kv td:first-child{width: 118px; color: var(--c-ink3); font-size: var(--fs-12);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt{table-layout: fixed;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt th{padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt td{padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt th:nth-child(1){width: 46px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt td:nth-child(1){width: 46px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt th:nth-child(2){width: 104px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt td:nth-child(2){width: 104px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt th:nth-child(4){width: 30%;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt td:nth-child(4){width: 30%;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-opt tr.sub td{background: var(--c-raised);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-hex{color: var(--c-ink3); font-size: var(--fs-11); word-break: break-all;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-layer-pv{display: flex; flex-direction: column; gap: 6px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-warn{list-style: none; margin: 0px; padding: 0px; display: flex; flex-direction: column; gap: 6px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-warn li{display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: var(--r-2); border: 1px solid var(--c-info-line); background: var(--c-info-soft); color: var(--c-info-ink); font-size: var(--fs-12); line-height: 1.55;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-warn li svg{flex: 0 0 auto; margin-top: 2px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-warn li.warn{border-color: var(--c-warn-line); background: var(--c-warn-soft); color: var(--c-warn-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-warn li.danger{border-color: var(--c-danger-line); background: var(--c-danger-soft); color: var(--c-danger-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-ct th{padding: 6px 8px; white-space: nowrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-ct td{padding: 6px 8px; white-space: nowrap;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-ct .dh-ct-act{display: flex; justify-content: flex-end; align-items: center; gap: 6px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-bad{color: var(--c-danger-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-ov{display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--c-brand-line); border-radius: var(--r-2); background: var(--c-raised);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .kicker{font-size: var(--fs-11); font-weight: 700; color: var(--c-ink3); margin-bottom: 6px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold{border: 1px solid var(--c-line); border-radius: var(--r-2); overflow: hidden; margin-top: var(--sp-2);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold > summary{list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 9px var(--sp-3); background: var(--c-raised); cursor: pointer; font-size: var(--fs-13); font-weight: 650;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold > summary::-webkit-details-marker{display: none;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold > summary::after{content: "⌄"; color: var(--c-ink3); font-size: var(--fs-14); line-height: 1;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold[open] > summary{border-bottom: 1px solid var(--c-line);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold[open] > summary::after{content: "⌃";}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 details.fold > .in{padding: var(--sp-3);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .plan-list{border: 1px solid var(--c-line); border-radius: var(--r-2); max-height: 190px; overflow: auto;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .plan-list > div{display: flex; gap: var(--sp-3); align-items: center; padding: 8px var(--sp-3); border-bottom: 1px solid var(--c-line); font-size: var(--fs-12);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .plan-list > div:last-child{border-bottom: 0px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .plan-list > div > b{flex: 0 0 auto; white-space: nowrap;}
+/* 外壳全局样式会改写原型依赖的浏览器默认值，这里按原型还原；:where 让上面的原型规则仍然优先。 */
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(.panel){margin-bottom:0;overflow:visible}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(.field){margin-bottom:0}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(button){appearance:auto;min-height:auto;margin:0;padding:1px 6px}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(input[type="checkbox"],input[type="radio"]){margin:3px 3px 3px 4px;font-weight:400;background-color:transparent}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(label){font-weight:inherit}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(.mono,.muted){line-height:inherit;font-weight:inherit}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(summary){color:inherit}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(table,tbody,thead,tr,td,th){text-align:start}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(select:disabled){opacity:.7}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .danger{color:var(--c-danger-ink)!important}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 :where(input,textarea)::placeholder{color:#757575}
+@media (max-width: 760px){
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-steps li{grid-template-columns: 24px minmax(0px, 1fr) minmax(0px, 1fr);}
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-exp{grid-column: 2 / -1;}
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-acts{grid-column: 2 / -1;}
+}
+@media (max-width: 1080px){
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .grid.g2-wide{grid-template-columns: minmax(0px, 1fr);}
+}
+@media (max-width: 820px){
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .form{grid-template-columns: minmax(0px, 1fr);}
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .form.c3{grid-template-columns: minmax(0px, 1fr);}
+ .app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .form.c4{grid-template-columns: minmax(0px, 1fr);}
+}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 fieldset.dh-fieldset{border:0;margin:0;padding:0;min-width:0}
+/* 执行结果 */
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn.primary{background: var(--c-brand); border-color: var(--c-brand); color: var(--c-on-brand);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .btn.primary:hover:not(:disabled){background: var(--c-brand-hover); border-color: var(--c-brand-hover);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .tag.ok{background: var(--c-ok-soft); color: var(--c-ok-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .tag.warn{background: var(--c-warn-soft); color: var(--c-warn-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .tag.danger{background: var(--c-danger-soft); color: var(--c-danger-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-run-tbl{max-height: 360px; overflow: auto; border: 1px solid var(--c-line); border-radius: var(--r-2);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 table.tbl.dh-run td .tag + .tag{margin-left: 4px;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-log{max-height: 260px; overflow: auto; font-family: Consolas, "Cascadia Code", monospace; font-size: var(--fs-11); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-log .warn{color: var(--c-warn-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 .dh-log .error{color: var(--c-danger-ink);}
+.app.atlas .dhcp-v10.dhcp-v10.dhcp-v10 [hidden]{display: none !important;}

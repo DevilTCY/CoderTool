@@ -1,0 +1,2060 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-scale="100">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoderTool · Apple 设计语言 · 桌面端优化版</title>
+<style>
+/* ============================================================
+   CoderTool · Apple 设计语言重构
+   交互方式、信息架构、DOM 结构与脚本与项目现有页面完全一致，
+   本层仅重定义视觉：中性色阶、系统蓝、大圆角、材质、柔和分层阴影、
+   SF 系字体与大标题层级、更克制的留白。
+   平台形态为 Windows 桌面应用，不引入 macOS 桌面外壳或新交互。
+   ============================================================ */
+:root{
+  --bg:#f5f5f7; --surface:#ffffff; --surface-2:rgba(255,255,255,.84); --bg-sunk:#ececef;
+  --sidebar:rgba(250,250,252,.76); --line:rgba(0,0,0,.085); --line-strong:rgba(0,0,0,.16); --line-soft:rgba(0,0,0,.055);
+  --ink:#1d1d1f; --ink-2:#333336; --ink-3:#6e6e73; --ink-4:#86868b;
+  --accent:#0071e3; --accent-soft:#e8f2ff; --accent-line:#b9d8ff;
+  --ok:#248a3d; --ok-soft:#e7f5ec; --amber:#a25a00; --amber-soft:#fff2e0;
+  --hot:#d70015; --hot-soft:#ffeceb;
+  --shadow:0 1px 2px rgba(0,0,0,.035),0 8px 24px rgba(0,0,0,.045);
+  --shadow-pop:0 24px 64px rgba(18,22,32,.20),0 2px 8px rgba(18,22,32,.08);
+  --r-card:18px; --r-ctl:11px; --r-pill:999px;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#161617; --surface:#1f1f21; --surface-2:rgba(40,40,43,.88); --bg-sunk:#29292c;
+  --sidebar:rgba(28,28,30,.78); --line:rgba(255,255,255,.11); --line-strong:rgba(255,255,255,.21); --line-soft:rgba(255,255,255,.07);
+  --ink:#f5f5f7; --ink-2:#e2e2e6; --ink-3:#a1a1a6; --ink-4:#8e8e93;
+  --accent:#0a84ff; --accent-soft:#102c49; --accent-line:#1e4c7c;
+  --ok:#30d158; --ok-soft:#12301c; --amber:#ff9f0a; --amber-soft:#38280d;
+  --hot:#ff453a; --hot-soft:#3b1d1b;
+  --shadow:0 1px 2px rgba(0,0,0,.20),0 8px 24px rgba(0,0,0,.22);
+  --shadow-pop:0 24px 64px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{font-size:14px;background:var(--bg)}
+body{margin:0;height:100vh;overflow:hidden;color:var(--ink);background:
+  radial-gradient(980px 660px at 6% -6%,rgba(0,113,227,.055),transparent 66%),
+  radial-gradient(820px 600px at 98% 104%,rgba(110,130,190,.075),transparent 70%),
+  var(--bg);
+  font:400 .93rem/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  letter-spacing:.01em;-webkit-font-smoothing:antialiased}
+[data-theme="dark"] body{background:
+  radial-gradient(980px 660px at 6% -6%,rgba(10,132,255,.10),transparent 66%),
+  radial-gradient(820px 600px at 98% 104%,rgba(90,70,160,.10),transparent 70%),
+  var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{display:block}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:14px;height:14px}.ico.lg{width:20px;height:20px}
+.mono{font-family:"SF Mono","Cascadia Code",Consolas,"Liberation Mono",monospace}
+.muted{color:var(--ink-4)}.dim{color:var(--ink-3)}
+.hint{font-size:.79rem;color:var(--ink-4);line-height:1.6}
+.nowrap{white-space:nowrap}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);height:100vh;transition:grid-template-columns .24s cubic-bezier(.22,.8,.28,1)}
+.app.collapsed{grid-template-columns:68px minmax(0,1fr)}
+.sidebar{display:flex;flex-direction:column;min-height:0;background:var(--sidebar);border-right:1px solid var(--line);
+  backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%)}
+.brandrow{height:64px;flex:none;display:flex;align-items:center;gap:11px;padding:0 18px;border-bottom:1px solid var(--line-soft)}
+.mark{width:32px;height:32px;flex:none;border-radius:10px;background:linear-gradient(150deg,#3d9dff,#0060c9);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,113,227,.26)}
+.mark svg{width:18px;height:18px;stroke-width:2}
+.brandtext{min-width:0;flex:1}
+.brandtext b{display:block;font-size:1.12rem;font-weight:680;letter-spacing:-.55px;line-height:1.2}
+.brandtext small{display:block;font-size:.68rem;color:var(--ink-4);letter-spacing:.1px}
+.ver{flex:none;font-size:.64rem;font-weight:650;color:var(--ink-4);background:var(--bg-sunk);border:1px solid var(--line-soft);border-radius:6px;padding:2px 6px}
+.nav{flex:1;min-height:0;overflow-y:auto;padding:16px 10px 10px}
+.nav-label{font-size:.68rem;font-weight:620;letter-spacing:.2px;color:var(--ink-4);padding:0 12px;margin:18px 0 7px}
+.nav-label:first-child{margin-top:2px}
+.navitem{position:relative;width:100%;display:flex;align-items:center;gap:11px;min-height:38px;padding:8px 12px;margin:3px 0;
+  border:0;border-radius:11px;background:transparent;color:var(--ink-3);text-align:left;font-size:.89rem;font-weight:480;white-space:nowrap;
+  transition:background .16s,color .16s}
+.navitem:hover{background:var(--bg-sunk);color:var(--ink)}
+.navitem.active{background:var(--accent-soft);color:var(--accent);font-weight:650;box-shadow:inset 0 0 0 1px var(--accent-line)}
+.navitem.active::before{display:none}
+.navitem .ico{width:17px;height:17px}
+.navitem .navtxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.navitem .navbadge{font-size:.67rem;font-weight:700;background:var(--hot-soft);color:var(--hot);border-radius:var(--r-pill);padding:2px 7px}
+.collapsed .navtxt,.collapsed .navbadge,.collapsed .nav-label,.collapsed .brandtext,.collapsed .ver,.collapsed .sidefoot .sf-text{display:none}
+.collapsed .brandrow{padding:0 18px}.collapsed .navitem{justify-content:center;padding:8px 0}
+.collapsed .navitem.active::before{display:none}
+.sidefoot{flex:none;border-top:1px solid var(--line-soft);padding:14px 18px}
+.sf-line{display:flex;align-items:center;gap:9px;font-size:.74rem;color:var(--ink-3)}
+.sf-line + .sf-line{margin-top:9px}
+.sf-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 3px var(--ok-soft)}
+.collapsed .sidefoot{padding:14px 0;display:grid;place-items:center}
+
+.main{display:grid;grid-template-rows:64px minmax(0,1fr) auto;min-width:0;height:100vh}
+.topbar{display:flex;align-items:center;gap:10px;padding:0 28px;background:var(--surface-2);border-bottom:1px solid var(--line-soft);
+  backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--ink-4);white-space:nowrap}
+.crumb b{color:var(--ink);font-weight:640}
+.iconbtn{width:34px;height:34px;flex:none;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink-3);display:grid;place-items:center;transition:background .16s,color .16s}
+.iconbtn:hover{background:var(--bg-sunk);color:var(--ink)}
+.iconbtn.bordered{border-color:var(--line);background:var(--surface)}
+.search{flex:1;max-width:440px;height:36px;display:flex;align-items:center;gap:9px;padding:0 12px;margin:0 auto;
+  border:1px solid transparent;border-radius:11px;background:var(--bg-sunk);color:var(--ink-4)}
+.search:focus-within{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:.85rem}
+.search input::placeholder{color:var(--ink-4)}
+.search kbd{font:.69rem/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink-4);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px 6px;white-space:nowrap}
+.env{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);font-size:.79rem;font-weight:580;white-space:nowrap}
+.env .ico{width:14px;height:14px;color:var(--ok)}
+.topstat{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-pill);background:var(--ok-soft);color:var(--ok);font-size:.72rem;font-weight:650;white-space:nowrap}
+.topstat .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.avatar{width:32px;height:32px;flex:none;border-radius:50%;border:0;background:linear-gradient(150deg,#5aa9ff,#0060c9);color:#fff;display:grid;place-items:center;font-size:.74rem;font-weight:700;box-shadow:0 2px 8px rgba(0,113,227,.22)}
+.bell{position:relative}.bell::after{content:"";position:absolute;right:7px;top:6px;width:6px;height:6px;border-radius:50%;background:var(--hot);border:1.5px solid var(--surface)}
+
+.scroll{overflow:auto;min-height:0;padding:28px 32px 40px;scrollbar-width:thin}
+.page{display:none;max-width:1480px;margin:0 auto}
+.page.active{display:block;animation:pagein .26s cubic-bezier(.22,.8,.28,1)}
+@keyframes pagein{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}
+.pagehead h1{margin:0 0 6px;font-size:2rem;font-weight:700;letter-spacing:-1.2px;line-height:1.2}
+.pagehead .sub{font-size:.87rem;color:var(--ink-3);line-height:1.55}
+.headtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+/* ---------- components ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);min-width:0}
+.card + .card{margin-top:16px}
+.cardhd{min-height:52px;display:flex;align-items:center;gap:10px;padding:13px 20px;border-bottom:1px solid var(--line-soft)}
+.cardhd h2{margin:0;font-size:.98rem;font-weight:650;letter-spacing:-.2px}
+.cardhd .spacer{flex:1}
+.cardhd .sub{font-size:.75rem;color:var(--ink-4)}
+.cardbd{padding:20px}
+.cardbd.tight{padding:14px 20px}
+.stepnum{width:23px;height:23px;flex:none;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:.7rem;font-weight:750}
+.sec-label{font-size:.76rem;font-weight:650;color:var(--ink-3);letter-spacing:.1px;margin:0 0 11px}
+.sec-label:not(:first-child){margin-top:20px}
+.divider{height:1px;background:var(--line-soft);margin:16px 0}
+.grid{display:grid;gap:16px;min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-main{grid-template-columns:minmax(0,1.62fr) minmax(290px,.9fr)}
+.g-res{grid-template-columns:210px minmax(0,1fr) 300px}
+.g-settings{grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr)}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.row.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:8px 14px;
+  border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface);color:var(--ink);
+  font-size:.82rem;font-weight:560;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.03);
+  transition:background .16s,transform .16s,box-shadow .16s}
+.btn:hover{background:var(--bg-sunk)}
+.btn:active{transform:translateY(1px)}
+.btn .ico{width:14px;height:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(0,113,227,.22)}
+.btn.primary:hover{filter:brightness(1.07);background:var(--accent)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--accent);box-shadow:none}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn.danger{color:var(--hot);border-color:var(--accent-line);background:var(--hot-soft);box-shadow:none}
+.btn.danger:hover{background:var(--hot);color:#fff;border-color:var(--hot)}
+.btn.sm{min-height:28px;padding:5px 10px;font-size:.76rem;border-radius:9px}
+.btn.icon{min-width:34px;padding:7px}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:var(--r-pill);background:var(--bg-sunk);color:var(--ink-3);font-size:.71rem;font-weight:620;white-space:nowrap}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--amber-soft);color:var(--amber)}
+.badge.hot{background:var(--hot-soft);color:var(--hot)}
+.badge.info{background:var(--accent-soft);color:var(--accent)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:.76rem;color:var(--ink-3);white-space:nowrap}
+.chip.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent);font-weight:650}
+
+.field{min-width:0}
+.field > label{display:block;font-size:.76rem;font-weight:600;color:var(--ink-2);margin:0 0 7px}
+.input,.select,textarea.input{width:100%;min-height:38px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface);color:var(--ink);font-size:.85rem;outline:0}
+.input::placeholder{color:var(--ink-4)}
+.input:focus,.select:focus,textarea.input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+textarea.input{min-height:78px;resize:vertical;line-height:1.6}
+.select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink-4) 50%),linear-gradient(135deg,var(--ink-4) 50%,transparent 50%);background-position:calc(100% - 16px) 16px,calc(100% - 11px) 16px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fgrid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.segment{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg-sunk)}
+.segment button{border:0;background:transparent;border-radius:9px;padding:6px 13px;font-size:.77rem;color:var(--ink-3);white-space:nowrap;transition:background .16s,color .16s}
+.segment button.on{background:var(--surface);color:var(--ink);font-weight:640;box-shadow:0 1px 3px rgba(0,0,0,.11)}
+.steps{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 6px;overflow-x:auto}
+.step{display:flex;align-items:center;gap:8px;padding:13px 15px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink-4);font-size:.83rem;font-weight:500;white-space:nowrap;transition:background .16s,color .16s}
+.step:hover{color:var(--ink)}
+.step.on{color:var(--accent);font-weight:650;border-color:var(--accent)}
+.step .n{width:20px;height:20px;border-radius:50%;background:var(--bg-sunk);display:grid;place-items:center;font-size:.67rem;font-weight:750}
+.step.on .n{background:var(--accent);color:#fff}
+
+.table{width:100%;border-collapse:collapse;font-size:.82rem}
+.table th{text-align:left;background:transparent;color:var(--ink-4);font-size:.72rem;font-weight:600;letter-spacing:.2px;padding:10px 14px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.table td{border-top:1px solid var(--line-soft);padding:12px 14px;vertical-align:middle}
+.table tbody tr{cursor:pointer}
+.table tbody tr:hover td{background:var(--accent-soft)}
+.table tbody tr.sel td{background:var(--accent-soft)}
+.table tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.table td .tiny{display:block;font-size:.71rem;color:var(--ink-4);margin-top:2px}
+.tablewrap{overflow:auto}
+.kv{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:.82rem}
+.kv:last-child{border:0}
+.kv > span{color:var(--ink-4)}
+.kv > b{font-weight:620;text-align:right;overflow-wrap:anywhere}
+.check{width:17px;height:17px;flex:none;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);display:grid;place-items:center;font-size:.7rem;color:#fff}
+.check.on,.check.part{background:var(--accent);border-color:var(--accent)}
+.check.on::after{content:"✓";font-weight:900}
+.check.part::after{content:"—";font-weight:900}
+.checkline{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line-soft);font-size:.84rem;cursor:pointer}
+.checkline:last-child{border:0}
+.checkline:hover{color:var(--accent)}
+.checkline .st{margin-left:auto;font-size:.72rem;color:var(--ink-4)}
+.bar{height:6px;border-radius:6px;background:var(--bg-sunk);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:6px;background:var(--accent)}
+.notice{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--accent-line);border-radius:12px;background:var(--accent-soft);color:var(--ink-2);font-size:.79rem;line-height:1.6}
+.notice.warn{background:var(--amber-soft);border-color:var(--amber-soft);color:var(--amber)}
+.notice .ico{margin-top:2px;color:var(--accent)}
+.notice.warn .ico{color:var(--amber)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:11px;padding:48px 20px;color:var(--ink-3)}
+.empty .cir{width:64px;height:64px;border-radius:20px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.empty .cir .ico{width:28px;height:28px}
+.empty b{color:var(--ink);font-size:.98rem;font-weight:650}
+.empty p{margin:0;max-width:340px;font-size:.8rem;line-height:1.7}
+.list{display:flex;flex-direction:column;gap:4px}
+.listitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:1px solid transparent;border-radius:10px;background:transparent;text-align:left;font-size:.83rem;transition:background .16s}
+.listitem:hover{background:var(--bg-sunk)}
+.listitem.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:640}
+.listitem .ico{width:15px;height:15px}
+.listitem .cnt{margin-left:auto;font-size:.7rem;color:var(--ink-4)}
+.listitem.on .cnt{color:var(--accent)}
+.listitem small{display:block;font-size:.7rem;font-weight:400;color:var(--ink-4);margin-top:2px}
+.listitem.on small{color:var(--accent)}
+
+/* ---------- dashboard visuals ---------- */
+.hero{display:flex;align-items:center;gap:18px;padding:22px 26px;border:1px solid var(--line);border-radius:20px;
+  background:linear-gradient(118deg,#eaf3ff 0%,#ffffff 60%,#f5f5f7 100%);box-shadow:var(--shadow);margin-bottom:20px}
+[data-theme="dark"] .hero{background:linear-gradient(118deg,#11253c 0%,#1f1f21 60%,#19191b 100%);border-color:var(--line)}
+.hero .hc{flex:1;min-width:0}
+.hero h2{margin:0 0 5px;font-size:1.62rem;font-weight:700;letter-spacing:-.8px}
+.hero p{margin:0;font-size:.83rem;color:var(--ink-3)}
+[data-theme="dark"] .hero p{color:var(--ink-2)}
+.hero .clock{text-align:right;flex:none}
+.hero .clock b{display:block;font:700 1.7rem/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;letter-spacing:-1px}
+.hero .clock span{font-size:.72rem;color:var(--ink-4)}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.stat{position:relative;padding:18px 20px;overflow:hidden}
+.stat .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat .lab{font-size:.78rem;color:var(--ink-3);font-weight:550}
+.stat .ic{width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.stat .ic.ok{background:var(--ok-soft);color:var(--ok)}
+.stat .ic.warn{background:var(--amber-soft);color:var(--amber)}
+.stat .ic.hot{background:var(--hot-soft);color:var(--hot)}
+.stat .num{font-size:2.1rem;font-weight:700;letter-spacing:-1.4px;line-height:1.15;margin:10px 0 3px}
+.stat .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.72rem;color:var(--ink-4)}
+.stat .trend{font-weight:700;color:var(--ok)}
+.stat .trend.down{color:var(--hot)}
+.spark{width:74px;height:26px;color:var(--accent);opacity:.9}
+.spark polyline{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.spark.ok{color:var(--ok)}.spark.hot{color:var(--hot)}
+.quickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.quick{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:left;width:100%;
+  transition:transform .18s cubic-bezier(.22,.8,.28,1),box-shadow .18s,border-color .18s}
+.quick:hover{transform:translateY(-2px);border-color:var(--accent-line);box-shadow:0 10px 26px rgba(0,113,227,.10)}
+.quick .qi{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.quick .qi.b{background:var(--ok-soft);color:var(--ok)}
+.quick .qi.c{background:var(--amber-soft);color:var(--amber)}
+.quick b{display:block;font-size:.87rem;font-weight:620}
+.quick small{display:block;font-size:.73rem;color:var(--ink-4);margin-top:3px}
+.quick .arw{margin-left:auto;color:var(--ink-4)}
+.donutwrap{display:flex;align-items:center;gap:18px}
+.donut{position:relative;width:118px;height:118px;flex:none;border-radius:50%;background:conic-gradient(var(--accent) 0 100%,var(--bg-sunk) 100% 100%)}
+.donut::after{content:"";position:absolute;inset:17px;border-radius:50%;background:var(--surface)}
+.donut > div{position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center}
+.donut b{font-size:1.55rem;font-weight:700;line-height:1;letter-spacing:-.6px}
+.donut span{font-size:.7rem;color:var(--ink-4)}
+.legend{display:flex;flex-direction:column;gap:8px;flex:1;font-size:.78rem}
+.legend div{display:flex;align-items:center;gap:7px}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.legend i.off{background:var(--bg-sunk)}
+.legend b{margin-left:auto}
+.loadrow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:.79rem}
+.loadrow .nm{width:74px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loadrow .bar{flex:1}
+.loadrow .pct{width:34px;text-align:right;color:var(--ink-4)}
+.bars{display:flex;align-items:flex-end;gap:7px;height:112px;padding-top:8px;border-bottom:1px solid var(--line)}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;align-items:center;height:100%}
+.bars .b i{display:block;width:100%;max-width:17px;border-radius:4px 4px 0 0;background:var(--accent);opacity:.86}
+.bars .b i.hot{background:var(--hot);opacity:.72}
+.bars .b small{font-size:.62rem;color:var(--ink-4);white-space:nowrap}
+.axis{display:flex;justify-content:space-between;font-size:.66rem;color:var(--ink-4);margin-top:7px}
+
+/* ---------- console ---------- */
+.console{flex:none;background:var(--surface-2);border-top:1px solid var(--line);
+  backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%)}
+.consolehead{height:38px;display:flex;align-items:center;gap:10px;padding:0 28px}
+.consolehead .t{display:flex;align-items:center;gap:7px;font-size:.77rem;font-weight:620;color:var(--ink-2)}
+.consolehead .t .ico{color:var(--accent)}
+.consolehead .cnt{font-size:.71rem;color:var(--ink-4)}
+.consolehead .sp{flex:1}
+.consolebody{display:none;height:126px;overflow:auto;padding:10px 28px 14px;border-top:1px solid var(--line-soft);font:.74rem/1.75 "SF Mono","Cascadia Code",Consolas,monospace;color:var(--ink-3);background:var(--surface)}
+.console.open .consolebody{display:block}
+.consolebody .ln{white-space:nowrap}
+.consolebody .tm{color:var(--ink-4);margin-right:10px}
+.consolebody .lv{font-weight:800;margin-right:8px;color:var(--accent)}
+.consolebody .lv.ok{color:var(--ok)}.consolebody .lv.warn{color:var(--amber)}.consolebody .lv.hot{color:var(--hot)}
+
+/* ---------- overlays · 不透明材质，避免背后内容透出 ---------- */
+.mask{position:fixed;inset:0;z-index:60;background:rgba(18,22,32,.38);display:none}
+.mask.show{display:block}
+.cmd{position:fixed;z-index:70;top:76px;left:50%;transform:translateX(-50%);width:min(580px,calc(100vw - 32px));max-height:70vh;overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow-pop),0 0 0 100vmax rgba(18,22,32,.16);display:none}
+.cmd.show{display:block}
+.cmdhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line-soft)}
+.cmdhead input{flex:1;border:0;outline:0;background:transparent;font-size:.98rem}
+.cmdhead kbd{font-size:.68rem;color:var(--ink-4);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+.cmdlist{padding:8px}
+.cmdgroup{font-size:.68rem;font-weight:650;letter-spacing:.4px;color:var(--ink-4);padding:9px 9px 5px}
+.cmditem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border:0;border-radius:10px;background:transparent;text-align:left;font-size:.85rem}
+.cmditem .ico{color:var(--accent)}
+.cmditem small{margin-left:auto;font-size:.72rem;color:var(--ink-4)}
+.cmditem:hover,.cmditem.cur{background:var(--accent-soft);color:var(--accent)}
+.cmdempty{padding:26px;text-align:center;font-size:.82rem;color:var(--ink-4)}
+.modal{position:fixed;z-index:70;top:50%;left:50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 32px));
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow-pop),0 0 0 100vmax rgba(18,22,32,.18);display:none}
+.modal.show{display:block}
+.modal h3{margin:0;padding:18px 22px;border-bottom:1px solid var(--line-soft);font-size:1.08rem;font-weight:670;letter-spacing:-.3px}
+.modal .mbody{padding:20px 22px;font-size:.85rem;line-height:1.75;color:var(--ink-2)}
+.modal .mfoot{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line-soft);background:var(--bg-sunk);border-radius:0 0 20px 20px}
+.drawer{position:fixed;z-index:70;top:0;right:0;bottom:0;width:min(410px,92vw);background:var(--surface);border-left:1px solid var(--line);
+  box-shadow:var(--shadow-pop);transform:translateX(101%);transition:transform .26s cubic-bezier(.22,.8,.28,1);display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.drawerhead{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--line-soft)}
+.drawerhead b{font-size:1.05rem;font-weight:670;letter-spacing:-.3px}
+.drawerbody{flex:1;overflow:auto;padding:20px}
+.drawertabs{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line-soft)}
+.drawertabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:9px 13px;font-size:.82rem;color:var(--ink-3)}
+.drawertabs button.on{color:var(--accent);border-color:var(--accent);font-weight:650}
+.noteitem{display:flex;gap:11px;padding:13px 0;border-bottom:1px solid var(--line-soft)}
+.noteitem .ni{width:30px;height:30px;flex:none;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.noteitem b{font-size:.83rem;font-weight:620}
+.noteitem p{margin:3px 0 0;font-size:.77rem;color:var(--ink-3);line-height:1.6}
+.noteitem time{display:block;font-size:.68rem;color:var(--ink-4);margin-top:5px}
+.brief h4{margin:20px 0 8px;font-size:.9rem;font-weight:650}
+.brief h4:first-child{margin-top:0}
+.brief ul{margin:0;padding-left:18px;font-size:.8rem;color:var(--ink-3);line-height:1.9}
+.brief strong{color:var(--ink)}
+.brief .tagline{display:inline-block;padding:3px 9px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);font-size:.68rem;font-weight:700}
+.toasts{position:fixed;z-index:90;right:20px;bottom:56px;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.toast{display:flex;align-items:center;gap:10px;max-width:400px;padding:12px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-pop);font-size:.82rem;animation:slidein .22s cubic-bezier(.22,.8,.28,1)}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.toast .ico{color:var(--ok)}
+.toast.warn .ico{color:var(--amber)}
+.toast.hot .ico{color:var(--hot)}
+.toast button{border:0;background:transparent;color:var(--ink-4);padding:0 2px}
+.pop{position:fixed;z-index:65;min-width:196px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-pop);display:none}
+.pop.show{display:block}
+.pop button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border:0;border-radius:9px;background:transparent;text-align:left;font-size:.82rem}
+.pop button:hover{background:var(--accent-soft);color:var(--accent)}
+.pop .sep{height:1px;background:var(--line-soft);margin:5px 0}
+.preview-flag{position:fixed;z-index:40;left:50%;bottom:9px;transform:translateX(-50%);font-size:.66rem;color:var(--ink-4);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px 11px;opacity:.72;pointer-events:none}
+
+/* ---------- responsive · 保持原有断点与栅格行为 ---------- */
+@media(max-width:1180px){
+  .g-main{grid-template-columns:minmax(0,1fr) 280px}
+  .g-res{grid-template-columns:190px minmax(0,1fr) 270px}
+  .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quickgrid{grid-template-columns:1fr}
+  .topstat{display:none}
+}
+@media(max-width:940px){
+  .app{grid-template-columns:68px minmax(0,1fr)}
+  .brandtext,.ver,.nav-label,.navtxt,.navbadge,.sidefoot .sf-text{display:none}
+  .brandrow{padding:0 18px}.navitem{justify-content:center}
+  .g-main,.g-res,.g-settings,.g2,.g3,.fgrid,.fgrid.c3{grid-template-columns:minmax(0,1fr)}
+  .scroll{padding:20px 18px 32px}
+  .topbar{padding:0 14px;gap:8px}
+  .crumb,.env{display:none}
+}
+@media(max-height:700px){.hero{padding:16px 20px}.scroll{padding-top:18px}}
+body.reduce *,body.reduce *::before,body.reduce *::after{transition:none!important;animation:none!important}
+
+/* ============================================================
+   V2 · 视觉精修 + 时间范围选择器
+   只追加规则，不改动任何既有组件的结构与行为。
+   ============================================================ */
+
+/* ---------- 视觉精修 ---------- */
+:focus-visible{outline:3px solid var(--accent-line);outline-offset:2px}
+.card{transition:box-shadow .22s cubic-bezier(.22,.8,.28,1),border-color .22s}
+.card:hover{box-shadow:0 2px 4px rgba(0,0,0,.035),0 14px 34px rgba(0,0,0,.065)}
+[data-theme="dark"] .card:hover{box-shadow:0 2px 4px rgba(0,0,0,.22),0 14px 34px rgba(0,0,0,.30)}
+.badge{box-shadow:inset 0 0 0 1px rgba(0,0,0,.035)}
+[data-theme="dark"] .badge{box-shadow:inset 0 0 0 1px rgba(255,255,255,.075)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{box-shadow:0 3px 10px rgba(0,113,227,.20)}
+[data-theme="dark"] .btn.primary{box-shadow:0 3px 10px rgba(10,132,255,.22)}
+.navitem.active{box-shadow:inset 0 0 0 1px var(--accent-line),0 3px 10px rgba(0,113,227,.09)}
+[data-theme="dark"] .navitem.active{box-shadow:inset 0 0 0 1px var(--accent-line),0 3px 10px rgba(10,132,255,.14)}
+.stepnum{border-radius:50%;background:var(--accent);color:#fff;box-shadow:0 3px 9px rgba(0,113,227,.26);letter-spacing:0}
+[data-theme="dark"] .stepnum{box-shadow:0 3px 9px rgba(10,132,255,.28)}
+.hero{position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-70px;top:-110px;width:290px;height:290px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,113,227,.13),transparent 68%);pointer-events:none}
+[data-theme="dark"] .hero::after{background:radial-gradient(circle,rgba(10,132,255,.16),transparent 68%)}
+.hero > *{position:relative;z-index:1}
+.table tbody tr{transition:background .15s}
+.scroll::-webkit-scrollbar,.consolebody::-webkit-scrollbar,.cmdlist::-webkit-scrollbar,.drawerbody::-webkit-scrollbar,.dt-pop::-webkit-scrollbar{width:10px;height:10px}
+.scroll::-webkit-scrollbar-thumb,.consolebody::-webkit-scrollbar-thumb,.cmdlist::-webkit-scrollbar-thumb,.drawerbody::-webkit-scrollbar-thumb,.dt-pop::-webkit-scrollbar-thumb{
+  background:rgba(120,120,128,.34);border:3px solid transparent;background-clip:padding-box;border-radius:10px}
+.scroll::-webkit-scrollbar-thumb:hover,.consolebody::-webkit-scrollbar-thumb:hover{background:rgba(120,120,128,.55);background-clip:padding-box}
+.listitem{transition:background .15s,color .15s}
+.kv{font-variant-numeric:tabular-nums}
+
+/* 指标卡趋势图沿用基底自带的小折线，不重复注入 */
+
+/* ---------- 采集时间范围 ---------- */
+.sec-hint{font-weight:450;color:var(--ink-4);font-size:.71rem;margin-left:6px}
+.range-quick{display:flex;flex-wrap:wrap;gap:3px;width:fit-content;max-width:100%;padding:3px;
+  border:1px solid var(--line);border-radius:12px;background:var(--bg-sunk)}
+.range-quick button{border:0;background:transparent;border-radius:9px;padding:6px 12px;font-size:.77rem;
+  color:var(--ink-3);white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s;min-width:48px}
+.range-quick button:hover{color:var(--ink);background:rgba(255,255,255,.55)}
+[data-theme="dark"] .range-quick button:hover{background:rgba(255,255,255,.07)}
+.range-quick button.on{background:var(--surface);color:var(--ink);font-weight:680;box-shadow:0 1px 4px rgba(0,0,0,.13)}
+[data-theme="dark"] .range-quick button.on{box-shadow:0 1px 4px rgba(0,0,0,.42)}
+.range-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:11px}
+.range-live,.range-dur{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--ink-3);
+  background:var(--bg-sunk);border-radius:var(--r-pill);padding:4px 11px;font-variant-numeric:tabular-nums}
+.range-live .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.range-dur{color:var(--accent);background:var(--accent-soft);font-weight:620}
+.range-toolbar .btn{margin-left:auto}
+.range-fields{margin-top:15px}
+.field > label em{font-style:normal;font-weight:450;color:var(--ink-4);font-size:.69rem;margin-left:5px}
+.dt-field{display:flex;align-items:stretch;gap:8px}
+.dt-trigger{flex:1;min-width:0;display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 12px;
+  border:1px solid var(--line-strong);border-radius:var(--r-ctl);background:var(--surface);
+  text-align:left;cursor:pointer;transition:border-color .16s,box-shadow .16s}
+.dt-trigger:hover{border-color:var(--accent)}
+.dt-trigger:focus-visible{border-color:var(--accent)}
+.dt-trigger > .ico:first-child{color:var(--accent)}
+.dt-trigger .dt-val{flex:1;min-width:0;font-size:.85rem;font-weight:620;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dt-trigger .chev{color:var(--ink-4)}
+.dt-nowbtn{flex:none;min-width:56px;border:1px solid var(--accent-line);border-radius:var(--r-ctl);
+  background:var(--accent-soft);color:var(--accent);font-size:.77rem;font-weight:650;cursor:pointer;
+  transition:background .16s,transform .14s}
+.dt-nowbtn:hover{background:var(--accent);color:#fff}
+.dt-nowbtn:active{transform:translateY(1px)}
+.range-err{margin-top:9px;display:flex;align-items:center;gap:7px;font-size:.76rem;color:var(--hot);
+  background:var(--hot-soft);border-radius:10px;padding:8px 12px}
+.range-err[hidden]{display:none}
+.range-err .ico{width:14px;height:14px}
+
+/* ---------- 日期时间选择器 ---------- */
+.dt-mask{position:fixed;inset:0;z-index:88;background:rgba(18,22,32,.18);display:none}
+.dt-mask.show{display:block}
+.dt-pop{position:fixed;z-index:89;width:304px;max-height:min(660px,calc(100vh - 16px));overflow:auto;
+  border:1px solid var(--line);border-radius:18px;background:var(--surface);
+  box-shadow:var(--shadow-pop),0 0 0 100vmax rgba(18,26,45,.05);display:none}
+.dt-pop.show{display:block;animation:dtin .18s cubic-bezier(.22,.8,.28,1)}
+@keyframes dtin{from{opacity:0;transform:translateY(-5px) scale(.985)}to{opacity:1;transform:none}}
+.dt-head{display:flex;align-items:center;gap:8px;padding:14px 16px 12px;border-bottom:1px solid var(--line-soft)}
+.dt-head b{font-size:.88rem;font-weight:680}
+.dt-head .dt-live{margin-left:auto;font-size:.68rem;color:var(--ink-4);font-variant-numeric:tabular-nums}
+.dt-head .dt-x{border:0;background:transparent;color:var(--ink-4);padding:2px;line-height:0;cursor:pointer}
+.dt-head .dt-x .ico{width:15px;height:15px}
+.dt-body{padding:13px 16px 6px}
+.dt-ym{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.dt-sel{min-width:0;flex:1;height:32px;padding:5px 8px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg-sunk);color:var(--ink);font-size:.79rem;font-weight:620;outline:0}
+.dt-sel:focus{border-color:var(--accent)}
+.dt-nav{width:30px;height:30px;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--surface);
+  color:var(--ink-3);font-size:1.05rem;line-height:1;cursor:pointer}
+.dt-nav:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.dt-week,.dt-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.dt-week span{text-align:center;font-size:.67rem;color:var(--ink-4);padding:3px 0 6px;font-weight:600}
+.dt-days button{height:32px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);
+  font-size:.77rem;cursor:pointer;transition:background .13s,color .13s;font-variant-numeric:tabular-nums}
+.dt-days button:hover{background:var(--accent-soft);color:var(--accent)}
+.dt-days button.dim{color:var(--ink-4);opacity:.5}
+.dt-days button.today{box-shadow:inset 0 0 0 1px var(--accent-line)}
+.dt-days button.on{background:var(--accent);color:#fff;font-weight:700;box-shadow:0 3px 8px rgba(0,113,227,.25)}
+.dt-divider{height:1px;background:var(--line-soft);margin:12px 0}
+.dt-tlabel{font-size:.7rem;color:var(--ink-4);font-weight:620;margin-bottom:7px}
+.dt-time{display:flex;align-items:flex-end;gap:5px}
+.dt-time label{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:.66rem;color:var(--ink-4);text-align:center}
+.dt-time input{width:100%;height:34px;padding:4px 2px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg-sunk);color:var(--ink);font-size:.86rem;font-weight:650;text-align:center;
+  font-variant-numeric:tabular-nums;outline:0;appearance:textfield}
+.dt-time input::-webkit-outer-spin-button,.dt-time input::-webkit-inner-spin-button{appearance:none;margin:0}
+.dt-time input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.dt-time .colon{padding-bottom:9px;color:var(--ink-4);font-weight:700}
+.dt-preview{margin-top:11px;padding:9px 12px;border-radius:10px;background:var(--accent-soft);color:var(--accent);
+  font-size:.79rem;font-weight:680;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.dt-foot{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;padding:11px 16px 15px;
+  background:var(--surface);border-top:1px solid var(--line-soft);border-radius:0 0 18px 18px}
+.dt-foot .grow{flex:1}
+
+@media(max-width:940px){
+  .range-toolbar .btn{margin-left:0}
+  .dt-pop{width:min(304px,calc(100vw - 20px))}
+}
+
+/* ============================================================
+   桌面端窗口外壳（Windows 应用，不是网页）
+   标题栏 + 窗口控制按钮 + 任务栏 + 窗口状态
+   ============================================================ */
+body{padding:0 10px 48px;background:
+  radial-gradient(1100px 720px at 8% 0%,rgba(0,113,227,.10),transparent 62%),
+  radial-gradient(900px 620px at 96% 100%,rgba(110,130,190,.16),transparent 70%),
+  var(--bg)}
+[data-theme="dark"] body{background:
+  radial-gradient(1100px 720px at 8% 0%,rgba(10,132,255,.12),transparent 62%),
+  radial-gradient(900px 620px at 96% 100%,rgba(90,70,160,.14),transparent 70%),
+  var(--bg)}
+html{background:var(--bg)}
+html[data-theme="dark"]{background:var(--bg)}
+.titlebar{position:fixed;z-index:55;top:0;left:10px;right:10px;height:38px;display:grid;
+  grid-template-columns:1fr auto 1fr;align-items:center;padding:0 0 0 12px;
+  border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;
+  background:var(--surface-2);backdrop-filter:blur(26px) saturate(180%);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);box-shadow:var(--shadow);user-select:none}
+.tb-left{display:flex;align-items:center;gap:9px;min-width:0}
+.tb-mark{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(150deg,#3d9dff,#0060c9);color:#fff}
+.tb-mark .ico{width:13px;height:13px;stroke-width:2.2}
+.tb-left b{font-size:.79rem;font-weight:680;letter-spacing:-.2px}
+.tb-ver{font-size:.62rem;color:var(--ink-4);background:var(--bg-sunk);border-radius:5px;padding:1px 6px}
+.tb-title{font-size:.76rem;color:var(--ink-3);font-weight:560;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.tb-caps{display:flex;justify-self:end;height:100%}
+.cap{width:46px;height:100%;border:0;background:transparent;color:var(--ink-3);
+  display:grid;place-items:center;cursor:pointer;transition:background .14s,color .14s}
+.cap svg{width:11px;height:11px;stroke:currentColor;stroke-width:1.5;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+.cap:hover{background:rgba(0,0,0,.065);color:var(--ink)}
+[data-theme="dark"] .cap:hover{background:rgba(255,255,255,.09)}
+.cap.close:hover{background:#e81123;color:#fff}
+.app{height:calc(100vh - 86px);margin-top:38px;
+  border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;
+  overflow:hidden;box-shadow:0 18px 48px rgba(18,22,32,.14)}
+[data-theme="dark"] .app{box-shadow:0 18px 48px rgba(0,0,0,.45)}
+.main{height:100%}
+.preview-flag{bottom:56px}
+.taskbar{position:fixed;z-index:50;bottom:0;left:0;right:0;height:48px;display:flex;
+  align-items:center;justify-content:center;border-top:1px solid var(--line);
+  background:var(--surface-2);backdrop-filter:blur(26px) saturate(180%);
+  -webkit-backdrop-filter:blur(26px) saturate(180%)}
+.tb-center{display:flex;align-items:center;gap:8px}
+.taskicon{position:relative;width:38px;height:38px;border:1px solid var(--line);border-radius:11px;
+  background:linear-gradient(150deg,#3d9dff,#0060c9);color:#fff;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,113,227,.24);transition:transform .14s,box-shadow .14s}
+.taskicon:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,113,227,.32)}
+.taskicon .ico{width:19px;height:19px;stroke-width:2}
+.taskicon::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);
+  width:16px;height:3px;border-radius:2px;background:var(--accent);opacity:0;transition:opacity .16s}
+body:not(.win-min):not(.win-closed) .taskicon::after{opacity:1}
+.tb-tray{position:absolute;right:18px;top:0;height:100%;display:flex;align-items:center;gap:10px;
+  color:var(--ink-3);font-size:.72rem;font-variant-numeric:tabular-nums}
+.tb-tray .ico{width:14px;height:14px;color:var(--ok)}
+.win-sheet{position:fixed;inset:0 0 48px;z-index:54;display:none;place-items:center;padding:20px}
+body.win-min .win-sheet,body.win-closed .win-sheet{display:grid}
+.ws-card{width:min(400px,calc(100vw - 32px));padding:26px 28px;text-align:center;
+  border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow-pop)}
+.ws-mark{width:52px;height:52px;margin:0 auto 14px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#3d9dff,#0060c9);color:#fff;box-shadow:0 6px 18px rgba(0,113,227,.25)}
+.ws-mark .ico{width:26px;height:26px;stroke-width:2}
+.ws-card h3{margin:0 0 7px;font-size:1.05rem;font-weight:680}
+.ws-card p{margin:0 0 18px;font-size:.8rem;color:var(--ink-3);line-height:1.7}
+body.win-max{padding:0 0 48px}
+body.win-max .titlebar{left:0;right:0;border-radius:0;border-left:0;border-right:0}
+body.win-max .app{border-radius:0;border-left:0;border-right:0}
+body.win-min .app,body.win-min .titlebar,
+body.win-closed .app,body.win-closed .titlebar{display:none}
+@media(max-width:940px){
+  .tb-title{display:none}
+  .titlebar{grid-template-columns:1fr auto}
+}
+@media(max-height:620px){
+  .ws-card{padding:18px 22px}
+}
+
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M8 5 3 12l5 7M16 5l5 7-5 7M13 4l-2 16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-2 3.4-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2h-4v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1-2-3.4.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H4.7v-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1 2-3.4.1.1a1.6 1.6 0 0 0 1.8.3 1.6 1.6 0 0 0 1-1.5V3.4h4v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1 2 3.4-.1.1a1.6 1.6 0 0 0-.3 1.8 1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3ZM12 9v5M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8V4Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 1-1.5 1.4-1.5 2.5M12 17h.01"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l3 3v15H4V3h1Z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4ZM14 6l4 4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<header class="titlebar" id="titlebar">
+  <div class="tb-left">
+    <span class="tb-mark"><svg class="ico"><use href="#i-logo"/></svg></span>
+    <b>CoderTool</b><span class="tb-ver">v1.8</span>
+  </div>
+  <div class="tb-title" id="winTitle">工作台 — CoderTool</div>
+  <div class="tb-caps">
+    <button class="cap" data-win="min" title="最小化" aria-label="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button class="cap" data-win="zoom" id="capZoom" title="最大化" aria-label="最大化"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+    <button class="cap close" data-win="close" title="关闭" aria-label="关闭"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </div>
+</header>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brandrow">
+      <div class="mark"><svg class="ico"><use href="#i-logo"/></svg></div>
+      <div class="brandtext"><b>CoderTool</b><small>远程运维工作台</small></div>
+      <span class="ver">v1.8</span>
+    </div>
+    <nav class="nav" id="nav" aria-label="主导航"></nav>
+    <div class="sidefoot">
+      <div class="sf-line"><span class="sf-dot"></span><span class="sf-text">已连接本地后端</span></div>
+      <div class="sf-line"><svg class="ico sm"><use href="#i-server"/></svg><span class="sf-text">2 台设备 · 本次会话</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="iconbtn" data-action="toggle-sidebar" title="折叠 / 展开侧栏"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <div class="crumb"><span id="crumbGroup">概览</span><svg class="ico sm"><use href="#i-chev"/></svg><b id="crumb">工作台</b></div>
+      <div class="search" id="searchbox"><svg class="ico sm"><use href="#i-search"/></svg><input id="globalSearch" placeholder="搜索功能、设备、配置、任务、接口…" autocomplete="off" aria-label="全局搜索"><kbd>Ctrl K</kbd></div>
+      <div class="grow" style="flex:1"></div>
+      <button class="env" data-action="env-menu" title="切换环境"><svg class="ico"><use href="#i-server"/></svg><span id="envName">本地环境</span><svg class="ico sm"><use href="#i-chevd"/></svg></button>
+      <span class="topstat"><span class="dot"></span>已连接</span>
+      <button class="iconbtn bordered" data-action="toggle-theme" title="切换明暗主题"><svg class="ico" id="themeIcon"><use href="#i-moon"/></svg></button>
+      <button class="iconbtn bell" data-action="notifications" title="通知"><svg class="ico"><use href="#i-bell"/></svg></button>
+      <button class="iconbtn" data-action="open-notes" title="优化说明与交互清单"><svg class="ico"><use href="#i-help"/></svg></button>
+      <button class="avatar" data-action="user-menu" title="账户">CT</button>
+    </header>
+
+    <div class="scroll" id="scroll">
+<!-- ========== 01 工作台 ========== -->
+<section class="page active" id="p-dashboard">
+  <div class="hero">
+    <div class="hc"><h2>你好，admin</h2><p>欢迎使用 CoderTool 远程运维工作台，当前为 <b id="heroEnv">本地环境</b> · 仅展示本次会话的真实状态，指标含演示趋势线</p></div>
+    <div class="clock"><b id="heroClock">16:50</b><span id="heroDate">2026 年 11 月 13 日 · 星期五</span></div>
+  </div>
+  <div class="statgrid">
+    <div class="card stat"><div class="top"><span class="lab">设备总数</span><span class="ic"><svg class="ico"><use href="#i-server"/></svg></span></div><div class="num">2</div><div class="foot"><span>统一设备库</span><svg class="spark" viewBox="0 0 74 26" preserveAspectRatio="none"><polyline points="0,20 12,18 24,19 36,14 48,15 60,10 74,9"/></svg></div></div>
+    <div class="card stat"><div class="top"><span class="lab">SSH 就绪</span><span class="ic ok"><svg class="ico"><use href="#i-link"/></svg></span></div><div class="num">0 <span style="font-size:1rem;color:var(--ink-4)">/ 2</span></div><div class="foot"><span>所有设备</span><svg class="spark ok" viewBox="0 0 74 26" preserveAspectRatio="none"><polyline points="0,22 12,20 24,20 36,18 48,16 60,12 74,10"/></svg></div></div>
+    <div class="card stat"><div class="top"><span class="lab">配置实例</span><span class="ic"><svg class="ico"><use href="#i-file"/></svg></span></div><div class="num">35</div><div class="foot"><span>四类配置可复用实例</span><svg class="spark" viewBox="0 0 74 26" preserveAspectRatio="none"><polyline points="0,22 12,19 24,20 36,13 48,14 60,8 74,6"/></svg></div></div>
+    <div class="card stat"><div class="top"><span class="lab">待处理任务</span><span class="ic hot"><svg class="ico"><use href="#i-alert"/></svg></span></div><div class="num">0</div><div class="foot"><span>未完成任务</span><svg class="spark hot" viewBox="0 0 74 26" preserveAspectRatio="none"><polyline points="0,8 12,12 24,10 36,16 48,15 60,21 74,22"/></svg></div></div>
+  </div>
+  <div class="grid g-main">
+    <div class="stack">
+      <div class="card">
+        <div class="cardhd"><span class="stepnum">1</span><h2>最近任务</h2><span class="sub">仅显示最近 4 条 · 本次会话</span><span class="spacer"></span><button class="btn sm ghost" data-nav="tasks">查看全部 <svg class="ico sm"><use href="#i-chev"/></svg></button></div>
+        <div class="tablewrap"><table class="table"><thead><tr><th>任务名称</th><th>类型</th><th>目标节点</th><th>状态</th><th>开始时间</th><th></th></tr></thead><tbody>
+          <tr data-nav="tasks"><td><b>日志采集</b><span class="tiny mono">capture-task-3</span></td><td><span class="badge info">日志采集</span></td><td class="mono">node-0</td><td><span class="badge info"><span class="dot"></span>运行中</span></td><td class="dim">08:45:37</td><td><button class="btn sm ghost" data-action="copy-id" data-value="capture-task-3">复制 ID</button></td></tr>
+          <tr data-nav="tasks"><td><b>日志采集</b><span class="tiny mono">capture-task-2</span></td><td><span class="badge info">日志采集</span></td><td class="mono">node-0</td><td><span class="badge hot"><span class="dot"></span>失败</span></td><td class="dim">08:45:37</td><td><button class="btn sm ghost" data-action="copy-id" data-value="capture-task-2">复制 ID</button></td></tr>
+          <tr data-nav="tasks"><td><b>日志采集</b><span class="tiny mono">capture-task-1</span></td><td><span class="badge info">日志采集</span></td><td class="mono">node-0</td><td><span class="badge ok"><span class="dot"></span>成功</span></td><td class="dim">08:45:36</td><td><button class="btn sm ghost" data-action="copy-id" data-value="capture-task-1">复制 ID</button></td></tr>
+          <tr data-nav="tasks"><td><b>文件同步</b><span class="tiny mono">sync-task-1</span></td><td><span class="badge">文件同步</span></td><td class="mono">edge-a</td><td><span class="badge ok"><span class="dot"></span>成功</span></td><td class="dim">08:41:02</td><td><button class="btn sm ghost" data-action="copy-id" data-value="sync-task-1">复制 ID</button></td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="cardhd"><span class="stepnum">2</span><h2>快捷操作</h2><span class="sub">直接进入工作流，不再重复侧栏导航</span></div>
+        <div class="cardbd"><div class="quickgrid">
+          <button class="quick" data-nav="collect"><span class="qi"><svg class="ico lg"><use href="#i-download"/></svg></span><span><b>日志采集</b><small>多节点日志配置与采集</small></span><svg class="ico arw"><use href="#i-chev"/></svg></button>
+          <button class="quick" data-nav="sync"><span class="qi b"><svg class="ico lg"><use href="#i-cloud"/></svg></span><span><b>文件同步</b><small>本地文件与传输计划</small></span><svg class="ico arw"><use href="#i-chev"/></svg></button>
+          <button class="quick" data-nav="build"><span class="qi c"><svg class="ico lg"><use href="#i-box"/></svg></span><span><b>编译与发布</b><small>四步流程与执行前校验</small></span><svg class="ico arw"><use href="#i-chev"/></svg></button>
+        </div></div>
+      </div>
+      <div class="card">
+        <div class="cardhd"><h2>今日运行统计</h2><span class="sub">成功 / 失败任务按小时汇总</span><span class="spacer"></span><span class="badge ok"><span class="dot"></span>成功 12</span><span class="badge hot"><span class="dot"></span>失败 2</span></div>
+        <div class="cardbd">
+          <div class="bars">
+            <div class="b"><i style="height:18%"></i><i class="hot" style="height:5%"></i></div><div class="b"><i style="height:32%"></i><i class="hot" style="height:6%"></i></div>
+            <div class="b"><i style="height:24%"></i><i class="hot" style="height:4%"></i></div><div class="b"><i style="height:46%"></i><i class="hot" style="height:8%"></i></div>
+            <div class="b"><i style="height:38%"></i><i class="hot" style="height:5%"></i></div><div class="b"><i style="height:62%"></i><i class="hot" style="height:12%"></i></div>
+            <div class="b"><i style="height:54%"></i><i class="hot" style="height:7%"></i></div><div class="b"><i style="height:78%"></i><i class="hot" style="height:9%"></i></div>
+            <div class="b"><i style="height:66%"></i><i class="hot" style="height:6%"></i></div><div class="b"><i style="height:48%"></i><i class="hot" style="height:5%"></i></div>
+            <div class="b"><i style="height:34%"></i><i class="hot" style="height:4%"></i></div><div class="b"><i style="height:20%"></i><i class="hot" style="height:3%"></i></div>
+          </div>
+          <div class="axis"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="cardhd"><h2>节点健康概览</h2><span class="spacer"></span><button class="btn sm ghost" data-nav="devices">设备管理</button></div>
+        <div class="cardbd">
+          <div class="donutwrap"><div class="donut"><div><b>2</b><span>总节点数</span></div></div>
+            <div class="legend"><div><i></i>正常 <b>2</b></div><div><i class="off"></i>警告 <b>0</b></div><div><i class="off"></i>离线 <b>0</b></div><div style="margin-top:6px" class="muted">在线率 100%</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="sec-label">节点负载</div>
+          <div class="loadrow"><span class="nm">edge-a</span><div class="bar"><i style="width:24%"></i></div><span class="pct">24%</span></div>
+          <div class="loadrow"><span class="nm">edge-b</span><div class="bar"><i style="width:41%"></i></div><span class="pct">41%</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cardhd"><h2>待处理与提醒</h2><span class="spacer"></span><span class="badge warn">2 条</span></div>
+        <div class="cardbd" style="padding-top:4px;padding-bottom:4px">
+          <div class="noteitem"><span class="ni"><svg class="ico sm"><use href="#i-alert"/></svg></span><div><b>SSH 尚未就绪</b><p>2 台设备未完成连通性检查，执行采集前建议先检测。</p><time>刚刚</time></div></div>
+          <div class="noteitem"><span class="ni"><svg class="ico sm"><use href="#i-info"/></svg></span><div><b>本次会话有 1 个失败任务</b><p>可在任务中心查看步骤输出，或复制完整任务 ID 排查。</p><time>08:45</time></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="cardhd"><h2>四类配置默认值</h2><span class="spacer"></span><button class="btn sm ghost" data-nav="configs">打开配置管理</button></div>
+        <div class="cardbd tight">
+          <div class="listitem on" data-nav="configs"><svg class="ico"><use href="#i-download"/></svg><span>日志收集<small class="mono">lab.logger.yaml</small></span><span class="cnt">默认</span></div>
+          <div class="listitem" data-nav="configs"><svg class="ico"><use href="#i-cloud"/></svg><span>文件同步<small>未设置默认</small></span><span class="cnt">—</span></div>
+          <div class="listitem" data-nav="configs"><svg class="ico"><use href="#i-box"/></svg><span>编译与发布<small class="mono">merged.build.yaml</small></span><span class="cnt">默认</span></div>
+          <div class="listitem" data-nav="configs"><svg class="ico"><use href="#i-pulse"/></svg><span>DHCP 报文模拟<small>未设置默认</small></span><span class="cnt">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 02 日志采集 ========== -->
+<section class="page" id="p-collect">
+  <div class="pagehead"><div><h1>日志采集</h1><div class="sub">先配置采集范围，再选择节点和日志类型，右侧始终显示执行上下文</div></div><div class="headtools"><span class="badge info">实时更新</span><button class="btn" data-action="load-config">载入当前配置</button><button class="btn primary" data-action="start-collect"><svg class="ico sm"><use href="#i-play"/></svg>开始采集</button></div></div>
+  <div class="card" style="margin-bottom:14px"><div class="cardbd tight row">
+    <svg class="ico" style="color:var(--accent)"><use href="#i-file"/></svg><span class="nowrap" style="font-size:.8rem;font-weight:700">采集配置</span>
+    <select class="select" style="width:280px" data-action="config-select"><option>lab.logger.yaml（默认）</option><option>extra-0.log.yaml</option><option>extra-1.log.yaml</option></select>
+    <span class="badge ok">默认配置</span><span class="grow"></span>
+    <button class="btn sm" data-nav="configs">管理配置文件</button><button class="btn sm" data-action="restore-params">恢复配置参数</button><button class="btn sm" data-action="save-settings">保存本次设置到配置</button>
+  </div></div>
+  <div class="grid g-main">
+    <div class="stack">
+      <div class="card"><div class="cardhd"><span class="stepnum">1</span><h2>采集条件</h2><span class="spacer"></span><span class="badge info">实时更新</span></div><div class="cardbd">
+        <div class="sec-label">采集时间范围 <span class="sec-hint">快捷区间按当前系统时间往前推算</span></div>
+        <div class="range-quick" data-group="range" role="radiogroup" aria-label="采集时间快捷选择">
+          <button data-value="不限时间" data-min="-1" aria-checked="false">不限时间</button>
+          <button data-value="10m" data-min="10" aria-checked="false">10m</button>
+          <button data-value="30m" data-min="30" aria-checked="false">30m</button>
+          <button data-value="1h" data-min="60" aria-checked="false">1h</button>
+          <button data-value="3h" data-min="180" aria-checked="false">3h</button>
+          <button class="on" data-value="6h" data-min="360" aria-checked="true">6h</button>
+          <button data-value="24h" data-min="1440" aria-checked="false">24h</button>
+          <button data-value="自定义" data-min="0" aria-checked="false">自定义</button>
+        </div>
+        <div class="range-toolbar">
+          <span class="range-live"><span class="dot"></span><span id="rangeClock">当前系统时间 —</span></span>
+          <span class="range-dur" id="rangeDur">覆盖 6 小时</span>
+          <button class="btn sm" data-range-refresh><svg class="ico sm"><use href="#i-refresh"/></svg>刷新至此刻</button>
+        </div>
+        <div class="fgrid range-fields">
+          <div class="field"><label>开始时间 <em>年 / 月 / 日 / 时 / 分 / 秒</em></label>
+            <div class="dt-field"><button class="dt-trigger" id="rangeStart" data-dt="start"><svg class="ico sm"><use href="#i-clock"/></svg><span class="dt-val" id="rangeStartVal">—</span><svg class="ico sm chev"><use href="#i-chevd"/></svg></button><button class="dt-nowbtn" data-dt-now="start">此刻</button></div>
+          </div>
+          <div class="field"><label>结束时间 <em>年 / 月 / 日 / 时 / 分 / 秒</em></label>
+            <div class="dt-field"><button class="dt-trigger" id="rangeEnd" data-dt="end"><svg class="ico sm"><use href="#i-clock"/></svg><span class="dt-val" id="rangeEndVal">—</span><svg class="ico sm chev"><use href="#i-chevd"/></svg></button><button class="dt-nowbtn" data-dt-now="end">此刻</button></div>
+          </div>
+        </div>
+        <div class="range-err" id="rangeErr" hidden><svg class="ico sm"><use href="#i-alert"/></svg>结束时间必须晚于开始时间，请调整后再开始采集。</div>
+        <div class="sec-label">本地保存目录</div>
+        <div class="row" style="flex-wrap:nowrap"><input class="input mono" value="C:\logs" id="collectDir"><button class="btn" data-action="browse-dir"><svg class="ico sm"><use href="#i-folder"/></svg>浏览</button><button class="btn" data-action="test-dir"><svg class="ico sm"><use href="#i-link"/></svg>测试</button></div>
+        <div class="notice" style="margin-top:14px"><svg class="ico sm"><use href="#i-info"/></svg><span>时间范围与目录属于本机执行偏好，不写入 YAML；真实采集由 Go Bridge 执行。</span></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><span class="stepnum">2</span><h2>节点与日志类型</h2><span class="spacer"></span><span class="badge" id="collectCount">0 节点 · 0 日志</span><button class="btn sm" data-action="check-all">全选</button><button class="btn sm" data-action="check-none">清空</button></div><div class="cardbd">
+        <input class="input" id="nodeFilter" placeholder="筛选节点名称或 IP" style="margin-bottom:10px">
+        <div id="nodeList">
+          <div class="checkline" data-node="node-0"><span class="check" data-check="part"></span><b>node-0</b><span class="muted mono" style="font-size:.75rem">192.0.2.10</span><span class="st">尚未检测</span></div>
+          <div class="row" style="padding-left:26px;gap:16px;margin:4px 0 10px"><label class="checkline" style="border:0;padding:2px 0"><span class="check" data-check="off"></span><span class="mono">ipplus</span></label><label class="checkline" style="border:0;padding:2px 0"><span class="check" data-check="off"></span><span class="mono">ipplus_dhcp</span></label><label class="checkline" style="border:0;padding:2px 0"><span class="check" data-check="off"></span><span class="mono">ipplus_dhcp_worker</span></label></div>
+          <div class="checkline" data-node="node-1"><span class="check" data-check="off"></span><b>node-1</b><span class="muted mono" style="font-size:.75rem">192.0.2.11</span><span class="st">尚未检测</span></div>
+          <div class="row" style="padding-left:26px;gap:16px;margin:4px 0 0"><label class="checkline" style="border:0;padding:2px 0"><span class="check" data-check="off"></span><span class="mono">ipplus</span></label><label class="checkline" style="border:0;padding:2px 0"><span class="check" data-check="off"></span><span class="mono">ipplus_dhcp</span></label><label class="checkline" style="border:0;padding:2px 0"><span class="check" data-check="off"></span><span class="mono">ipplus_dhcp_worker</span></label></div>
+        </div>
+      </div></div>
+      <div class="card"><div class="cardhd"><span class="stepnum">3</span><h2>执行前检查</h2></div><div class="cardbd" style="padding-top:8px">
+        <div class="noteitem"><span class="ni"><svg class="ico sm"><use href="#i-check"/></svg></span><div><b>节点连通性</b><p>核对 SSH 连通与采集权限。</p></div></div>
+        <div class="noteitem"><span class="ni"><svg class="ico sm"><use href="#i-check"/></svg></span><div><b>本地目录可写</b><p>核对工作目录、分支和必要依赖。</p></div></div>
+        <div class="noteitem" style="border:0"><span class="ni"><svg class="ico sm"><use href="#i-check"/></svg></span><div><b>配置一致性</b><p>确认产线调试设备与配置一致。</p></div></div>
+      </div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="cardhd"><h2>本次采集计划</h2><span class="spacer"></span><span class="badge info">执行前确认</span></div><div class="cardbd tight">
+        <div class="kv"><span>已选节点</span><b id="planNodes">0 个</b></div><div class="kv"><span>日志类型</span><b id="planLogs">0 项</b></div><div class="kv"><span>时间范围</span><b id="planRange">6 小时</b></div><div class="kv"><span>开始时间</span><b class="mono" id="planStart">—</b></div><div class="kv"><span>结束时间</span><b class="mono" id="planEnd">—</b></div><div class="kv"><span>覆盖时长</span><b id="planDuration">—</b></div><div class="kv"><span>保存目录</span><b class="mono" id="planDir">C:\logs</b></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>节点及执行反馈</h2></div><div class="cardbd">
+        <div class="sec-label">本次目标</div><p class="hint">请在左侧至少选择一个日志类型；进度与结果来自真实后端事件，可在「任务中心」查看。</p>
+        <div class="divider"></div><div class="row between"><span class="dim" style="font-size:.8rem">采集执行状态</span><span class="badge">未开始</span></div>
+        <div class="divider"></div><div class="row between"><span class="dim" style="font-size:.8rem">检测连接</span><button class="btn sm" data-action="check-ssh"><svg class="ico sm"><use href="#i-link"/></svg>检测</button></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>执行操作</h2></div><div class="cardbd">
+        <div class="notice"><svg class="ico sm"><use href="#i-info"/></svg><span>通过现有 Go Bridge 收集日志，不返回模拟成功。</span></div>
+        <button class="btn primary" style="width:100%;margin-top:12px" data-action="start-collect"><svg class="ico sm"><use href="#i-play"/></svg>开始采集</button>
+        <button class="btn" style="width:100%;margin-top:8px" data-action="cancel-task"><svg class="ico sm"><use href="#i-x"/></svg>取消当前采集</button>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 03 文件同步 ========== -->
+<section class="page" id="p-sync">
+  <div class="pagehead"><div><h1>文件同步</h1><div class="sub">先整理本地文件与远端目标，再复核传输计划；远端读写尚未接入</div></div><div class="headtools"><span class="badge warn">只读预览</span><button class="btn" data-action="add-files"><svg class="ico sm"><use href="#i-plus"/></svg>添加本地文件</button></div></div>
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="card"><div class="cardhd"><span class="stepnum">1</span><h2>本地文件</h2><span class="spacer"></span><span class="sub">2 个文件</span><button class="btn sm" data-action="clear-files"><svg class="ico sm"><use href="#i-trash"/></svg>清空</button></div><div class="cardbd" style="padding-top:6px">
+      <div class="listitem" data-file="a"><svg class="ico"><use href="#i-file"/></svg><span>config.yaml<small class="mono">C:\work\config.yaml · 2.4 KB</small></span><button class="btn sm ghost" data-action="remove-file" data-file="a" style="margin-left:auto"><svg class="ico sm"><use href="#i-x"/></svg></button></div>
+      <div class="listitem" data-file="b"><svg class="ico"><use href="#i-file"/></svg><span>start.sh<small class="mono">C:\work\start.sh · 812 B</small></span><button class="btn sm ghost" data-action="remove-file" data-file="b" style="margin-left:auto"><svg class="ico sm"><use href="#i-x"/></svg></button></div>
+      <div class="notice warn" style="margin-top:12px"><svg class="ico sm"><use href="#i-alert"/></svg><span>仅读取本地选择与目录扫描，不上传、不写入远端。</span></div>
+    </div></div>
+    <div class="card"><div class="cardhd"><span class="stepnum">2</span><h2>远端位置</h2></div><div class="cardbd">
+      <div class="field"><label>目标设备</label><select class="select"><option>edge-a · 192.0.2.10</option><option>edge-b · 192.0.2.11</option></select></div>
+      <div class="field" style="margin-top:14px"><label>目标目录</label><div class="row" style="flex-wrap:nowrap"><input class="input mono" value="/opt/app/config"><button class="btn" data-action="scan-dir"><svg class="ico sm"><use href="#i-folder"/></svg>只读扫描</button></div></div>
+      <div class="divider"></div><div class="kv"><span>目录状态</span><b>未连接</b></div><div class="kv"><span>远端文件树</span><b class="muted">未接入，不展示伪造内容</b></div>
+    </div></div>
+  </div>
+  <div class="card"><div class="cardhd"><span class="stepnum">3</span><h2>传输计划</h2><span class="spacer"></span><button class="btn sm" data-action="export-plan"><svg class="ico sm"><use href="#i-copy"/></svg>导出计划</button></div>
+    <div class="tablewrap"><table class="table"><thead><tr><th>本地文件</th><th>大小</th><th>目标设备</th><th>目标路径</th><th>状态</th></tr></thead><tbody>
+      <tr><td class="mono">C:\work\config.yaml</td><td>2.4 KB</td><td class="mono">edge-a</td><td class="mono">/opt/app/config/config.yaml</td><td><span class="badge">待确认</span></td></tr>
+      <tr><td class="mono">C:\work\start.sh</td><td>812 B</td><td class="mono">edge-a</td><td class="mono">/opt/app/config/start.sh</td><td><span class="badge">待确认</span></td></tr>
+    </tbody></table></div>
+    <div class="cardbd row between" style="border-top:1px solid var(--line)"><span class="hint">同步执行需要远端读写能力，当前版本保持禁用并说明原因。</span><button class="btn primary" disabled data-action="disabled-sync">开始同步（未接入）</button></div>
+  </div>
+</section>
+
+<!-- ========== 04 编译与发布 ========== -->
+<section class="page" id="p-build">
+  <div class="pagehead"><div><h1>编译与发布</h1><div class="sub">四个步骤对应四段真实内容，切换步骤即切换工作区</div></div><div class="headtools"><button class="btn" data-action="restore-params">恢复配置参数</button><button class="btn primary" data-action="start-build"><svg class="ico sm"><use href="#i-play"/></svg>开始编译发布</button></div></div>
+  <div class="card" style="margin-bottom:14px"><div class="cardbd tight row">
+    <svg class="ico" style="color:var(--accent)"><use href="#i-file"/></svg><span class="nowrap" style="font-size:.8rem;font-weight:700">发布配置</span>
+    <select class="select" style="width:280px" data-action="config-select"><option>merged.build.yaml（本地默认）</option><option>extra-0.build.yaml</option></select><span class="badge ok">本地默认</span><span class="grow"></span>
+    <button class="btn sm" data-nav="configs">管理配置文件</button><button class="btn sm" data-action="save-settings">保存本次设置到配置</button>
+  </div></div>
+  <div class="grid g-main">
+    <div class="stack">
+      <div class="card">
+        <div class="steps" data-group="buildStep">
+          <button class="step on" data-value="0"><span class="n">1</span>编译配置</button>
+          <button class="step" data-value="1"><span class="n">2</span>编译文件</button>
+          <button class="step" data-value="2"><span class="n">3</span>发布目标</button>
+          <button class="step" data-value="3"><span class="n">4</span>执行与校验</button>
+        </div>
+        <div class="cardbd" data-panel="0">
+          <div class="sec-label">01 · 选择编译配置</div>
+          <div class="fgrid"><div class="field"><label>编译服务器</label><select class="select"><option>edge-a</option><option>edge-b</option></select></div><div class="field"><label>Git 分支</label><input class="input" value="main"></div><div class="field"><label>当前配置</label><input class="input mono" value="merged.build.yaml"></div><div class="field"><label>项目路径</label><input class="input mono" value="/project"></div></div>
+          <div class="notice warn" style="margin-top:16px"><svg class="ico sm"><use href="#i-alert"/></svg><span>编辑帧依赖原配置；执行会使用既有 Go Bridge 编译发布流程。</span></div>
+          <div class="sec-label">执行前检查</div>
+          <div class="checkline" data-node="c1"><span class="check on" data-check="on"></span><span>编译节点连通性 · 检查 SSH 连通与编译权限</span></div>
+          <div class="checkline" data-node="c2"><span class="check on" data-check="on"></span><span>Git 仓库与目标分支 · 检查工作目录、分支和必要依赖</span></div>
+          <div class="checkline" data-node="c3"><span class="check on" data-check="on"></span><span>输出路径与构建命令 · 确认产线调试设备与配置一致</span></div>
+        </div>
+        <div class="cardbd" data-panel="1" hidden><div class="sec-label">02 · 选择编译文件</div>
+          <div class="checkline"><span class="check on" data-check="on"></span><span class="mono">cmd/ipplus/main.go</span><span class="st">Go 源码</span></div>
+          <div class="checkline"><span class="check on" data-check="on"></span><span class="mono">internal/dhcp/server.go</span><span class="st">Go 源码</span></div>
+          <div class="checkline"><span class="check off" data-check="off"></span><span class="mono">docs/CHANGELOG.md</span><span class="st">文档</span></div>
+          <div class="checkline"><span class="check on" data-check="on"></span><span class="mono">build/Dockerfile</span><span class="st">构建脚本</span></div>
+          <p class="hint" style="margin-top:12px">以上为计划示意；实际文件来自本地配置与目录扫描。</p>
+        </div>
+        <div class="cardbd" data-panel="2" hidden><div class="sec-label">03 · 发布目标</div>
+          <div class="tablewrap"><table class="table"><thead><tr><th>目标节点</th><th>地址</th><th>发布路径</th><th>备份</th></tr></thead><tbody>
+            <tr class="sel"><td><b>edge-a</b></td><td class="mono">192.0.2.10</td><td class="mono">/opt/app</td><td><span class="badge ok">开启</span></td></tr>
+            <tr><td><b>edge-b</b></td><td class="mono">192.0.2.11</td><td class="mono">/opt/app</td><td><span class="badge">关闭</span></td></tr>
+          </tbody></table></div>
+          <button class="btn sm" style="margin-top:12px" data-action="edit-target"><svg class="ico sm"><use href="#i-edit"/></svg>编辑选中目标</button>
+        </div>
+        <div class="cardbd" data-panel="3" hidden><div class="sec-label">04 · 执行与校验</div>
+          <div class="notice"><svg class="ico sm"><use href="#i-info"/></svg><span>执行前会弹出确认；结果来自真实任务事件，不返回模拟成功。</span></div>
+          <div class="sec-label">校验清单</div>
+          <div class="checkline"><span class="check on" data-check="on"></span><span>配置文件已保存</span><span class="st">通过</span></div>
+          <div class="checkline"><span class="check on" data-check="on"></span><span>编译服务器可达</span><span class="st">通过</span></div>
+          <div class="checkline"><span class="check part" data-check="part"></span><span>发布目标 SSH 检测</span><span class="st">待检测</span></div>
+          <button class="btn primary" style="margin-top:16px" data-action="start-build"><svg class="ico sm"><use href="#i-play"/></svg>开始编译发布</button>
+        </div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="cardhd"><h2>执行计划摘要</h2><span class="spacer"></span><span class="badge info">当前配置</span></div><div class="cardbd tight">
+        <div class="kv"><span>编译服务器</span><b>edge-a</b></div><div class="kv"><span>Git 分支</span><b>main</b></div><div class="kv"><span>构建项</span><b>0 个</b></div><div class="kv"><span>发布目标</span><b>1 个</b></div><div class="kv"><span>备份</span><b>开启</b></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>计划内容</h2></div><div class="cardbd">
+        <div class="sec-label">编译程序</div><p class="hint">尚未选择构建项</p><div class="divider"></div><div class="sec-label">发布目标</div>
+        <div class="chip on mono">merged.build.yaml</div><p class="hint" style="margin-top:8px">通过发布配置关联设置</p>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>下一步操作</h2></div><div class="cardbd"><p class="hint" style="margin:0 0 12px">完成配置后回到「执行与校验」开始发布；期间可在任务中心查看进度。</p><button class="btn primary" style="width:100%" data-action="goto-step-4">前往执行与校验 <svg class="ico sm"><use href="#i-chev"/></svg></button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 05 DHCP 报文模拟 ========== -->
+<section class="page" id="p-dhcp">
+  <div class="pagehead"><div><h1>DHCP 报文模拟</h1><div class="sub">仅维护参数草稿与 JSON 预览；发送、抓包与响应未接入</div></div><div class="headtools"><span class="badge warn">草稿模式</span><button class="btn" data-action="save-draft"><svg class="ico sm"><use href="#i-save"/></svg>本地保存</button></div></div>
+  <div class="card" style="margin-bottom:14px"><div class="cardbd tight row">
+    <span class="nowrap" style="font-size:.8rem;font-weight:700">模拟场景</span>
+    <div class="segment" data-group="dhcpProto"><button class="on" data-value="DHCPv4">DHCPv4</button><button data-value="DHCPv6">DHCPv6</button></div>
+    <select class="select" style="width:150px" data-action="dhcp-mode"><option>直连</option><option>中继</option></select>
+    <span class="grow"></span><span class="hint">切换协议与中继会改变下方字段</span>
+  </div></div>
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="card"><div class="cardhd"><h2>身份与报文参数</h2></div><div class="cardbd">
+      <div class="fgrid"><div class="field"><label>客户端 MAC</label><input class="input mono" value="00:1A:2B:3C:4D:5E"></div><div class="field"><label>事务 ID</label><input class="input mono" value="0x3D9A2C11"></div><div class="field"><label>请求地址</label><input class="input mono" value="192.0.2.50"></div><div class="field"><label>报文类型</label><select class="select"><option>DISCOVER</option><option>REQUEST</option><option>RELEASE</option></select></div></div>
+      <div class="divider"></div><div class="field"><label>中继地址（GiAddr）</label><input class="input mono" value="0.0.0.0" disabled></div>
+    </div></div>
+    <div class="card"><div class="cardhd"><h2>Options</h2><span class="spacer"></span><span class="sub" id="optCount">3 项</span><button class="btn sm" data-action="add-option"><svg class="ico sm"><use href="#i-plus"/></svg>添加</button></div><div class="cardbd" style="padding-top:6px">
+      <div class="listitem"><span class="mono" style="width:34px;color:var(--accent);font-weight:800">53</span><span>DHCP Message Type<small class="mono">0x01 · DISCOVER</small></span><button class="btn sm ghost" data-action="edit-option" data-opt="53" style="margin-left:auto"><svg class="ico sm"><use href="#i-edit"/></svg></button></div>
+      <div class="listitem"><span class="mono" style="width:34px;color:var(--accent);font-weight:800">55</span><span>Parameter Request List<small class="mono">1, 3, 6, 15</small></span><button class="btn sm ghost" data-action="edit-option" data-opt="55" style="margin-left:auto"><svg class="ico sm"><use href="#i-edit"/></svg></button></div>
+      <div class="listitem"><span class="mono" style="width:34px;color:var(--accent);font-weight:800">82</span><span>Relay Agent Information<small class="mono">sub-option 1 · circuit-id</small></span><button class="btn sm ghost" data-action="edit-option" data-opt="82" style="margin-left:auto"><svg class="ico sm"><use href="#i-edit"/></svg></button></div>
+    </div></div>
+  </div>
+  <div class="card"><div class="cardhd"><h2>参数预览 · JSON</h2><span class="spacer"></span><button class="btn sm" data-action="copy-json"><svg class="ico sm"><use href="#i-copy"/></svg>复制 JSON</button><button class="btn sm" data-action="save-draft">保存草稿</button></div>
+    <div class="cardbd"><pre class="mono" id="dhcpJson" style="margin:0;padding:16px;border-radius:9px;background:var(--bg-sunk);font-size:.78rem;line-height:1.8;overflow:auto">{
+  "protocol": "DHCPv4",
+  "mode": "direct",
+  "chaddr": "00:1A:2B:3C:4D:5E",
+  "xid": "0x3D9A2C11",
+  "options": { "53": 1, "55": [1, 3, 6, 15], "82": "circuit-id" }
+}</pre>
+      <div class="notice warn" style="margin-top:12px"><svg class="ico sm"><use href="#i-alert"/></svg><span>发送 / 抓包按钮保持禁用：当前版本不提供报文发送后端。</span></div>
+    </div></div>
+</section>
+
+<!-- ========== 06 API 测试 ========== -->
+<section class="page" id="p-api">
+  <div class="pagehead"><div><h1>API 测试</h1><div class="sub">维护多份 API 文档，导入 Swagger/OpenAPI；HTTPS 测试待后端接入</div></div><div class="headtools"><button class="btn primary" data-action="import-api"><svg class="ico sm"><use href="#i-plus"/></svg>导入 Swagger / OpenAPI</button></div></div>
+  <div class="grid g3" style="margin-bottom:14px">
+    <div class="card"><div class="cardbd tight"><div class="field"><label>接口文档 / 集合</label><select class="select"><option>DHCP / IPAM API（5）</option><option>设备诊断 API（3）</option></select></div></div></div>
+    <div class="card"><div class="cardbd tight"><div class="field"><label>目标设备（来自设备管理）</label><select class="select"><option>edge-a · 192.0.2.10</option><option>edge-b · 192.0.2.11</option></select></div></div></div>
+    <div class="card"><div class="cardbd tight"><div class="field"><label>HTTPS 端口</label><div class="row" style="flex-wrap:nowrap"><input class="input mono" value="4401" disabled><button class="btn" data-nav="devices">设备列表</button></div></div></div></div>
+  </div>
+  <div class="grid g-res">
+    <div class="card"><div class="cardhd"><h2>接口列表</h2><span class="spacer"></span><button class="btn sm icon" data-action="add-api"><svg class="ico sm"><use href="#i-plus"/></svg></button></div><div class="cardbd" style="padding:8px">
+      <input class="input" placeholder="搜索接口名称 / 路径 / 方法" style="margin-bottom:8px">
+      <div class="list" data-group="apiItem">
+        <button class="listitem on" data-value="0"><span class="badge info">POST</span><span>获取登录令牌<small class="mono">/auth/login · 前置 #10</small></span></button>
+        <button class="listitem" data-value="1"><span class="badge">GET</span><span>服务健康检查<small class="mono">/health</small></span></button>
+        <button class="listitem" data-value="2"><span class="badge">GET</span><span>查询 DHCP 节点<small class="mono">/nodes</small></span></button>
+        <button class="listitem" data-value="3"><span class="badge">GET</span><span>查询节点日志<small class="mono">/diagnostics/logs</small></span></button>
+        <button class="listitem" data-value="4"><span class="badge info">POST</span><span>创建诊断任务<small class="mono">/diagnostics/tasks</small></span></button>
+      </div>
+    </div></div>
+    <div class="card"><div class="cardhd"><h2>请求编辑器</h2><span class="spacer"></span><span class="badge ok">POST</span><button class="btn sm danger" data-action="delete-api"><svg class="ico sm"><use href="#i-trash"/></svg>删除接口</button></div><div class="cardbd">
+      <div class="fgrid"><div class="field"><label>接口名称</label><input class="input" id="apiName" value="获取登录令牌"></div><div class="field"><label>请求方法</label><select class="select"><option>POST</option><option>GET</option><option>PUT</option><option>DELETE</option></select></div></div>
+      <div class="field" style="margin-top:14px"><label>请求路径（相对于目标设备）</label><input class="input mono" id="apiPath" value="/auth/login"></div>
+      <div class="row" style="margin-top:12px;gap:18px"><label class="checkline" style="border:0;padding:0"><span class="check off" data-check="off"></span>参与一键测试</label><label class="checkline" style="border:0;padding:0"><span class="check on" data-check="on"></span>必须先执行</label></div>
+      <div class="fgrid" style="margin-top:14px"><div class="field"><label>预期 HTTP 状态码</label><input class="input mono" value="200"></div><div class="field"><label>响应变量提取（参数单载）</label><input class="input mono" value="access_token → token"></div></div>
+      <div class="field" style="margin-top:14px"><label>Headers · JSON</label><textarea class="input mono" style="min-height:62px">{"Content-Type":"application/json"}</textarea></div>
+      <div class="notice warn" style="margin-top:12px"><svg class="ico sm"><use href="#i-alert"/></svg><span>单接口与一键 HTTPS 测试保持禁用，不展示响应、耗时或 PASS/FAIL 假结果。</span></div>
+    </div></div>
+    <div class="card"><div class="cardhd"><h2>批量测试与结果</h2><span class="spacer"></span><span class="badge">未运行</span></div><div class="cardbd">
+      <div class="sec-label">目标</div><p class="hint mono" style="margin:0">edge-a · https://192.0.2.10:4401</p>
+      <div class="sec-label">执行计划</div>
+      <div class="chip on" style="width:100%;margin-bottom:8px">1 · 获取登录令牌 <span class="badge warn">前置</span></div>
+      <div class="chip on" style="width:100%;margin-bottom:8px">2 · 服务健康检查 <span class="badge warn">前置</span></div>
+      <div class="chip" style="width:100%">随后执行普通接口 · 3 个</div>
+      <div class="divider"></div>
+      <div class="checkline" style="border:0;padding:6px 0"><span class="check on" data-check="on"></span><span style="font-size:.78rem">前置接口失败时中止批量测试</span></div>
+      <div class="checkline" style="border:0;padding:6px 0"><span class="check on" data-check="on"></span><span style="font-size:.78rem">跳过 HTTPS 证书校验（未接入）</span></div>
+      <div class="divider"></div>
+      <button class="btn primary" style="width:100%" disabled data-action="disabled-api">一键测试所有接口（未接入）</button>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-action="export-plan">导出结果 JSON</button><button class="btn sm" data-action="export-plan">预览批量执行计划</button></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ========== 07 设备管理 ========== -->
+<section class="page" id="p-devices">
+  <div class="pagehead"><div><h1>设备管理</h1><div class="sub">分组、连接检测与设备信息集中维护；列表选中态同时具备可读语义</div></div><div class="headtools"><button class="btn" data-action="check-ssh"><svg class="ico sm"><use href="#i-link"/></svg>批量检测</button><button class="btn primary" data-action="add-device"><svg class="ico sm"><use href="#i-plus"/></svg>新增设备</button></div></div>
+  <div class="grid g-res">
+    <div class="card"><div class="cardhd"><h2>设备分组</h2><span class="spacer"></span><button class="btn sm icon" data-action="add-group"><svg class="ico sm"><use href="#i-plus"/></svg></button></div><div class="cardbd" style="padding:8px">
+      <div class="list" data-group="devGroup"><button class="listitem on" data-value="all"><svg class="ico"><use href="#i-server"/></svg><span>全部设备</span><span class="cnt">2</span></button><button class="listitem" data-value="prod"><svg class="ico"><use href="#i-folder"/></svg><span>生产节点</span><span class="cnt">1</span></button><button class="listitem" data-value="lab"><svg class="ico"><use href="#i-folder"/></svg><span>实验室</span><span class="cnt">1</span></button></div>
+      <div class="divider"></div><p class="hint" style="padding:0 8px">右键菜单已改为可直接点击的「更多操作」，键盘同样可达。</p>
+      <button class="btn sm" style="margin:8px" data-action="group-menu"><svg class="ico sm"><use href="#i-more"/></svg>更多操作</button>
+    </div></div>
+    <div class="card"><div class="cardhd"><h2>设备列表</h2><span class="spacer"></span><span class="sub">2 台</span></div>
+      <div class="tablewrap"><table class="table"><thead><tr><th>设备 / 地址</th><th>状态</th><th></th></tr></thead><tbody data-group="devItem">
+        <tr class="sel" data-value="0"><td><b>edge-a</b><span class="tiny mono">192.0.2.10 · 生产节点</span></td><td><span class="badge warn">未检查</span></td><td><button class="btn sm ghost" data-action="device-more" data-dev="edge-a"><svg class="ico sm"><use href="#i-more"/></svg></button></td></tr>
+        <tr data-value="1"><td><b>edge-b</b><span class="tiny mono">192.0.2.11 · 实验室</span></td><td><span class="badge warn">未检查</span></td><td><button class="btn sm ghost" data-action="device-more" data-dev="edge-b"><svg class="ico sm"><use href="#i-more"/></svg></button></td></tr>
+      </tbody></table></div>
+      <div class="cardbd"><div class="notice"><svg class="ico sm"><use href="#i-info"/></svg><span>仅显示设备库真实记录；检测结果来自 Bridge，不模拟成功。</span></div></div>
+    </div>
+    <div class="card"><div class="cardhd"><h2 id="deviceTitle">edge-a · 设备详情</h2><span class="spacer"></span><span class="badge warn">未检查</span></div><div class="cardbd">
+      <div class="field"><label>设备名称</label><input class="input" id="devName" value="edge-a"></div>
+      <div class="field" style="margin-top:12px"><label>IP 地址</label><input class="input mono" id="devIp" value="192.0.2.10"></div>
+      <div class="fgrid" style="margin-top:12px"><div class="field"><label>SSH 端口</label><input class="input mono" value="22"></div><div class="field"><label>用户名</label><input class="input" value="root"></div></div>
+      <div class="field" style="margin-top:12px"><label>所属分组</label><select class="select"><option>生产节点</option><option>实验室</option></select></div>
+      <div class="divider"></div>
+      <div class="kv"><span>连接信息</span><b>尚未检测</b></div><div class="kv"><span>信任指纹</span><b class="muted">未信任</b></div><div class="kv"><span>SSH 公钥</span><b class="muted">未安装</b></div>
+      <div class="row" style="margin-top:14px"><button class="btn primary grow" data-action="save-device"><svg class="ico sm"><use href="#i-save"/></svg>保存设备</button><button class="btn danger" data-action="delete-device"><svg class="ico sm"><use href="#i-trash"/></svg>删除</button></div>
+      <button class="btn" style="width:100%;margin-top:8px" data-action="install-key"><svg class="ico sm"><use href="#i-link"/></svg>安装 SSH 公钥</button>
+    </div></div>
+  </div>
+</section>
+
+<!-- ========== 08 任务中心 ========== -->
+<section class="page" id="p-tasks">
+  <div class="pagehead"><div><h1>任务中心</h1><div class="sub">任务列表与详情并排查看，日志及操作始终锚定当前选中任务</div></div><div class="headtools"><button class="btn" data-action="refresh-tasks"><svg class="ico sm"><use href="#i-refresh"/></svg>刷新任务</button></div></div>
+  <div class="statgrid" style="margin-bottom:14px">
+    <div class="card stat"><div class="top"><span class="lab">任务总数</span><span class="ic"><svg class="ico"><use href="#i-list"/></svg></span></div><div class="num">3</div><div class="foot"><span>当前会话</span></div></div>
+    <div class="card stat"><div class="top"><span class="lab">运行中</span><span class="ic"><svg class="ico"><use href="#i-clock"/></svg></span></div><div class="num">1</div><div class="foot"><span>运行中任务</span></div></div>
+    <div class="card stat"><div class="top"><span class="lab">已完成</span><span class="ic ok"><svg class="ico"><use href="#i-check"/></svg></span></div><div class="num">1</div><div class="foot"><span>成功结束</span></div></div>
+    <div class="card stat"><div class="top"><span class="lab">失败</span><span class="ic hot"><svg class="ico"><use href="#i-alert"/></svg></span></div><div class="num">1</div><div class="foot"><span>待梳理失败</span></div></div>
+  </div>
+  <div class="grid g-main">
+    <div class="card"><div class="cardhd"><h2>任务列表</h2><span class="spacer"></span><span class="sub" id="taskCount">共 3 条</span></div>
+      <div class="cardbd tight row" style="border-bottom:1px solid var(--line)"><div class="grow" style="max-width:280px"><input class="input" id="taskSearch" placeholder="搜索任务名称或 ID"></div><div class="segment" data-group="taskFilter"><button class="on" data-value="全部状态">全部</button><button data-value="运行中">运行中</button><button data-value="成功">成功</button><button data-value="失败">失败</button></div></div>
+      <div class="tablewrap"><table class="table"><thead><tr><th>任务名称 / ID</th><th>目标</th><th>状态</th><th>开始时间</th><th></th></tr></thead><tbody id="taskRows" data-group="taskItem">
+        <tr class="sel" data-value="0" data-status="运行中"><td><b>日志采集</b><span class="tiny mono">capture-task-3</span></td><td class="mono">node-0</td><td><span class="badge info"><span class="dot"></span>运行中</span></td><td class="dim">8:45:37 AM</td><td><button class="btn sm ghost" data-action="copy-id" data-value="capture-task-3">复制 ID</button></td></tr>
+        <tr data-value="1" data-status="失败"><td><b>日志采集</b><span class="tiny mono">capture-task-2</span></td><td class="mono">node-0</td><td><span class="badge hot"><span class="dot"></span>失败</span></td><td class="dim">8:45:37 AM</td><td><button class="btn sm ghost" data-action="copy-id" data-value="capture-task-2">复制 ID</button></td></tr>
+        <tr data-value="2" data-status="成功"><td><b>日志采集</b><span class="tiny mono">capture-task-1</span></td><td class="mono">node-0</td><td><span class="badge ok"><span class="dot"></span>成功</span></td><td class="dim">8:45:36 AM</td><td><button class="btn sm ghost" data-action="copy-id" data-value="capture-task-1">复制 ID</button></td></tr>
+      </tbody></table></div>
+      <div class="cardbd tight hint" style="border-top:1px solid var(--line)">共 3 条匹配 · 点击任意任务查看右侧详情；完整 ID 可直接复制，不再只依赖鼠标悬停。</div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="cardhd"><h2>当前任务</h2><span class="spacer"></span><span class="badge info" id="taskState"><span class="dot"></span>运行中</span></div><div class="cardbd tight">
+        <div class="kv"><span>任务</span><b id="taskTitle">日志采集</b></div><div class="kv"><span>完整 ID</span><b class="mono" id="taskId">capture-task-3</b></div><div class="kv"><span>目标</span><b>日志采集 · node-0</b></div><div class="kv"><span>开始时间</span><b>8:45:37 AM</b></div><div class="kv"><span>执行进度</span><b>等待进度事件</b></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>执行步骤与输出</h2></div><div class="cardbd">
+        <div class="noteitem"><span class="ni">1</span><div><b>创建任务</b><p class="mono">2026-11-10T00:45:37.864Z</p></div></div>
+        <div class="noteitem"><span class="ni">2</span><div><b>执行中</b><p>等待后端事件</p></div></div>
+        <div class="sec-label">任务输出</div><pre class="mono" style="margin:0;padding:10px;border-radius:8px;background:var(--bg-sunk);font-size:.72rem;white-space:pre-wrap">08:45:37 [INFO] task created
+08:45:37 [INFO] waiting for bridge events…</pre>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>任务操作</h2></div><div class="cardbd row"><button class="btn primary grow" data-action="cancel-task"><svg class="ico sm"><use href="#i-x"/></svg>取消任务</button><button class="btn" data-action="copy-id" data-value="capture-task-3"><svg class="ico sm"><use href="#i-copy"/></svg>复制任务 ID</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 09 配置管理 ========== -->
+<section class="page" id="p-configs">
+  <div class="pagehead"><div><h1>配置管理</h1><div class="sub">四类配置目录 · 每类可新建多份 YAML · 可设置默认配置</div></div><div class="headtools"><span class="badge ok">本机保存</span><button class="btn primary" data-action="new-config"><svg class="ico sm"><use href="#i-plus"/></svg>新建配置文件</button></div></div>
+  <div class="grid g-res">
+    <div class="card"><div class="cardhd"><h2>配置目录</h2></div><div class="cardbd" style="padding:8px">
+      <div class="list" data-group="cfgGroup">
+        <button class="listitem on" data-value="log"><svg class="ico"><use href="#i-download"/></svg><span>日志收集</span><span class="cnt">31</span></button>
+        <button class="listitem" data-value="sync"><svg class="ico"><use href="#i-cloud"/></svg><span>文件同步</span><span class="cnt">1</span></button>
+        <button class="listitem" data-value="build"><svg class="ico"><use href="#i-box"/></svg><span>编译与发布</span><span class="cnt">2</span></button>
+        <button class="listitem" data-value="dhcp"><svg class="ico"><use href="#i-pulse"/></svg><span>DHCP 报文模拟</span><span class="cnt">1</span></button>
+      </div>
+      <div class="divider"></div><p class="hint" style="padding:0 8px">配置文件可关联不同设备，不必切换工作区。</p>
+    </div></div>
+    <div class="card"><div class="cardhd"><h2 id="cfgListTitle">日志收集 · 31 份</h2><span class="spacer"></span><button class="btn sm icon" data-action="new-config"><svg class="ico sm"><use href="#i-plus"/></svg></button></div>
+      <div class="cardbd tight"><input class="input" id="cfgSearch" placeholder="搜索当前目录的配置文件"></div>
+      <div class="cardbd" style="padding:4px 8px"><div class="list" data-group="cfgFile" id="cfgFileList">
+        <button class="listitem on" data-value="lab.logger.yaml"><svg class="ico"><use href="#i-file"/></svg><span>lab.logger.yaml<small>lab · 默认配置</small></span></button>
+        <button class="listitem" data-value="extra-0.log.yaml"><svg class="ico"><use href="#i-file"/></svg><span>extra-0.log.yaml<small>extra-0</small></span></button>
+        <button class="listitem" data-value="extra-1.log.yaml"><svg class="ico"><use href="#i-file"/></svg><span>extra-1.log.yaml<small>extra-1</small></span></button>
+        <button class="listitem" data-value="extra-2.log.yaml"><svg class="ico"><use href="#i-file"/></svg><span>extra-2.log.yaml<small>extra-2</small></span></button>
+        <button class="listitem" data-value="extra-3.log.yaml"><svg class="ico"><use href="#i-file"/></svg><span>extra-3.log.yaml<small>extra-3</small></span></button>
+      </div></div>
+    </div>
+    <div class="card"><div class="cardhd"><h2 id="cfgTitle">lab.logger.yaml</h2><span class="spacer"></span><span class="badge ok">已保存</span></div><div class="cardbd">
+      <div class="row" style="margin-bottom:12px"><button class="btn sm on" data-action="set-default">默认配置</button><button class="btn sm" data-action="copy-config">复制</button><button class="btn sm" data-action="rename-config">重命名</button><button class="btn sm danger" data-action="delete-config"><svg class="ico sm"><use href="#i-trash"/></svg>删除</button></div>
+      <div class="notice warn"><svg class="ico sm"><use href="#i-alert"/></svg><span>当前配置使用已有 Go Bridge 读写，保存后将修改真实 YAML。</span></div>
+      <div class="sec-label">配置参数</div>
+      <div class="fgrid"><div class="field"><label>本地保存目录</label><input class="input mono" value="C:\logs"></div><div class="field"><label>时间范围（本机偏好）</label><select class="select"><option>6 小时</option><option>1 小时</option><option>24 小时</option></select></div></div>
+      <div class="sec-label">目标节点及日志类型</div>
+      <div class="chip on mono" style="margin-bottom:8px">node-0 · 192.0.2.10</div>
+      <div class="row"><span class="chip on"><span class="check on" data-check="on"></span>ipplus</span><span class="chip on"><span class="check on" data-check="on"></span>ipplus_dhcp</span><span class="chip on"><span class="check on" data-check="on"></span>ipplus_dhcp_worker</span></div>
+      <div class="chip on mono" style="margin:12px 0 8px">node-1 · 192.0.2.11</div>
+      <div class="row"><span class="chip on"><span class="check on" data-check="on"></span>ipplus</span><span class="chip on"><span class="check on" data-check="on"></span>ipplus_dhcp</span></div>
+      <div class="divider"></div>
+      <div class="row"><button class="btn primary grow" data-action="save-config"><svg class="ico sm"><use href="#i-save"/></svg>保存</button><button class="btn" data-action="discard-config">放弃修改</button><button class="btn" data-action="diff-config">查看差异</button></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ========== 10 远端目录 ========== -->
+<section class="page" id="p-files">
+  <div class="pagehead"><div><h1>远端目录</h1><div class="sub">通用远端读写尚未接入，此页仅保留连接上下文与规划说明</div></div><div class="headtools"><span class="badge warn">未连接</span></div></div>
+  <div class="card"><div class="cardhd"><h2>远端文件管理器</h2><span class="spacer"></span><span class="sub">单一面板，避免孤立空白区域</span></div>
+    <div class="cardbd tight row" style="border-bottom:1px solid var(--line)"><select class="select" style="width:220px"><option>edge-a · 192.0.2.10</option><option>edge-b · 192.0.2.11</option></select><input class="input mono" value="/opt/app" style="max-width:320px"><button class="btn" data-action="connect-remote"><svg class="ico sm"><use href="#i-link"/></svg>连接并浏览</button><span class="grow"></span><button class="btn" disabled>上传</button><button class="btn" disabled>删除</button></div>
+    <div class="empty"><span class="cir"><svg class="ico"><use href="#i-folder"/></svg></span><b>尚未连接远端目录</b><p>连接后可查看目录树；当前版本不提供通用远端读写，因此不展示示例文件树或伪造结果。</p><button class="btn primary" data-action="connect-remote"><svg class="ico sm"><use href="#i-link"/></svg>连接并浏览</button></div>
+  </div>
+  <div class="card"><div class="cardhd"><h2>规划说明</h2></div><div class="cardbd"><div class="grid g3">
+    <div><div class="sec-label">已有能力</div><p class="hint">设备库、SSH 连接检测、本地目录只读预览。</p></div>
+    <div><div class="sec-label">本次不做</div><p class="hint">通用远端浏览、上传与删除；按钮保持禁用并说明原因。</p></div>
+    <div><div class="sec-label">后续接入</div><p class="hint">复用现有 Bridge 扩展目录读取，再开放写入操作。</p></div>
+  </div></div></div>
+</section>
+
+<!-- ========== 11 系统设置 ========== -->
+<section class="page" id="p-settings">
+  <div class="pagehead"><div><h1>系统设置</h1><div class="sub">设置集中管理，偏好保存在本机；不清理 YAML、设备库或 SSH 私钥</div></div><div class="headtools"><span class="badge ok">本机保存</span></div></div>
+  <div class="grid g-settings">
+    <div class="stack">
+      <div class="card"><div class="cardhd"><h2>外观与显示</h2></div><div class="cardbd">
+        <div class="sec-label">界面主题</div>
+        <div class="segment" data-group="theme" role="radiogroup" aria-label="界面主题">
+          <button data-value="dark" role="radio" aria-checked="false"><svg class="ico sm" style="vertical-align:-2px"><use href="#i-moon"/></svg>深色</button>
+          <button data-value="system" role="radio" aria-checked="false"><svg class="ico sm" style="vertical-align:-2px"><use href="#i-monitor"/></svg>跟随系统</button>
+          <button class="on" data-value="light" role="radio" aria-checked="true"><svg class="ico sm" style="vertical-align:-2px"><use href="#i-sun"/></svg>浅色</button>
+        </div>
+        <p class="hint" style="margin-top:8px">支持方向键在三个选项间移动；顶栏图标可快速切换。</p>
+        <div class="divider"></div>
+        <div class="row between"><div><div class="sec-label" style="margin:0">文字显示比例</div><p class="hint">按比例调整界面文字</p></div><output class="badge info" id="scaleOut">100%</output></div>
+        <input type="range" min="90" max="125" step="5" value="100" id="scaleRange" style="width:100%;accent-color:var(--accent)">
+        <div class="row between hint"><span>90%</span><span>100%</span><span>125%</span></div>
+        <div class="divider"></div>
+        <div class="row between"><div><div class="sec-label" style="margin:0">减少动态效果</div><p class="hint">隐藏非必要动画和闪动</p></div><label class="checkline" style="border:0;padding:0"><span class="check off" data-check="off" id="motionCheck"></span><span class="hint" style="margin:0">减少动效</span></label></div>
+        <div class="notice" style="margin-top:16px"><svg class="ico sm"><use href="#i-info"/></svg><span>操作以可见复选框和按钮为主，不依赖 Ctrl+K 等快捷键。</span></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>连接与诊断</h2><span class="spacer"></span><button class="btn sm" data-action="copy-diag"><svg class="ico sm"><use href="#i-copy"/></svg>复制诊断信息</button></div><div class="cardbd tight">
+        <div class="kv"><span>工作目录</span><b class="mono">C:\Users\zdns\CoderTool</b></div><div class="kv"><span>SSH 数据目录</span><b class="mono">%USERPROFILE%\.ssh</b></div><div class="kv"><span>后端版本</span><b>Go Bridge · 1.8.0</b></div><div class="kv"><span>运行平台</span><b>Windows · Wails 2 + React</b></div>
+      </div></div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="cardhd"><h2>运行环境</h2></div><div class="cardbd tight">
+        <div class="kv"><span>工作方式</span><b>Wails 2 + React</b></div><div class="kv"><span>GoBridge</span><b class="ok" style="color:var(--ok)">已连接</b></div><div class="kv"><span>SSH / 文件系统</span><b>通过 Bridge 按需调用</b></div><div class="kv"><span>持久化</span><b>YAML、草稿、设备及外观偏好</b></div>
+      </div></div>
+      <div class="card"><div class="cardhd"><h2>数据与安全</h2></div><div class="cardbd"><ul class="hint" style="padding-left:18px;margin:0;line-height:2">
+        <li>设备与配置通过本地 Bridge 维护</li><li>API 文档与参数草稿保存在本机</li><li>认证值仅保留在本次会话</li><li>任务只保留当前会话记录</li><li>未接入的远端操作保持禁用</li>
+      </ul></div></div>
+      <div class="card"><div class="cardhd"><h2>重置本地草稿</h2></div><div class="cardbd"><p class="hint" style="margin:0 0 12px">仅清理本机 UI 草稿与偏好，不删除真实 YAML、设备库、SSH 私钥或 API 文档。</p><button class="btn danger" data-action="reset-drafts"><svg class="ico sm"><use href="#i-trash"/></svg>重置本地草稿</button></div></div>
+    </div>
+  </div>
+</section>
+    </div>
+
+    <footer class="console" id="console">
+      <div class="consolehead">
+        <span class="t"><svg class="ico sm"><use href="#i-terminal"/></svg>执行日志</span>
+        <span class="cnt" id="logCount">本次事件 · 0 条</span>
+        <span class="sp"></span>
+        <button class="btn sm" data-action="log-copy"><svg class="ico sm"><use href="#i-copy"/></svg>复制</button>
+        <button class="btn sm" data-action="log-clear"><svg class="ico sm"><use href="#i-trash"/></svg>清空</button>
+        <button class="btn sm" data-action="log-toggle" id="logToggle"><svg class="ico sm"><use href="#i-chevd"/></svg><span>展开</span></button>
+      </div>
+      <div class="consolebody" id="consoleBody"></div>
+    </footer>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="cmd" id="cmd" role="dialog" aria-label="全局搜索">
+  <div class="cmdhead"><svg class="ico"><use href="#i-search"/></svg><input id="cmdInput" placeholder="输入关键词，↑ ↓ 选择，Enter 跳转" autocomplete="off"><kbd>Esc</kbd></div>
+  <div class="cmdlist" id="cmdList"></div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="drawer" id="drawer">
+  <div class="drawerhead"><svg class="ico lg" style="color:var(--accent)"><use href="#i-info"/></svg><b id="drawerTitle">优化说明</b><span class="grow"></span><button class="iconbtn" data-action="close-overlay"><svg class="ico"><use href="#i-x"/></svg></button></div>
+  <div class="drawertabs" id="drawerTabs"><button class="on" data-dtab="brief">优化要点</button><button data-dtab="interact">可点击交互清单</button><button data-dtab="notice">通知</button></div>
+  <div class="drawerbody" id="drawerBody"></div>
+</div>
+<div class="pop" id="pop"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function(){
+  'use strict';
+  const $  = id => document.getElementById(id);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const icon = (name, cls='ico sm') => '<svg class="'+cls+'"><use href="#'+name+'"/></svg>';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* ---------- navigation model ---------- */
+  const NAV = [
+    { group:'概览', items:[ {id:'dashboard', label:'工作台', icon:'i-grid'} ] },
+    { group:'工作空间', items:[
+      {id:'collect', label:'日志采集', icon:'i-download'},
+      {id:'sync', label:'文件同步', icon:'i-cloud'},
+      {id:'build', label:'编译与发布', icon:'i-box'},
+      {id:'dhcp', label:'DHCP 报文模拟', icon:'i-pulse'},
+      {id:'api', label:'API 测试', icon:'i-code'}
+    ]},
+    { group:'资源', items:[
+      {id:'devices', label:'设备管理', icon:'i-server'},
+      {id:'tasks', label:'任务中心', icon:'i-list'},
+      {id:'configs', label:'配置管理', icon:'i-sliders'},
+      {id:'files', label:'远端目录', icon:'i-folder'}
+    ]},
+    { group:'系统', items:[ {id:'settings', label:'系统设置', icon:'i-settings'} ] }
+  ];
+  const PAGES = {};
+  NAV.forEach(g => g.items.forEach(i => PAGES[i.id] = i.label));
+  $('nav').innerHTML = NAV.map(g =>
+    '<div class="nav-label">'+g.group+'</div>' + g.items.map(i =>
+      '<button class="navitem'+(i.id==='dashboard'?' active':'')+'" data-nav="'+i.id+'" title="'+i.label+'">'+
+      icon(i.icon,'ico')+'<span class="navtxt">'+i.label+'</span>'+
+      (i.badge?'<span class="navbadge">'+i.badge+'</span>':'')+'</button>').join('')
+  ).join('');
+
+  const state = { page:'dashboard', theme:'light', scale:100, env:'本地环境', buildStep:0, taskFilter:'全部状态', cfgGroup:'log', logs:[] };
+  let modalActions = [];
+  let cmdItems = [], cmdCur = 0;
+
+  /* ---------- feedback ---------- */
+  function toast(msg, kind){
+    const icons = { ok:'i-check', warn:'i-alert', hot:'i-alert', info:'i-info' };
+    const d = document.createElement('div');
+    d.className = 'toast ' + (kind||'ok');
+    d.innerHTML = icon(icons[kind||'ok']||'i-info','ico') + '<span>'+esc(msg)+'</span><button aria-label="关闭">'+icon('i-x','ico sm')+'</button>';
+    d.querySelector('button').onclick = () => d.remove();
+    $('toasts').appendChild(d);
+    setTimeout(() => d.remove(), 3600);
+  }
+  function log(msg, level){
+    const now = new Date();
+    const ts = now.toTimeString().slice(0,8) + '.' + String(now.getMilliseconds()).padStart(3,'0');
+    state.logs.push({ts, level:level||'INFO', msg});
+    $('logCount').textContent = '本次事件 · ' + state.logs.length + ' 条';
+    $('consoleBody').innerHTML = state.logs.map(l =>
+      '<div class="ln"><span class="tm">'+l.ts+'</span><span class="lv '+(l.level==='OK'?'ok':l.level==='WARN'?'warn':l.level==='ERR'?'hot':'')+'">'+l.level+'</span>'+esc(l.msg)+'</div>').join('');
+    $('consoleBody').scrollTop = $('consoleBody').scrollHeight;
+  }
+  window.__ct = { log: log, toast: toast };
+  function copy(text, label){
+    try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch(e) {}
+    toast((label||'内容') + ' 已复制到剪贴板');
+    log('复制 ' + (label||'内容'), 'OK');
+  }
+
+  /* ---------- overlays ---------- */
+  function closeAll(){
+    $('mask').classList.remove('show');
+    $('cmd').classList.remove('show');
+    $('modal').classList.remove('show');
+    $('drawer').classList.remove('show');
+    $('pop').classList.remove('show');
+  }
+  function openModal(cfg){
+    modalActions = cfg.actions || [{label:'知道了'}];
+    $('modal').innerHTML = '<h3>'+esc(cfg.title)+'</h3><div class="mbody">'+cfg.body+'</div>'+
+      '<div class="mfoot">'+modalActions.map((a,i)=>'<button class="btn '+(a.kind||'')+'" data-modal-act="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>';
+    $('mask').classList.add('show'); $('modal').classList.add('show');
+    const first = $('modal').querySelector('input'); if (first) first.focus();
+  }
+  function confirm(cfg){
+    openModal({
+      title: cfg.title,
+      body: '<p style="margin:0">'+cfg.body+'</p>' + (cfg.form||''),
+      actions: [
+        {label:'取消'},
+        {label:cfg.okLabel||'确认', kind:cfg.danger?'danger':'primary', run:()=>{
+          if (cfg.onConfirm) cfg.onConfirm($('modal'));
+          toast(cfg.done||'操作已确认'); log(cfg.done||cfg.title, cfg.danger?'WARN':'OK');
+        }}
+      ]
+    });
+  }
+  function openPop(anchor, items){
+    const r = anchor.getBoundingClientRect();
+    const p = $('pop');
+    p.innerHTML = items.map((it,i) => it.sep ? '<div class="sep"></div>' : '<button data-pop="'+i+'">'+icon(it.icon||'i-chev','ico sm')+'<span>'+esc(it.label)+'</span></button>').join('');
+    p.style.left = Math.max(8, Math.min(r.left, window.innerWidth-210)) + 'px';
+    p.style.top = (r.bottom + 6) + 'px';
+    p.classList.add('show');
+    p._items = items;
+  }
+  const BRIEF = `
+    <span class="tagline">沿用 MASTER 已定稿令牌</span>
+    <h4>现状观察（先看，后设计）</h4>
+    <ul>
+      <li>工作台四指标只有绝对数字，<strong>缺少趋势与上下文</strong>；「常用功能」重复侧栏导航；右侧设备卡下半部大面积留白。</li>
+      <li>顶栏只有搜索框，<strong>缺少环境、通知、账户等上下文</strong>；页面标题区没有统一的操作落点。</li>
+      <li>编译发布四段步骤<strong>只换选中态、不换内容</strong>；任务 ID 截断后没有完整值入口。</li>
+      <li>删除确认复用普通主按钮；全局搜索缺少键盘闭环；右键菜单键盘不可达。</li>
+    </ul>
+    <h4>本版优化</h4>
+    <ul>
+      <li><strong>工作台重排</strong>：问候条 + 带趋势的指标 + 最近任务（限定 4 条）+ 节点健康环形与负载 + 今日运行统计，消除空白与重复导航。</li>
+      <li><strong>层级统一</strong>：每页统一「标题 / 说明 / 主操作」，卡片用序号与区块标签分段，右侧摘要始终跟随当前上下文。</li>
+      <li><strong>状态语义</strong>：成功 / 警告 / 危险 / 进行中统一徽章，未接入能力保持禁用并写明原因，不伪造数据或成功结果。</li>
+      <li><strong>交互闭环</strong>：命令面板支持 ↑↓ / Enter / Esc；步骤切换真实换内容；危险操作使用危险按钮；完整任务 ID 可直接复制。</li>
+      <li><strong>沿用规范</strong>：保留青色双主题、系统字体、现有间距与语义色，不新增色值 / 字体 / 间距体系；90–125% 文字缩放与减少动效仍可用。</li>
+    </ul>
+    <h4>边界</h4>
+    <ul><li>这是设计预览，不是可运行的业务代码；演示数据用于呈现信息密度，落地时须接回真实 Bridge 状态。</li><li>若希望更换品牌色系或引入新 Token，需要先确认是否更新 <strong>MASTER.md</strong>，本版未改动该规范。</li></ul>`;
+  const INTERACT = `
+    <h4>页面与导航</h4><ul>
+      <li>左侧 11 个导航入口、折叠侧栏；工作台「查看全部 / 快捷操作 / 四类配置默认值」均可跳转。</li>
+      <li>页面内的分段控件、步骤条、列表行、复选框、下拉与按钮均有状态反馈。</li>
+    </ul>
+    <h4>全局交互</h4><ul>
+      <li><strong>Ctrl / ⌘ + K</strong> 打开命令面板，↑ ↓ 选择、Enter 跳转、Esc 关闭；点击顶栏搜索框同样打开。</li>
+      <li>顶栏：环境下拉、明暗主题切换、通知抽屉、账户菜单、优化说明抽屉。</li>
+      <li>底部执行日志：展开 / 收起、复制、清空；操作会写入日志行。</li>
+      <li>系统设置：主题（方向键可切换）、文字比例 90–125%、减少动态效果、重置草稿确认。</li>
+    </ul>
+    <h4>关键流程</h4><ul>
+      <li>日志采集：时间范围、三态复选、全选 / 清空会联动右侧采集计划；开始采集弹出确认。</li>
+      <li>编译与发布：四段步骤真实切换内容，「前往执行与校验」直接跳到第 4 步。</li>
+      <li>任务中心：状态筛选、搜索、行选中联动右侧详情；取消任务为危险确认。</li>
+      <li>配置管理：四类目录切换刷新实例列表，选中文件更新右侧编辑器标题。</li>
+      <li>设备管理：选中设备更新详情表单；删除设备 / 删除配置使用危险确认。</li>
+    </ul>`;
+  const NOTICES = `
+    <div class="noteitem"><span class="ni">${icon('i-alert','ico sm')}</span><div><b>SSH 尚未就绪</b><p>2 台设备未完成连通性检查，执行采集前建议先检测。</p><time>刚刚</time></div></div>
+    <div class="noteitem"><span class="ni">${icon('i-info','ico sm')}</span><div><b>本次会话有 1 个失败任务</b><p>可在任务中心查看步骤输出，或复制完整任务 ID 排查。</p><time>08:45</time></div></div>
+    <div class="noteitem"><span class="ni">${icon('i-check','ico sm')}</span><div><b>配置已保存到本机</b><p>lab.logger.yaml 最近一次保存成功。</p><time>昨天 17:20</time></div></div>`;
+  function openDrawer(tab){
+    const map = { brief:['优化说明', BRIEF], interact:['可点击交互清单', INTERACT], notice:['通知', NOTICES] };
+    const t = map[tab] ? tab : 'brief';
+    $('drawerTitle').textContent = map[t][0];
+    $('drawerBody').innerHTML = map[t][1];
+    $$('#drawerTabs button').forEach(b => b.classList.toggle('on', b.dataset.dtab === t));
+    $('mask').classList.add('show'); $('drawer').classList.add('show');
+  }
+
+  /* ---------- command palette ---------- */
+  const SEARCH = [
+    ...NAV.flatMap(g => g.items.map(i => ({ group:'功能页面', label:i.label, hint:'打开页面', page:i.id, icon:i.icon }))),
+    {group:'设备', label:'edge-a', hint:'192.0.2.10 · 生产节点', page:'devices', icon:'i-server'},
+    {group:'设备', label:'edge-b', hint:'192.0.2.11 · 实验室', page:'devices', icon:'i-server'},
+    {group:'配置', label:'lab.logger.yaml', hint:'日志收集 · 默认', page:'configs', icon:'i-file'},
+    {group:'配置', label:'merged.build.yaml', hint:'编译与发布 · 本地默认', page:'configs', icon:'i-file'},
+    {group:'任务', label:'capture-task-3', hint:'日志采集 · 运行中', page:'tasks', icon:'i-list'},
+    {group:'接口', label:'POST /auth/login', hint:'获取登录令牌 · 前置接口', page:'api', icon:'i-code'}
+  ];
+  function renderCmd(q){
+    q = (q||'').trim().toLowerCase();
+    cmdItems = SEARCH.filter(s => !q || (s.label+' '+s.hint+' '+s.group).toLowerCase().includes(q)).slice(0,12);
+    cmdCur = 0;
+    let html = '', last = '';
+    cmdItems.forEach((s,i) => {
+      if (s.group !== last) { html += '<div class="cmdgroup">'+s.group+'</div>'; last = s.group; }
+      html += '<button class="cmditem'+(i===0?' cur':'')+'" data-cmd="'+i+'">'+icon(s.icon,'ico sm')+'<span>'+esc(s.label)+'</span><small>'+esc(s.hint)+'</small></button>';
+    });
+    if (!cmdItems.length) html = '<div class="cmdempty">没有匹配项，试试「设备」「配置」「任务」或页面名称</div>';
+    $('cmdList').innerHTML = html;
+  }
+  function openCmd(q){
+    closeAll();
+    $('cmdInput').value = q || '';
+    renderCmd(q);
+    $('cmd').classList.add('show');
+    $('cmdInput').focus();
+  }
+  function runCmd(i){
+    const s = cmdItems[i]; if (!s) return;
+    closeAll(); setPage(s.page);
+    toast('已定位到「' + s.label + '」'); log('全局搜索：' + s.label + ' → ' + PAGES[s.page], 'OK');
+  }
+
+  /* ---------- core state ---------- */
+  function setPage(id){
+    if (!PAGES[id]) return;
+    state.page = id;
+    $$('.page').forEach(p => p.classList.toggle('active', p.id === 'p-' + id));
+    $$('.navitem').forEach(n => n.classList.toggle('active', n.dataset.nav === id));
+    $('crumb').textContent = PAGES[id];
+    const g = NAV.find(gr => gr.items.some(i => i.id === id));
+    $('crumbGroup').textContent = g ? g.group : '工作空间';
+    $('scroll').scrollTop = 0;
+    closeAll();
+    log('切换页面：' + PAGES[id], 'INFO');
+  }
+  function setTheme(v){
+    const theme = v === 'system' ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v;
+    state.theme = theme;
+    document.documentElement.dataset.theme = theme;
+    $('themeIcon').innerHTML = '<use href="#'+(theme==='dark'?'i-sun':'i-moon')+'"/>';
+    $$('[data-group="theme"] button').forEach(b => {
+      const on = b.dataset.value === v;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    log('外观主题：' + (v==='dark'?'深色':v==='system'?'跟随系统':'浅色'), 'INFO');
+  }
+  function applyScale(v){
+    state.scale = Number(v);
+    document.documentElement.dataset.scale = v;
+    document.documentElement.style.fontSize = (14 * state.scale / 100) + 'px';
+    if ($('scaleOut')) $('scaleOut').textContent = v + '%';
+  }
+  function setGroup(name, value, holder, item){
+    $$('[data-value]', holder).forEach(n => { n.classList.remove('on'); n.classList.remove('sel'); });
+    item.classList.add(holder.tagName === 'TBODY' ? 'sel' : 'on');
+    if (name === 'theme') { setTheme(value); toast('已切换为' + (value==='dark'?'深色':value==='system'?'跟随系统':'浅色') + '主题'); return; }
+    if (name === 'buildStep') {
+      state.buildStep = Number(value);
+      $$('[data-panel]', $('p-build')).forEach(p => p.hidden = Number(p.dataset.panel) !== state.buildStep);
+      log('编译发布：切换到步骤 ' + (state.buildStep+1), 'INFO');
+      return;
+    }
+    if (name === 'range') {
+      $('planRange').textContent = value;
+      toast('采集时间范围：' + value); log('采集时间范围 → ' + value, 'INFO'); return;
+    }
+    if (name === 'dhcpProto') {
+      const j = JSON.parse($('dhcpJson').textContent); j.protocol = value;
+      $('dhcpJson').textContent = JSON.stringify(j, null, 2);
+      toast('已切换到 ' + value + '，字段与预览同步'); log('DHCP 协议 → ' + value, 'INFO'); return;
+    }
+    if (name === 'taskFilter') {
+      state.taskFilter = value; filterTasks();
+      log('任务筛选：' + value, 'INFO'); return;
+    }
+    if (name === 'cfgGroup') {
+      state.cfgGroup = value;
+      const names = {log:'日志收集', sync:'文件同步', build:'编译与发布', dhcp:'DHCP 报文模拟'};
+      const counts = {log:'31', sync:'1', build:'2', dhcp:'1'};
+      const files = value === 'log'
+        ? [['lab.logger.yaml','lab · 默认配置'],['extra-0.log.yaml','extra-0'],['extra-1.log.yaml','extra-1'],['extra-2.log.yaml','extra-2'],['extra-3.log.yaml','extra-3']]
+        : value === 'build' ? [['merged.build.yaml','merged · 本地默认'],['extra-0.build.yaml','extra-0']]
+        : [[value === 'sync' ? 'sync.draft.yaml' : 'dhcp.draft.yaml','本机草稿']];
+      $('cfgListTitle').textContent = names[value] + ' · ' + counts[value] + ' 份';
+      $('cfgFileList').innerHTML = files.map((f,i)=>'<button class="listitem'+(i===0?' on':'')+'" data-value="'+f[0]+'">'+icon('i-file','ico')+'<span>'+f[0]+'<small>'+f[1]+'</small></span></button>').join('');
+      $('cfgTitle').textContent = files[0][0];
+      log('配置目录：' + names[value], 'INFO'); return;
+    }
+    if (name === 'cfgFile') { $('cfgTitle').textContent = value; log('选中配置：' + value, 'INFO'); return; }
+    if (name === 'devItem') {
+      const name2 = value === '0' ? 'edge-a' : 'edge-b';
+      const ip = value === '0' ? '192.0.2.10' : '192.0.2.11';
+      $('deviceTitle').textContent = name2 + ' · 设备详情';
+      $('devName').value = name2; $('devIp').value = ip;
+      toast('已选中设备 ' + name2); log('选中设备：' + name2, 'INFO'); return;
+    }
+    if (name === 'taskItem') {
+      const tr = item, cells = tr.querySelectorAll('td');
+      const st = tr.dataset.status;
+      $('taskTitle').textContent = cells[0].querySelector('b').textContent;
+      $('taskId').textContent = cells[0].querySelector('.tiny').textContent;
+      $('taskState').innerHTML = '<span class="dot"></span>' + st;
+      $('taskState').className = 'badge ' + (st==='成功'?'ok':st==='失败'?'hot':'info');
+      toast('当前任务：' + cells[0].querySelector('.tiny').textContent); log('选中任务：' + cells[0].querySelector('.tiny').textContent, 'INFO'); return;
+    }
+    if (name === 'apiItem') {
+      const labels = ['获取登录令牌','服务健康检查','查询 DHCP 节点','查询节点日志','创建诊断任务'];
+      const paths = ['/auth/login','/health','/nodes','/diagnostics/logs','/diagnostics/tasks'];
+      $('apiName').value = labels[Number(value)]; $('apiPath').value = paths[Number(value)];
+      toast('已选中接口 ' + paths[Number(value)]); log('选中接口：' + paths[Number(value)], 'INFO'); return;
+    }
+    if (name === 'devGroup') { toast('设备分组：' + item.textContent.trim().replace(/\s+/g,' ').trim()); return; }
+  }
+  function filterTasks(){
+    const q = ($('taskSearch').value||'').trim().toLowerCase();
+    let n = 0;
+    $$('#taskRows tr').forEach(tr => {
+      const okStatus = state.taskFilter === '全部状态' || tr.dataset.status === state.taskFilter;
+      const okText = !q || tr.textContent.toLowerCase().includes(q);
+      tr.hidden = !(okStatus && okText);
+      if (!tr.hidden) n++;
+    });
+    $('taskCount').textContent = '共 ' + n + ' 条';
+  }
+  function updateCollect(){
+    let nodes = 0, logs = 0;
+    $$('#nodeList [data-node]').forEach(n => {
+      const c = n.querySelector('[data-check]');
+      if (c && (c.dataset.check === 'on' || c.dataset.check === 'part')) nodes++;
+    });
+    $$('#nodeList .row [data-check]').forEach(c => { if (c.dataset.check === 'on') logs++; });
+    $('collectCount').textContent = nodes + ' 节点 · ' + logs + ' 日志';
+    $('planNodes').textContent = nodes + ' 个';
+    $('planLogs').textContent = logs + ' 项';
+  }
+  function toggleCheck(box){
+    box.dataset.check = box.dataset.check === 'off' ? 'on' : 'off';
+    box.classList.toggle('on', box.dataset.check === 'on');
+    box.classList.remove('part');
+    if (box.closest('[data-node]')) {
+      const row = box.closest('.checkline');
+      const siblings = row.nextElementSibling;
+      if (siblings && siblings.classList.contains('row')) {
+        $$('[data-check]', siblings).forEach(c => {
+          c.dataset.check = box.dataset.check;
+          c.classList.toggle('on', c.dataset.check === 'on');
+          c.classList.remove('part');
+        });
+      }
+    }
+    updateCollect();
+  }
+
+  /* ---------- actions ---------- */
+  const ACTIONS = {
+    'toggle-sidebar': () => { $('app').classList.toggle('collapsed'); toast($('app').classList.contains('collapsed')?'侧栏已折叠':'侧栏已展开'); },
+    'toggle-theme': () => { setTheme(state.theme === 'light' ? 'dark' : 'light'); $$('[data-group="theme"] button').forEach(b=>{const on=b.dataset.value===(state.theme==='dark'?'dark':'light');b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');b.tabIndex=on?0:-1;}); },
+    'notifications': () => openDrawer('notice'),
+    'open-notes': () => openDrawer('brief'),
+    'close-overlay': () => closeAll(),
+    'env-menu': (btn) => openPop(btn, [
+      {label:'本地环境', icon:'i-server', run:()=>setEnv('本地环境')},
+      {label:'生产环境（示意）', icon:'i-server', run:()=>setEnv('生产环境')},
+      {label:'实验室环境（示意）', icon:'i-server', run:()=>setEnv('实验室环境')}
+    ]),
+    'user-menu': (btn) => openPop(btn, [
+      {label:'账户：admin', icon:'i-user'}, {sep:true},
+      {label:'外观与显示', icon:'i-sun', run:()=>setPage('settings')},
+      {label:'优化说明', icon:'i-help', run:()=>openDrawer('brief')},
+      {label:'关于 CoderTool 1.8', icon:'i-info', run:()=>toast('CoderTool 1.8 · 界面优化交互预览','info')}
+    ]),
+    'log-toggle': () => {
+      const c = $('console'); c.classList.toggle('open');
+      $('logToggle').innerHTML = icon('i-chevd','ico sm') + '<span>' + (c.classList.contains('open')?'收起':'展开') + '</span>';
+    },
+    'log-clear': () => { state.logs = []; $('logCount').textContent = '本次事件 · 0 条'; $('consoleBody').innerHTML = ''; toast('执行日志已清空'); },
+    'log-copy': () => copy(state.logs.map(l=>l.ts+' ['+l.level+'] '+l.msg).join('\n') || '（暂无日志）', '执行日志'),
+    'copy-id': (btn) => copy(btn.dataset.value || $('taskId').textContent, '任务 ID'),
+    'load-config': () => { toast('已载入 lab.logger.yaml 的当前参数'); log('载入当前配置参数', 'OK'); },
+    'restore-params': () => { toast('已恢复到配置文件中的原始参数'); log('恢复配置参数', 'OK'); },
+    'save-settings': () => { toast('本次执行偏好已保存到本机'); log('保存本机执行偏好', 'OK'); },
+    'browse-dir': () => { toast('预览稿不调用系统目录选择器；落地时由 Bridge 打开','warn'); log('浏览本地目录（预览）','WARN'); },
+    'test-dir': () => { toast('C:\\logs 可写（预览示意，落地以 Bridge 结果为准）','info'); log('检测本地目录','INFO'); },
+    'check-ssh': () => { toast('已发起 SSH 连通性检测（预览不连接真实设备）','warn'); log('SSH 连通性检测已发起','WARN'); },
+    'check-all': () => { $$('#nodeList [data-check]').forEach(c=>{c.dataset.check='on';c.classList.add('on');c.classList.remove('part');}); updateCollect(); toast('已全选节点与日志类型'); },
+    'check-none': () => { $$('#nodeList [data-check]').forEach(c=>{c.dataset.check='off';c.classList.remove('on','part');}); updateCollect(); toast('已清空选择'); },
+    'start-collect': () => confirm({ title:'开始日志采集？', body:'将使用当前配置与所选节点发起采集，进度与结果来自真实后端事件，预览稿不会返回模拟成功。', okLabel:'开始采集', done:'采集任务已提交（预览）', onConfirm:()=>{} }),
+    'cancel-task': () => confirm({ title:'取消当前任务？', body:'取消后无法恢复本次执行进度，请确认当前任务 ID 正确。', okLabel:'取消任务', danger:true, done:'已提交取消请求（预览）' }),
+    'add-files': () => { toast('预览稿不打开系统文件选择器；请在实际应用中校验本地文件','warn'); log('添加本地文件（预览）','WARN'); },
+    'clear-files': () => { toast('已清空本地文件队列（预览示意）','warn'); log('清空本地文件队列','WARN'); },
+    'remove-file': () => { toast('已从传输计划移除（预览示意）','warn'); log('移除本地文件','WARN'); },
+    'scan-dir': () => { toast('只读目录扫描由 Bridge 提供，预览不访问远端','warn'); log('只读目录扫描（预览）','WARN'); },
+    'export-plan': () => copy('{"plan":"transfer","items":2,"mode":"preview"}', '执行计划'),
+    'start-build': () => confirm({ title:'开始编译发布？', body:'执行将使用既有 Go Bridge 流程；请确认编译服务器、分支与发布目标已核对。', okLabel:'开始执行', done:'编译发布任务已提交（预览）' }),
+    'goto-step-4': () => { const h = $('p-build').querySelector('[data-group="buildStep"]'); const b = h.querySelector('[data-value="3"]'); setGroup('buildStep','3',h,b); toast('已前往「执行与校验」'); },
+    'edit-target': () => confirm({ title:'编辑发布目标', body:'修改目标节点的发布路径与备份策略。', okLabel:'保存目标', done:'发布目标已保存（预览）', form:'<div class="field" style="margin-top:14px"><label>发布路径</label><input class="input mono" value="/opt/app"></div>' }),
+    'save-draft': () => { toast('DHCP 草稿已保存到本机'); log('保存 DHCP 参数草稿','OK'); },
+    'add-option': () => confirm({ title:'添加 Option', body:'新增一个 DHCP Option 到当前报文草稿。', okLabel:'添加', done:'Option 已添加（预览）', form:'<div class="fgrid" style="margin-top:14px"><div class="field"><label>Option 编号</label><input class="input mono" value="60"></div><div class="field"><label>值</label><input class="input mono" value="vendor-class"></div></div>' }),
+    'edit-option': (btn) => confirm({ title:'编辑 Option ' + btn.dataset.opt, body:'修改当前 Option 的取值，保存后同步更新 JSON 预览。', okLabel:'保存', done:'Option ' + btn.dataset.opt + ' 已更新（预览）' }),
+    'copy-json': () => copy($('dhcpJson').textContent, 'JSON 预览'),
+    'import-api': () => { toast('预览稿不读取文件；落地时支持 Swagger2 / OpenAPI3 JSON 与 YAML','warn'); log('导入 API 文档（预览）','WARN'); },
+    'add-api': () => confirm({ title:'新增接口', body:'在当前集合中添加一个接口定义。', okLabel:'添加接口', done:'接口已添加（预览）', form:'<div class="field" style="margin-top:14px"><label>请求路径</label><input class="input mono" value="/diagnostics/new"></div>' }),
+    'delete-api': () => confirm({ title:'删除当前接口？', body:'删除后该接口将从集合与批量计划中移除，此操作无法撤销。', okLabel:'删除接口', danger:true, done:'接口已删除（预览）' }),
+    'add-device': () => confirm({ title:'新增设备', body:'填写设备名称与 IP 地址，保存后写入设备库。', okLabel:'保存设备', done:'设备已保存（预览）', form:'<div class="fgrid" style="margin-top:14px"><div class="field"><label>设备名称</label><input class="input" value="edge-c"></div><div class="field"><label>IP 地址</label><input class="input mono" value="192.0.2.12"></div></div>' }),
+    'add-group': () => confirm({ title:'新建设备分组', body:'分组与备注保存在本机偏好中。', okLabel:'创建分组', done:'分组已创建（预览）', form:'<div class="field" style="margin-top:14px"><label>分组名称</label><input class="input" value="预发布"></div>' }),
+    'group-menu': (btn) => openPop(btn, [
+      {label:'重命名分组', icon:'i-edit', run:()=>toast('分组重命名（预览）')},
+      {label:'调整设备顺序', icon:'i-list', run:()=>toast('顺序调整（预览）')},
+      {sep:true},
+      {label:'删除分组', icon:'i-trash', run:()=>confirm({title:'删除分组？',body:'组内设备将回到未分组区域，设备本身不会被删除。',okLabel:'删除分组',danger:true,done:'分组已删除（预览）'})}
+    ]),
+    'device-more': (btn) => openPop(btn, [
+      {label:'检测连接', icon:'i-link', run:()=>toast('已发起 ' + btn.dataset.dev + ' 的 SSH 检测','warn')},
+      {label:'安装 SSH 公钥', icon:'i-link', run:()=>toast('公钥安装需 Bridge 与密码输入（预览不执行）','warn')},
+      {sep:true},
+      {label:'删除设备', icon:'i-trash', run:()=>confirm({title:'删除设备 ' + btn.dataset.dev + '？',body:'删除后无法恢复该设备的连接信息，此操作无法撤销。',okLabel:'删除设备',danger:true,done:'设备已删除（预览）'})}
+    ]),
+    'save-device': () => { toast('设备信息已保存（预览）'); log('保存设备：' + $('devName').value, 'OK'); },
+    'delete-device': () => confirm({ title:'删除设备 ' + $('devName').value + '？', body:'删除后无法恢复该设备的连接信息，此操作无法撤销。', okLabel:'删除设备', danger:true, done:'设备已删除（预览）' }),
+    'install-key': () => confirm({ title:'安装 SSH 公钥', body:'需要本机私钥密码，密码仅用于本次连接且不落盘。预览稿不执行真实安装。', okLabel:'继续', done:'公钥安装流程已确认（预览）' }),
+    'refresh-tasks': () => { toast('已刷新当前会话任务列表'); log('刷新任务列表', 'OK'); },
+    'new-config': () => confirm({ title:'新建配置文件', body:'按当前目录类型创建一份新的 YAML 配置。', okLabel:'创建', done:'配置已创建（预览）', form:'<div class="field" style="margin-top:14px"><label>配置名称</label><input class="input mono" value="config-36.yaml"></div>' }),
+    'set-default': () => { toast('已设为该类配置的默认实例'); log('设置默认配置', 'OK'); },
+    'copy-config': () => { toast('已复制配置副本（预览）'); log('复制配置文件', 'OK'); },
+    'rename-config': () => confirm({ title:'重命名配置', body:'重命名后引用该配置的执行偏好需要重新确认。', okLabel:'重命名', done:'配置已重命名（预览）', form:'<div class="field" style="margin-top:14px"><label>新名称</label><input class="input mono" value="lab.logger.v2.yaml"></div>' }),
+    'delete-config': () => confirm({ title:'删除配置？', body:'确定删除当前配置文件？此操作无法撤销，且不会自动替换默认配置。', okLabel:'删除配置', danger:true, done:'配置已删除（预览）' }),
+    'save-config': () => { toast('配置已保存（预览不写入真实 YAML）','warn'); log('保存配置文件','WARN'); },
+    'discard-config': () => { toast('已放弃未保存的修改'); log('放弃配置修改','OK'); },
+    'diff-config': () => openModal({ title:'配置差异', body:'<pre class="mono" style="margin:0;padding:12px;background:var(--bg-sunk);border-radius:8px;font-size:.75rem;line-height:1.7">- time_range: 1h\n+ time_range: 6h\n  local_dir: C:\\logs\n  targets: [node-0, node-1]</pre>', actions:[{label:'关闭'}] }),
+    'connect-remote': () => { toast('通用远端浏览尚未接入，因此不展示文件树','warn'); log('连接远端目录（未接入）','WARN'); },
+    'copy-diag': () => copy('CoderTool 1.8 · Wails 2 + React · Go Bridge connected', '诊断信息'),
+    'reset-drafts': () => confirm({ title:'重置本地草稿？', body:'仅清理本机 UI 草稿与外观偏好，不会删除真实 YAML、设备库、SSH 私钥或 API 文档。', okLabel:'重置草稿', danger:true, done:'本地草稿已重置（预览）' }),
+    'config-select': () => {},
+    'dhcp-mode': () => {},
+    'disabled-sync': () => {}, 'disabled-api': () => {}
+  };
+  function setEnv(name){
+    state.env = name; $('envName').textContent = name; $('heroEnv').textContent = name;
+    $('pop').classList.remove('show');
+    toast('当前环境：' + name); log('切换环境：' + name, 'INFO');
+  }
+
+  /* ---------- event delegation ---------- */
+  document.addEventListener('click', e => {
+    const modalAct = e.target.closest('[data-modal-act]');
+    if (modalAct) {
+      const a = modalActions[Number(modalAct.dataset.modalAct)];
+      closeAll(); if (a && a.run) a.run(); return;
+    }
+    const popItem = e.target.closest('[data-pop]');
+    if (popItem) {
+      const it = $('pop')._items[Number(popItem.dataset.pop)];
+      $('pop').classList.remove('show');
+      if (it && it.run) it.run(); else if (it) toast(it.label + '（预览）');
+      return;
+    }
+    const cmdItem = e.target.closest('[data-cmd]');
+    if (cmdItem) { runCmd(Number(cmdItem.dataset.cmd)); return; }
+    const dtab = e.target.closest('[data-dtab]');
+    if (dtab) { openDrawer(dtab.dataset.dtab); return; }
+    const actionEl = e.target.closest('[data-action]');
+    if (actionEl) {
+      const fn = ACTIONS[actionEl.dataset.action];
+      if (fn) fn(actionEl); else toast('该操作在预览中未绑定：' + actionEl.dataset.action, 'warn');
+      return;
+    }
+    const holder = e.target.closest('[data-group]');
+    if (holder) {
+      const item = e.target.closest('[data-value]');
+      if (item && holder.contains(item)) { setGroup(holder.dataset.group, item.dataset.value, holder, item); return; }
+    }
+    const chk = e.target.closest('[data-check]');
+    if (chk) { toggleCheck(chk); return; }
+    const nav = e.target.closest('[data-nav]');
+    if (nav) { setPage(nav.dataset.nav); return; }
+    const inSearch = !!e.target.closest('#searchbox');
+    if (inSearch && e.target.id !== 'globalSearch') { openCmd(''); return; }
+    if ($('cmd').classList.contains('show') && !e.target.closest('#cmd') && !inSearch) $('cmd').classList.remove('show');
+    if (!e.target.closest('#cmd, #modal, #drawer, #pop, .console')) $('pop').classList.remove('show');
+    if (e.target.id === 'mask') closeAll();
+  });
+
+  /* ---------- inputs & keyboard ---------- */
+  $('globalSearch').addEventListener('focus', () => openCmd(''));
+  $('globalSearch').addEventListener('input', ev => { openCmd(ev.target.value); $('cmdInput').focus(); });
+  $('cmdInput').addEventListener('input', ev => renderCmd(ev.target.value));
+  $('taskSearch').addEventListener('input', filterTasks);
+  $('nodeFilter').addEventListener('input', ev => {
+    const q = ev.target.value.trim().toLowerCase();
+    $$('#nodeList [data-node]').forEach(n => {
+      const match = n.textContent.toLowerCase().includes(q);
+      n.style.display = match ? '' : 'none';
+      if (n.nextElementSibling && n.nextElementSibling.classList.contains('row')) n.nextElementSibling.style.display = match ? '' : 'none';
+    });
+  });
+  $('collectDir').addEventListener('input', ev => { $('planDir').textContent = ev.target.value; });
+  $('cfgSearch').addEventListener('input', ev => {
+    const q = ev.target.value.trim().toLowerCase();
+    $$('#cfgFileList .listitem').forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q));
+  });
+  $('scaleRange').addEventListener('input', ev => applyScale(ev.target.value));
+  $('motionCheck').addEventListener('click', () => {
+    const on = $('motionCheck').dataset.check !== 'on';
+    $('motionCheck').dataset.check = on ? 'on' : 'off';
+    $('motionCheck').classList.toggle('on', on);
+    document.body.classList.toggle('reduce', on);
+    toast(on ? '已启用减少动态效果' : '已恢复默认动效');
+    log('减少动态效果：' + (on?'开启':'关闭'), 'INFO');
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.matches('[data-action="config-select"]')) { toast('已切换配置文件'); log('切换配置文件：' + ev.target.value, 'INFO'); }
+    if (ev.target.matches('[data-action="dhcp-mode"]')) {
+      const j = JSON.parse($('dhcpJson').textContent); j.mode = ev.target.value === '中继' ? 'relay' : 'direct';
+      $('dhcpJson').textContent = JSON.stringify(j, null, 2);
+      toast('已切换到' + ev.target.value + '模式，字段与预览同步'); log('DHCP 模式 → ' + ev.target.value, 'INFO');
+    }
+  });
+  document.addEventListener('keydown', ev => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); openCmd(''); return; }
+    if (ev.key === 'Escape') { closeAll(); return; }
+    if ($('cmd').classList.contains('show')) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (!cmdItems.length) return;
+        cmdCur = (cmdCur + (ev.key === 'ArrowDown' ? 1 : -1) + cmdItems.length) % cmdItems.length;
+        $$('#cmdList .cmditem').forEach((b,i)=>b.classList.toggle('cur', i===cmdCur));
+        const cur = $('cmdList').querySelector('.cmditem.cur'); if (cur) cur.scrollIntoView({block:'nearest'});
+      } else if (ev.key === 'Enter') { ev.preventDefault(); runCmd(cmdCur); }
+      return;
+    }
+    const themeBtn = ev.target.closest && ev.target.closest('[data-group="theme"] button');
+    if (themeBtn && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+      ev.preventDefault();
+      const all = $$('[data-group="theme"] button');
+      const idx = (all.indexOf(themeBtn) + (ev.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+      const next = all[idx]; setTheme(next.dataset.value); next.focus();
+      toast('已切换为' + (next.dataset.value==='dark'?'深色':next.dataset.value==='system'?'跟随系统':'浅色') + '主题');
+    }
+  });
+  $('mask').addEventListener('click', closeAll);
+
+  /* ---------- boot ---------- */
+  function tick(){
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    $('heroClock').textContent = hh;
+    const week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
+    $('heroDate').textContent = d.getFullYear() + ' 年 ' + (d.getMonth()+1) + ' 月 ' + d.getDate() + ' 日 · ' + week;
+  }
+  tick(); setInterval(tick, 30000);
+  setTheme('light');
+  applyScale(100);
+  renderCmd('');
+  log('界面优化预览已加载 · 共 11 个可切换页面', 'OK');
+  log('沿用 MASTER 定稿令牌，未修改项目任何现有文件', 'INFO');
+})();
+</script>
+<div class="dt-mask" id="dtMask"></div>
+<div class="dt-pop" id="dtPop" role="dialog" aria-modal="true" aria-label="选择日期时间">
+  <div class="dt-head">
+    <b id="dtTitle">选择开始时间</b>
+    <span class="dt-live" id="dtLive">此刻 —</span>
+    <button class="dt-x" id="dtX" aria-label="关闭"><svg class="ico"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dt-body">
+    <div class="dt-ym">
+      <button class="dt-nav" id="dtPrev" aria-label="上一个月">‹</button>
+      <select class="dt-sel" id="dtYear" aria-label="年"></select>
+      <select class="dt-sel" id="dtMonth" aria-label="月"></select>
+      <button class="dt-nav" id="dtNext" aria-label="下一个月">›</button>
+    </div>
+    <div class="dt-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div class="dt-days" id="dtDays"></div>
+    <div class="dt-divider"></div>
+    <div class="dt-tlabel">精确到秒</div>
+    <div class="dt-time">
+      <label>时<input type="number" id="dtH" min="0" max="23" value="09" inputmode="numeric"></label><span class="colon">:</span>
+      <label>分<input type="number" id="dtM" min="0" max="59" value="00" inputmode="numeric"></label><span class="colon">:</span>
+      <label>秒<input type="number" id="dtS" min="0" max="59" value="00" inputmode="numeric"></label>
+    </div>
+    <div class="dt-preview" id="dtPreview">—</div>
+  </div>
+  <div class="dt-foot">
+    <button class="btn sm" id="dtNow"><svg class="ico sm"><use href="#i-clock"/></svg>此刻</button>
+    <span class="grow"></span>
+    <button class="btn sm" id="dtCancel">取消</button>
+    <button class="btn sm primary" id="dtApply">应用</button>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var L = window.__ct || {};
+  var pad = function(n){ return String(n).padStart(2,'0'); };
+  var fmt = function(d){
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+
+           pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  };
+  var nowSec = function(){ var d=new Date(); d.setMilliseconds(0); return d; };
+  var toast = function(m,k){ if(L.toast) L.toast(m,k); };
+  var log = function(m,l){ if(L.log) L.log(m,l); };
+  var QMIN = {'10m':10,'30m':30,'1h':60,'3h':180,'6h':360,'24h':1440};
+  var QLABEL = {'10m':'10 分钟','30m':'30 分钟','1h':'1 小时','3h':'3 小时','6h':'6 小时','24h':'24 小时',
+                '不限时间':'不限时间','自定义':'自定义区间'};
+
+  /* ---------- range state ---------- */
+  var st = { start:new Date(Date.now()-6*3600*1000), end:nowSec(), quick:'6h', unlimited:false };
+  st.start.setMilliseconds(0);
+
+  function valid(){ return st.unlimited || st.end.getTime() > st.start.getTime(); }
+  function durText(ms){
+    var t = Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor((t%3600)/60), s=t%60, a=[];
+    if(h) a.push(h+' 小时'); if(m) a.push(m+' 分'); if(s || !a.length) a.push(s+' 秒');
+    return a.join(' ');
+  }
+  function render(){
+    var sTxt = st.unlimited ? '不限时间' : fmt(st.start);
+    var eTxt = st.unlimited ? '不限时间' : fmt(st.end);
+    $('rangeStartVal').textContent = sTxt;
+    $('rangeEndVal').textContent   = eTxt;
+    $('planStart').textContent     = sTxt;
+    $('planEnd').textContent       = eTxt;
+    $('planRange').textContent     = QLABEL[st.quick] || st.quick;
+    var ok = valid();
+    var dur = st.unlimited ? '不限制' : (ok ? durText(st.end-st.start) : '—');
+    $('planDuration').textContent = dur;
+    $('rangeDur').textContent = st.unlimited ? '未限定时间范围' : (ok ? '覆盖 '+dur : '时间范围无效');
+    $('rangeErr').hidden = ok;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-group="range"] [data-value]'), function(b){
+      var on = b.dataset.value === st.quick;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  function applyQuick(v){
+    if(v === '自定义'){
+      st.quick = '自定义';
+      render();
+      toast('已切换为自定义区间，可分别设置开始与结束时间','info');
+      log('采集时间范围 → 自定义区间','INFO');
+      return;
+    }
+    if(v === '不限时间'){
+      st.unlimited = true; st.quick = '不限时间';
+    }else{
+      var n = nowSec();
+      st.end = n; st.start = new Date(n.getTime() - QMIN[v]*60000);
+      st.unlimited = false; st.quick = v;
+    }
+    render();
+    toast('采集时间范围：' + QLABEL[v]);
+    log('采集时间范围 → ' + QLABEL[v] + (st.unlimited ? '' : '（'+fmt(st.start)+' ~ '+fmt(st.end)+'）'), 'INFO');
+  }
+  function setNow(which){
+    var n = nowSec();
+    if(st.unlimited){
+      st.unlimited = false;
+      st.start = new Date(n.getTime()-3600*1000);
+      st.end = n;
+    }
+    if(which === 'start') st.start = n; else st.end = n;
+    st.quick = '自定义';
+    render();
+    toast((which==='start'?'开始':'结束') + '时间已设为「此刻」 ' + fmt(n));
+    log('采集' + (which==='start'?'开始':'结束') + '时间 → 此刻 ' + fmt(n), 'INFO');
+    if(!valid()) toast('结束时间需要晚于开始时间，请调整后继续','warn');
+  }
+  function refreshNow(){
+    var n = nowSec();
+    if(st.unlimited){
+      st.unlimited = false;
+      st.start = new Date(n.getTime()-3600*1000);
+      st.end = n;
+      st.quick = '自定义';
+    }else{
+      var span = st.end.getTime() - st.start.getTime();
+      if(span <= 0) span = 3600*1000;
+      st.end = n; st.start = new Date(n.getTime()-span);
+      st.quick = QMIN[st.quick] ? st.quick : '自定义';
+    }
+    render();
+    toast('已按当前区间长度刷新至此刻 ' + fmt(n));
+    log('采集时间 → 刷新至此刻（区间长度保持不变）', 'INFO');
+  }
+
+  /* ---------- date-time picker ---------- */
+  var pk = { which:'start', y:2026, m:0, d:1, anchor:null };
+  function fillYMS(){
+    var y0 = new Date().getFullYear(), a=[];
+    for(var y=y0-10; y<=y0+5; y++) a.push('<option value="'+y+'"'+(y===pk.y?' selected':'')+'>'+y+' 年</option>');
+    $('dtYear').innerHTML = a.join('');
+    a=[];
+    for(var m=0;m<12;m++) a.push('<option value="'+m+'"'+(m===pk.m?' selected':'')+'>'+pad(m+1)+' 月</option>');
+    $('dtMonth').innerHTML = a.join('');
+  }
+  function renderDays(){
+    var lead = (new Date(pk.y,pk.m,1).getDay()+6)%7;
+    var dim  = new Date(pk.y,pk.m+1,0).getDate();
+    var pdim = new Date(pk.y,pk.m,0).getDate();
+    var cells = [], i;
+    for(i=lead-1;i>=0;i--) cells.push({d:pdim-i, off:-1});
+    for(i=1;i<=dim;i++) cells.push({d:i, off:0});
+    var n=1; while(cells.length<42) cells.push({d:n++, off:1});
+    var t = new Date(), html='';
+    cells.forEach(function(c){
+      var cls = [];
+      if(c.off) cls.push('dim');
+      if(!c.off && c.d===pk.d) cls.push('on');
+      if(!c.off && c.d===t.getDate() && pk.m===t.getMonth() && pk.y===t.getFullYear()) cls.push('today');
+      html += '<button type="button" class="'+cls.join(' ')+'" data-day="'+c.d+'" data-off="'+c.off+'">'+c.d+'</button>';
+    });
+    $('dtDays').innerHTML = html;
+  }
+  function clamp(v,max){ v=parseInt(v,10); if(isNaN(v)) v=0; return Math.max(0,Math.min(max,v)); }
+  function pickerParts(){
+    return { h:clamp($('dtH').value,23), m:clamp($('dtM').value,59), s:clamp($('dtS').value,59) };
+  }
+  function updatePreview(){
+    var p = pickerParts();
+    $('dtPreview').textContent = pk.y+'-'+pad(pk.m+1)+'-'+pad(pk.d)+' '+pad(p.h)+':'+pad(p.m)+':'+pad(p.s);
+  }
+  function position(){
+    var r = pk.anchor.getBoundingClientRect();
+    var w = $('dtPop').offsetWidth || 304, h = $('dtPop').offsetHeight || 430;
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    var top = r.bottom + 8;
+    if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    $('dtPop').style.left = left+'px';
+    $('dtPop').style.top  = top+'px';
+  }
+  function openPicker(which, anchor){
+    pk.which = which; pk.anchor = anchor;
+    var base = st.unlimited ? nowSec() : (which==='start' ? st.start : st.end);
+    pk.y=base.getFullYear(); pk.m=base.getMonth(); pk.d=base.getDate();
+    $('dtTitle').textContent = which==='start' ? '选择开始时间' : '选择结束时间';
+    $('dtH').value = pad(base.getHours());
+    $('dtM').value = pad(base.getMinutes());
+    $('dtS').value = pad(base.getSeconds());
+    fillYMS(); renderDays(); updatePreview();
+    $('dtMask').classList.add('show'); $('dtPop').classList.add('show');
+    position();
+  }
+  function closePicker(){
+    $('dtMask').classList.remove('show'); $('dtPop').classList.remove('show');
+  }
+  function shiftMonth(n){
+    pk.m += n;
+    if(pk.m<0){ pk.m=11; pk.y--; }
+    if(pk.m>11){ pk.m=0; pk.y++; }
+    fillYMS(); renderDays(); updatePreview();
+  }
+  function applyPicker(){
+    var p = pickerParts();
+    var d = new Date(pk.y, pk.m, pk.d, p.h, p.m, p.s, 0);
+    if(pk.which==='start') st.start = d; else st.end = d;
+    st.unlimited = false; st.quick = '自定义';
+    closePicker(); render();
+    toast((pk.which==='start'?'开始':'结束') + '时间已设为 ' + fmt(d));
+    log('采集' + (pk.which==='start'?'开始':'结束') + '时间 → 手动选择 ' + fmt(d), 'INFO');
+    if(!valid()) toast('结束时间需要晚于开始时间，请调整后继续','warn');
+  }
+
+  /* ---------- events (capture: 接管新控件，不惊动既有交互) ---------- */
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var chip = t.closest && t.closest('[data-group="range"] [data-value]');
+    if(chip){ e.stopPropagation(); e.preventDefault(); applyQuick(chip.dataset.value); return; }
+    var trig = t.closest && t.closest('[data-dt]');
+    if(trig){ e.stopPropagation(); e.preventDefault(); openPicker(trig.dataset.dt, trig); return; }
+    var nb = t.closest && t.closest('[data-dt-now]');
+    if(nb){ e.stopPropagation(); e.preventDefault(); setNow(nb.dataset.dtNow); return; }
+    var rf = t.closest && t.closest('[data-range-refresh]');
+    if(rf){ e.stopPropagation(); e.preventDefault(); refreshNow(); return; }
+    var go = t.closest && t.closest('[data-action="start-collect"]');
+    if(go){
+      if(!valid()){
+        e.stopPropagation(); e.preventDefault();
+        toast('时间范围无效：结束时间必须晚于开始时间','warn');
+        log('开始采集被阻止：时间范围无效','WARN');
+        return;
+      }
+      log('采集请求时间范围：' + (st.unlimited?'不限时间':fmt(st.start)+' ~ '+fmt(st.end)), 'INFO');
+    }
+  }, true);
+
+  $('dtPrev').addEventListener('click', function(){ shiftMonth(-1); });
+  $('dtNext').addEventListener('click', function(){ shiftMonth(1); });
+  $('dtYear').addEventListener('change', function(){ pk.y=Number(this.value); renderDays(); updatePreview(); });
+  $('dtMonth').addEventListener('change', function(){ pk.m=Number(this.value); renderDays(); updatePreview(); });
+  $('dtDays').addEventListener('click', function(e){
+    var b = e.target.closest('[data-day]'); if(!b) return;
+    var off = Number(b.dataset.off);
+    pk.d = Number(b.dataset.day);
+    if(off) shiftMonth(off); else { renderDays(); updatePreview(); }
+  });
+  ['dtH','dtM','dtS'].forEach(function(id){ $(id).addEventListener('input', updatePreview); });
+  $('dtH').addEventListener('change', function(){ this.value=pad(clamp(this.value,23)); updatePreview(); });
+  $('dtM').addEventListener('change', function(){ this.value=pad(clamp(this.value,59)); updatePreview(); });
+  $('dtS').addEventListener('change', function(){ this.value=pad(clamp(this.value,59)); updatePreview(); });
+  $('dtApply').addEventListener('click', applyPicker);
+  $('dtNow').addEventListener('click', function(){ var w=pk.which; closePicker(); setNow(w); });
+  $('dtCancel').addEventListener('click', closePicker);
+  $('dtX').addEventListener('click', closePicker);
+  $('dtMask').addEventListener('click', closePicker);
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape' && $('dtPop').classList.contains('show')){
+      e.stopPropagation(); e.preventDefault(); closePicker();
+    }
+  }, true);
+
+  /* ---------- 实时时钟 + 指标趋势线 ---------- */
+  function tick(){
+    var n = fmt(new Date());
+    $('rangeClock').textContent = '当前系统时间 ' + n;
+    $('dtLive').textContent = '此刻 ' + n;
+  }
+  setInterval(tick, 1000); tick();
+
+  render();
+})();
+</script>
+<footer class="taskbar" id="taskbar">
+  <div class="tb-center">
+    <button class="taskicon" data-win="restore" title="CoderTool · 点击恢复窗口" aria-label="恢复 CoderTool 窗口"><svg class="ico"><use href="#i-logo"/></svg></button>
+  </div>
+  <div class="tb-tray">
+    <svg class="ico sm"><use href="#i-link"/></svg>
+    <span id="trayClock">--:--:--</span>
+    <span id="trayDate">----/--/--</span>
+  </div>
+</footer>
+<div class="win-sheet" id="winSheet">
+  <div class="ws-card">
+    <div class="ws-mark"><svg class="ico"><use href="#i-logo"/></svg></div>
+    <h3 id="wsTitle">窗口已最小化</h3>
+    <p id="wsDesc">CoderTool 仍在运行，点击任务栏图标或下方按钮即可恢复窗口。</p>
+    <button class="btn primary" data-win="restore">重新打开窗口</button>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var body = document.body, L = window.__ct || {};
+  var toast = function(m,k){ if(L.toast) L.toast(m,k); };
+  var log = function(m,l){ if(L.log) L.log(m,l); };
+  var pad = function(n){ return String(n).padStart(2,'0'); };
+
+  function hideOverlays(){
+    ['mask','cmd','modal','drawer','pop'].forEach(function(id){
+      var e=$(id); if(e) e.classList.remove('show');
+    });
+    var dm=$('dtMask'), dp=$('dtPop');
+    if(dm) dm.classList.remove('show');
+    if(dp) dp.classList.remove('show');
+  }
+  function setMode(mode){
+    body.classList.remove('win-min','win-closed');
+    if(mode) body.classList.add('win-'+mode);
+    if(mode==='min' || mode==='closed'){
+      $('wsTitle').textContent = mode==='min' ? '窗口已最小化' : 'CoderTool 已关闭';
+      $('wsDesc').textContent  = mode==='min'
+        ? '应用仍在运行，点击任务栏图标或下方按钮即可恢复窗口。'
+        : '窗口已关闭，点击任务栏图标或下方按钮可重新打开（预览状态不会丢失）。';
+      hideOverlays();
+    }
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-win]');
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var op = b.dataset.win;
+    if(op==='min'){
+      setMode('min'); toast('窗口已最小化，点击底部任务栏图标恢复','info'); log('窗口最小化','INFO');
+    }else if(op==='close'){
+      setMode('closed'); toast('窗口已关闭，可从任务栏重新打开','info'); log('窗口关闭','INFO');
+    }else if(op==='zoom'){
+      body.classList.toggle('win-max');
+      var on = body.classList.contains('win-max');
+      $('capZoom').title = on ? '向下还原' : '最大化';
+      toast(on?'窗口已最大化':'窗口已还原'); log(on?'窗口最大化':'窗口还原','INFO');
+    }else if(op==='restore'){
+      setMode(null); toast('窗口已恢复'); log('窗口恢复','INFO');
+    }
+  }, true);
+
+  $('titlebar').addEventListener('dblclick', function(e){
+    if(e.target.closest && e.target.closest('.tb-caps')) return;
+    body.classList.toggle('win-max');
+    toast(body.classList.contains('win-max')?'窗口已最大化':'窗口已还原');
+  });
+
+  var crumb = $('crumb');
+  function syncTitle(){
+    if(!crumb) return;
+    var t = (crumb.textContent||'').trim() || '工作台';
+    $('winTitle').textContent = t + ' — CoderTool';
+  }
+  if(crumb && window.MutationObserver){
+    new MutationObserver(syncTitle).observe(crumb,{childList:true,characterData:true,subtree:true});
+  }
+  syncTitle();
+
+  function clock(){
+    var d = new Date();
+    $('trayClock').textContent = pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+    $('trayDate').textContent  = d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate());
+  }
+  setInterval(clock,1000); clock();
+
+  document.addEventListener('keydown', function(e){
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='m'){
+      e.preventDefault();
+      setMode(body.classList.contains('win-min') ? null : 'min');
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>

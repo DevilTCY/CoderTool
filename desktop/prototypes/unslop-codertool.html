@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoderTool 界面原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f5f6;
+    --side: #ececed;
+    --card: #ffffff;
+    --raised: #e6e6e8;
+    --ink: #1d1d1f;
+    --ink-2: #4b4b4f;
+    --muted: #6e6e73;
+    --line: rgba(0, 0, 0, 0.08);
+    --line-strong: rgba(0, 0, 0, 0.14);
+    --ok: #157a45;
+    --bad: #b42318;
+    --warn: #8a5a12;
+    --focus: #0c5f58;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #1c1c1e;
+    --side: #161618;
+    --card: #2c2c2e;
+    --raised: #3a3a3c;
+    --ink: #f5f5f7;
+    --ink-2: #d1d1d6;
+    --muted: #98989f;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --ok: #4cc38a;
+    --bad: #ff6961;
+    --warn: #e0b15a;
+    --focus: #9ee6da;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--side);
+    color: var(--ink);
+    font: 13px/18px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.45; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .app { height: 100%; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
+  .sidebar { display: flex; flex-direction: column; min-height: 0; padding: 12px 8px 8px; background: var(--side); }
+  .brand { display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 8px 12px; border: 0; background: none; padding: 0; text-align: left; }
+  .brand strong { font-size: 15px; font-weight: 500; }
+  .sources { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+  .src-label { color: var(--muted); font-size: 12px; line-height: 16px; margin: 20px 12px 8px; }
+  .src-label:first-child { margin-top: 0; }
+  .source, .row, .task {
+    width: 100%; display: grid; align-items: center; gap: 8px; border: 0; background: none; text-align: left; color: var(--ink-2);
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .source { height: 32px; grid-template-columns: 16px minmax(0, 1fr); padding: 0 8px; border-radius: 8px; margin-bottom: 2px; }
+  .source.pin { margin-top: auto; }
+  .source:hover, .row:hover, .task:hover, .btn:hover, .icon-btn:hover { background: var(--raised); }
+  .source[aria-current="page"], .row[aria-selected="true"], .task[aria-selected="true"] { background: var(--raised); color: var(--ink); font-weight: 500; }
+  .source svg { color: var(--muted); }
+  .work { min-width: 0; min-height: 0; display: grid; grid-template-rows: 52px minmax(0, 1fr) auto 32px; background: var(--bg); border-left: 1px solid var(--line); }
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .toolbar h1 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 500; }
+  .search { position: relative; margin-left: auto; width: min(240px, 28vw); }
+  .search svg { position: absolute; left: 8px; top: 8px; color: var(--muted); }
+  .search input, .field input, .field select, input[type="text"], input[type="number"] {
+    height: 32px; width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); padding: 0 10px;
+  }
+  .search input { padding-left: 28px; background: var(--side); }
+  .results { position: absolute; top: 36px; right: 0; width: 260px; z-index: 5; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .results button { width: 100%; border: 0; background: none; border-radius: 8px; padding: 8px; text-align: left; display: flex; flex-direction: column; }
+  .results button:hover { background: var(--raised); }
+  .icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }
+  .tools { display: flex; gap: 8px; }
+  .btn { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); display: inline-flex; align-items: center; gap: 8px; }
+  .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  [data-theme="dark"] .btn.primary { background: #f5f5f7; color: #1d1d1f; border-color: #f5f5f7; }
+  .btn.danger { color: var(--bad); }
+  .btn.sm { height: 28px; padding: 0 10px; }
+  .btn[aria-pressed="true"] { background: var(--raised); border-color: var(--ink); font-weight: 500; }
+  .split { min-height: 0; display: grid; grid-template-columns: 480px minmax(320px, 1fr); }
+  .stage, .insp { min-height: 0; overflow: auto; }
+  .stage { padding: 16px 20px 24px; }
+  .insp { padding: 16px; border-left: 1px solid var(--line); background: var(--bg); }
+  .lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: block; }
+  .lamp.ready { background: var(--ok); }
+  .lamp.warn { background: var(--warn); }
+  .lamp.error { background: var(--bad); }
+  .row, .task { height: 44px; grid-template-columns: 16px minmax(0, 1fr) auto; padding: 0 8px; border-radius: 8px; margin-bottom: 2px; }
+  .row b, .task b { display: block; font-weight: 500; line-height: 16px; }
+  .quiet { color: var(--muted); font-size: 12px; line-height: 16px; }
+  .cap { color: var(--muted); font-size: 12px; line-height: 16px; margin: 16px 8px 8px; }
+  .cap:first-child { margin-top: 0; }
+  .inset { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .inset-row { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); }
+  .inset-row:first-child { border-top: 0; }
+  button.inset-row { width: 100%; border: 0; border-radius: 0; background: transparent; border-top: 1px solid var(--line); }
+  button.inset-row:first-child { border-top: 0; }
+  button.inset-row:hover { background: var(--raised); }
+  .inset-row span { color: var(--ink-2); }
+  .plate { max-width: 520px; display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 12px; align-items: center; border-radius: 16px; padding: 8px 8px 8px 16px; background: linear-gradient(180deg, #34363a, #222426); color: #f5f5f7; box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+  .plate-id { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .insp .inset, .insp .note, .insp .tools, .insp .screen { max-width: 520px; }
+  .plate-id strong { display: block; font-size: 16px; line-height: 20px; font-weight: 500; }
+  .silk { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12px; line-height: 16px; color: #a3a29c; }
+  .well { width: 28px; height: 28px; border-radius: 50%; background: #121314; display: grid; place-items: center; box-shadow: inset 0 1px 2px rgba(0,0,0,.65); flex: none; }
+  .screen { background: #121314; border-radius: 8px; padding: 12px; min-height: 96px; }
+  .screen div { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 12px; line-height: 20px; color: #a1a1a6; }
+  .screen .live { color: #9ee6da; }
+  .field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .field > span { color: var(--ink-2); }
+  .seg { display: flex; gap: 2px; padding: 2px; background: var(--side); border-radius: 8px; max-width: 520px; }
+  .seg button { flex: 1; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .node { padding: 12px 0; border-top: 1px solid var(--line); max-width: 640px; }
+  .node:first-of-type { border-top: 0; }
+  .node-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .types { display: flex; flex-wrap: wrap; gap: 8px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ink-2); }
+  .check input { width: 16px; height: 16px; accent-color: var(--ink); }
+  .note { margin: 12px 0 0; color: var(--ink-2); max-width: 520px; }
+  .err { color: var(--bad); }
+  .dock { border-top: 1px solid var(--line); background: var(--card); }
+  .dock-hd { height: 36px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+  .dock-hd span { color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .dock pre { margin: 0; max-height: 120px; overflow: auto; padding: 8px 16px 12px; background: var(--side); font: 12px/20px "IBM Plex Mono", Consolas, monospace; color: var(--ink-2); }
+  .status { display: flex; align-items: center; gap: 16px; padding: 0 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .status .lamp { display: inline-block; margin-right: 8px; vertical-align: 1px; }
+  .status b { margin-left: auto; color: var(--ink-2); font-weight: 500; }
+  dialog { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 12px; padding: 20px; background: var(--card); color: var(--ink); box-shadow: 0 16px 40px rgba(0,0,0,.16); }
+  dialog::backdrop { background: rgba(0,0,0,.32); }
+  dialog h2 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
+  dialog p { margin: 0 0 16px; color: var(--ink-2); line-height: 20px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+  .toast button { border: 0; background: none; color: var(--muted); }
+  @media (max-width: 960px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .split { grid-template-columns: 1fr; }
+    .insp { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <button class="brand" type="button" data-act="go" data-page="home"><strong>CoderTool</strong></button>
+    <nav class="sources" id="sources" aria-label="来源"></nav>
+  </aside>
+  <div class="work">
+    <header class="toolbar">
+      <h1 id="title">总览</h1>
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+        <input id="q" type="text" placeholder="搜索" aria-label="搜索功能或设备" autocomplete="off">
+        <div class="results" id="results" hidden></div>
+      </div>
+      <button class="icon-btn" id="theme" type="button" aria-label="切换深色模式"></button>
+      <div class="tools" id="tools"></div>
+    </header>
+    <div class="split">
+      <main class="stage" id="stage"></main>
+      <aside class="insp" id="insp" aria-label="检查器"></aside>
+    </div>
+    <section class="dock">
+      <div class="dock-hd">
+        <strong>执行日志</strong>
+        <span>14:06:12  日志采集  edge-bj-01  正在读取 nginx</span>
+        <button class="btn sm" id="dock-toggle" type="button" style="margin-left:auto">展开</button>
+      </div>
+      <pre id="dock-body" hidden>14:06:02  任务启动  日志采集  edge-bj-01
+14:06:08  连接就绪  10.8.12.21:22
+14:06:12  正在读取  nginx  access.log</pre>
+    </section>
+    <footer class="status"><span><i class="lamp ready"></i>本地服务就绪</span><span>已有任务在运行</span><b id="crumb">总览</b></footer>
+  </div>
+</div>
+<dialog id="modal"></dialog>
+<div class="toast" id="toast" hidden><span id="toast-text"></span><button type="button" id="toast-x" aria-label="关闭提示">关闭</button></div>
+<script>
+const I = {
+  home: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  collect: '<path d="M12 4v10M8 10l4 4 4-4M5 20h14"/>',
+  build: '<path d="M14 6l4 4-8 8H6v-4z"/>',
+  tasks: '<path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/>',
+  devices: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/>',
+  configs: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/>',
+  sync: '<path d="M7 7h11v4M16 4l3 3-3 3M17 17H6v-4M8 20l-3-3 3-3"/>',
+  dhcp: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+  api: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  files: '<path d="M3 7h6l2 2h10v9H3z"/>',
+  canvas: '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>'
+};
+const icon = (name) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${I[name] || ''}</svg>`;
+const pages = [
+  ['工作', 'home', '总览'],
+  ['工作', 'collect', '采集'],
+  ['工作', 'build', '编译'],
+  ['工作', 'tasks', '任务'],
+  ['资料', 'devices', '设备'],
+  ['资料', 'configs', '配置'],
+  ['实验室', 'sync', '同步'],
+  ['实验室', 'dhcp', 'DHCP'],
+  ['实验室', 'api', 'API'],
+  ['实验室', 'files', '远端'],
+  ['实验室', 'canvas', 'canvas'],
+  ['系统', 'settings', '设置']
+];
+const state = {
+  page: 'home', theme: 'light', scale: 100, dock: false, device: 'edge-bj-01',
+  configType: '日志采集', configFile: 'logs-edge.yaml', range: '10',
+  picks: { 'edge-bj-01': ['nginx'], 'edge-sh-02': [], 'log-cd-03': [] },
+  mode: 'both', backup: true, restart: true, task: 't-1842', output: 'D:\\logs\\edge\\2026-12-04',
+  devices: [
+    { id: 'edge-bj-01', host: '10.8.12.21', port: 22, user: 'ops', group: '华北边缘', state: 'ready', fp: 'SHA256:k7Qm2n…e2a1' },
+    { id: 'edge-sh-02', host: '10.8.14.44', port: 22, user: 'ops', group: '华东边缘', state: 'warn', fp: '' },
+    { id: 'build-hz-01', host: '10.8.20.8', port: 22, user: 'build', group: '编译机', state: 'error', fp: 'SHA256:p3Lx9c…90cc' },
+    { id: 'log-cd-03', host: '10.8.31.17', port: 2222, user: 'log', group: '日志汇聚', state: 'idle', fp: '' }
+  ]
+};
+const logs = { 'edge-bj-01': ['system', 'nginx', 'app'], 'edge-sh-02': ['system', 'audit'], 'log-cd-03': ['app', 'nginx'] };
+const files = { '日志采集': ['logs-edge.yaml', 'logs-core.yaml'], '编译发布': ['build-edge.yaml'], '文件同步': ['sync-release.yaml'], 'DHCP': ['dhcp-discover.yaml', 'dhcp-request.yaml'] };
+const tasks = [
+  { id: 't-1842', kind: '日志采集', target: 'edge-bj-01', status: '运行中', time: '14:06:02', detail: '正在读取 nginx access.log，已写入 18 MB' },
+  { id: 't-1836', kind: '编译与发布', target: 'build-hz-01', status: '失败', time: '11:24:40', detail: '编译完成。发布到 10.8.20.8 时主机指纹与已记录值不一致' },
+  { id: 't-1811', kind: '仅编译', target: 'build-hz-01', status: '完成', time: '昨天 18:02', detail: '产物 edge-agent、edge-agent.sha256 已留在本机构建目录' }
+];
+const stateText = { ready: '已连接', warn: '待确认指纹', error: '连接失败', idle: '未检测' };
+const lamp = (s) => `<i class="lamp ${s === 'ready' ? 'ready' : s === 'error' ? 'error' : s === 'warn' ? 'warn' : ''}"></i>`;
+const current = () => state.devices.find((d) => d.id === state.device) || state.devices[0];
+const pageName = () => pages.find((p) => p[1] === state.page)[2];
+function toast(text) {
+  document.getElementById('toast-text').textContent = text;
+  const el = document.getElementById('toast');
+  el.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.hidden = true; }, 3200);
+}
+function openModal(html) { const modal = document.getElementById('modal'); modal.innerHTML = html; modal.showModal(); }
+function screen(lines) { return `<div class="screen">${lines.map(([kind, text]) => `<div class="${kind}">${text}</div>`).join('')}</div>`; }
+function machineLines(d) {
+  if (d.id === 'edge-bj-01') return [['live', '14:06:12  nginx'], ['', 'access.log'], ['', '已写入 18 MB']];
+  return [['', d.host + ':' + d.port], ['', d.fp || '指纹尚未确认'], ['', stateText[d.state]]];
+}
+function plate(d) {
+  return `<article class="plate"><div class="plate-id"><span class="well">${lamp(d.state)}</span><div><div class="silk">${d.group}</div><strong>${d.id}</strong></div></div>${screen(machineLines(d))}</article>`;
+}
+function inset(rows) { return `<div class="inset">${rows.map(([k, v]) => `<div class="inset-row"><span>${k}</span><b class="mono">${v}</b></div>`).join('')}</div>`; }
+function deviceRows() {
+  let last = '';
+  return state.devices.map((d) => {
+    const label = d.group !== last ? `<div class="cap">${d.group}</div>` : '';
+    last = d.group;
+    return `${label}<button class="row" type="button" data-act="device" data-id="${d.id}" aria-selected="${d.id === state.device}">${lamp(d.state)}<span><b>${d.id}</b><small class="quiet mono">${d.host}</small></span><small class="quiet">${stateText[d.state]}</small></button>`;
+  }).join('');
+}
+function renderHome() {
+  const ready = state.devices.filter((d) => d.state === 'ready').length;
+  return `<div class="cap">设备</div>${deviceRows()}<p class="note">一次只能执行一项任务。日志采集正在 edge-bj-01 上运行。</p>` +
+    `<div class="cap">开始前</div><div class="inset"><button class="inset-row" data-act="go" data-page="devices" type="button"><span>检查设备与 SSH</span><b>指纹与公钥</b></button><button class="inset-row" data-act="go" data-page="configs" type="button"><span>维护配置文件</span><b>四类 YAML</b></button><div class="inset-row"><span>已连接</span><b class="mono">${ready} / ${state.devices.length}</b></div></div>`;
+}
+function renderCollect() {
+  const nodes = Object.entries(logs).map(([id, types]) => {
+    const device = state.devices.find((d) => d.id === id);
+    const chosen = state.picks[id] || [];
+    return `<div class="node"><div class="node-hd"><div>${lamp(device.state)} <strong>${id}</strong> <span class="quiet mono">${device.host}</span></div><div class="tools"><button class="btn sm" data-act="pick-all" data-id="${id}" type="button">全选</button><button class="btn sm" data-act="pick-none" data-id="${id}" type="button">清空</button></div></div><div class="types">${types.map((type) => `<button class="btn sm" type="button" data-act="pick" data-id="${id}" data-type="${type}" aria-pressed="${chosen.includes(type)}">${type}</button>`).join('')}</div></div>`;
+  }).join('');
+  return `<div class="field"><span>使用配置</span><select aria-label="日志采集 YAML"><option>logs-edge.yaml</option><option>logs-core.yaml</option></select></div>
+    ${nodes}
+    <div class="field"><span>时间范围</span><div class="seg">${[['10','10 分钟'],['60','1 小时'],['360','6 小时'],['1440','24 小时'],['all','不限']].map(([v, label]) => `<button type="button" data-act="range" data-value="${v}" aria-pressed="${state.range === v}">${label}</button>`).join('')}</div></div>
+    <div class="field"><span>保存目录</span><input id="output" type="text" value="${state.output}"></div>
+    <button class="btn" data-act="check" type="button">检查连接</button>`;
+}
+function renderBuild() {
+  return `<div class="field"><span>执行方式</span><div class="seg">${[['compile','仅编译'],['publish','仅发布'],['both','编译与发布']].map(([id, label]) => `<button type="button" data-act="mode" data-value="${id}" aria-pressed="${state.mode === id}">${label}</button>`).join('')}</div></div>
+    <div class="field"><span>编译配置</span><select><option>build-edge.yaml</option></select></div>
+    <div class="field"><span>发布目标</span><select><option>edge-bj-01 · 10.8.12.21</option><option>edge-sh-02 · 10.8.14.44</option></select></div>
+    <label class="check"><input type="checkbox" data-act="flag" data-key="backup" ${state.backup ? 'checked' : ''}>发布前保留远端备份</label>
+    <label class="check"><input type="checkbox" data-act="flag" data-key="restart" ${state.restart ? 'checked' : ''}>发布后重启服务</label>
+    <p class="note">当前有日志采集在运行。确认后不会连接设备。</p>`;
+}
+function renderTasks() {
+  return tasks.map((item) => `<button class="task" data-act="task" data-id="${item.id}" aria-selected="${item.id === state.task}" type="button">${lamp(item.status === '运行中' ? 'ready' : item.status === '失败' ? 'error' : 'idle')}<span><b>${item.kind}</b><small class="quiet mono">${item.target}</small></span><small class="quiet mono">${item.time}</small></button>`).join('');
+}
+function renderDevices() { return deviceRows(); }
+function renderConfigs() {
+  const names = files[state.configType];
+  if (!names.includes(state.configFile)) state.configFile = names[0];
+  return `<div class="field"><span>配置类型</span><div class="seg">${Object.keys(files).map((type) => `<button type="button" data-act="config-type" data-value="${type}" aria-pressed="${type === state.configType}">${type}</button>`).join('')}</div></div>
+    ${names.map((name) => `<button class="row" type="button" data-act="config-file" data-value="${name}" aria-selected="${name === state.configFile}"><span></span><span><b class="mono">${name}</b><small class="quiet">${state.configType}</small></span></button>`).join('')}`;
+}
+function renderSync() {
+  return `<div class="field"><span>本地文件</span><input type="text" value="D:\\release\\edge-agent" readonly></div><div class="field"><span>目标设备</span><select><option>edge-bj-01 · 10.8.12.21</option></select></div><div class="field"><span>远端目录</span><input type="text" value="/opt/edge/bin"></div>`;
+}
+function renderDhcp() {
+  return `<div class="field"><span>协议</span><select><option>DHCPv4</option><option>DHCPv6</option></select></div><div class="field"><span>场景</span><select><option>Discover</option><option>Request</option></select></div><div class="field"><span>客户端地址</span><input class="mono" type="text" value="00:1a:2b:3c:4d:5e"></div>`;
+}
+function renderApi() {
+  return inset([['1  GET', '/health'], ['2  POST', '/logs/collect'], ['3  POST', '/build/run']]) + `<p class="note">先确认本机服务，再采集，最后编译或发布。</p>`;
+}
+function renderFiles() { return `<p class="note">远端目录暂不可用。日志采集和编译发布仍可处理指定文件。</p><button class="btn" data-act="go" data-page="devices" type="button">打开设备</button>`; }
+function renderCanvas() { return `<div class="field"><span>本地文件</span><input type="text" value="D:\\work\\board.canvas.tsx" readonly></div>`; }
+function renderSettings() {
+  return `<div class="cap">外观</div><div class="field"><span>界面主题</span><div class="seg"><button type="button" data-act="theme-set" data-value="light" aria-pressed="${state.theme === 'light'}">浅色</button><button type="button" data-act="theme-set" data-value="dark" aria-pressed="${state.theme === 'dark'}">深色</button></div></div>
+    <div class="field"><span>文字缩放</span><div class="seg">${[100, 110, 125].map((n) => `<button type="button" data-act="scale" data-value="${n}" aria-pressed="${state.scale === n}">${n}%</button>`).join('')}</div></div>
+    <p class="note">外观只保存在这个原型里。本机私钥不写入设备库，也不会在这里显示。</p>
+    <div class="cap">主机指纹</div>${inset(state.devices.map((d) => [d.id, d.fp || '尚未确认']))}`;
+}
+const views = { home: renderHome, collect: renderCollect, build: renderBuild, tasks: renderTasks, devices: renderDevices, configs: renderConfigs, sync: renderSync, dhcp: renderDhcp, api: renderApi, files: renderFiles, canvas: renderCanvas, settings: renderSettings };
+function inspector() {
+  const d = current();
+  const task = tasks.find((item) => item.id === state.task);
+  const picked = Object.values(state.picks).reduce((sum, list) => sum + list.length, 0);
+  const wired = { '日志采集': [['live', 'bj → edge-bj-01'], ['', 'cd → log-cd-03']], '编译发布': [['live', 'edge-agent'], ['', '/opt/edge/bin']], '文件同步': [['live', 'edge-agent'], ['', '/opt/edge/bin']], 'DHCP': [['live', 'DHCPDISCOVER'], ['', '00:1a:2b:3c:4d:5e']] }[state.configType];
+  if (state.page === 'home') {
+    const ready = state.devices.filter((item) => item.state === 'ready').length;
+    const known = state.devices.filter((item) => item.fp).length;
+    return `${plate(d)}${inset([['设备', String(state.devices.length)], ['已连接', String(ready)], ['指纹', String(known)], ['本次已写入', '18 MB']])}`;
+  }
+  if (state.page === 'devices') {
+    return `${plate(d)}<div class="cap">${d.user}</div>${inset([['地址', d.host + ':' + d.port], ['状态', stateText[d.state]], ['指纹', d.fp || '尚未确认']])}
+      <div class="tools" style="margin-top:12px"><button class="btn" data-act="check" type="button">检查连接</button>${d.fp ? `<button class="btn danger" data-act="clear-fp" data-id="${d.id}" type="button">清除指纹</button>` : ''}</div>
+      <p class="note">本机私钥不写入设备库，也不会在这里显示。</p>`;
+  }
+  if (state.page === 'collect') return `<div class="cap">将要采集</div>${screen([['live', 'logs-edge.yaml'], ['', state.range === 'all' ? '时间不限' : '最近 ' + state.range + ' 分钟'], ['', picked + ' 项'], ['', state.output]])}`;
+  if (state.page === 'build') return `<div class="cap">产物</div>${screen([['live', 'edge-agent'], ['', '/opt/edge/bin/edge-agent'], ['', 'edge-agent.sha256'], ['', state.restart ? '发布后重启' : '不重启']])}`;
+  if (state.page === 'tasks') return `<div class="cap">${task.id}</div>${screen([[task.status === '运行中' ? 'live' : '', task.status + '  ' + task.time], ['', task.target], ['', task.detail]])}`;
+  if (state.page === 'configs') return `<div class="cap">${state.configFile}</div>${screen(wired)}<p class="note">节点详情在正式产品里用弹框编辑。</p>`;
+  if (state.page === 'sync') return `<div class="cap">预览</div>${screen([['live', 'edge-agent'], ['', 'D:\\release\\edge-agent'], ['', '→ /opt/edge/bin']])}`;
+  if (state.page === 'dhcp') return `<div class="cap">待发送报文</div>${screen([['live', 'DHCPDISCOVER'], ['', 'op BOOTREQUEST'], ['', 'chaddr 00:1a:2b:3c:4d:5e']])}`;
+  if (state.page === 'api') return `<div class="cap">调用顺序</div>${screen([['', '1  GET /health'], ['', '2  POST /logs/collect'], ['live', '3  POST /build/run']])}`;
+  if (state.page === 'settings') return `<div class="cap">本机</div>${inset([['工作目录', 'D:\\CoderTool'], ['SSH', '.ssh'], ['版本', '原型']])}`;
+  return `<div class="cap">${pageName()}</div><p class="note">${state.page === 'files' ? '仍可用日志采集和编译发布处理指定文件。' : '由本机后端渲染。原型不会调用后端。'}</p>`;
+}
+function toolbar() {
+  const picked = Object.values(state.picks).reduce((sum, list) => sum + list.length, 0);
+  const running = tasks.find((item) => item.id === state.task).status === '运行中';
+  if (state.page === 'home') return `<button class="btn" data-act="go" data-page="build" type="button">编译</button><button class="btn primary" data-act="go" data-page="collect" type="button">开始采集</button>`;
+  if (state.page === 'collect') return `<button class="btn" data-act="go" data-page="configs" type="button">日志 YAML</button><button class="btn" data-act="preview" type="button">预览</button><button class="btn primary" data-act="start-collect" type="button" ${picked ? '' : 'disabled'}>开始采集</button>`;
+  if (state.page === 'build') return `<button class="btn" data-act="go" data-page="configs" type="button">编译配置</button><button class="btn primary" data-act="run-build" type="button">开始执行</button>`;
+  if (state.page === 'tasks' && running) return `<button class="btn danger" data-act="cancel" type="button">取消任务</button>`;
+  if (state.page === 'devices') return `<button class="btn primary" data-act="add-device" type="button">新增设备</button>`;
+  if (state.page === 'configs') return `<button class="btn primary" data-act="add-config" type="button">新增配置</button>`;
+  if (state.page === 'sync') return `<button class="btn" data-act="toast" data-text="已按当前选择生成预览，原型不会传输文件" type="button">预览同步</button>`;
+  if (state.page === 'dhcp') return `<button class="btn" data-act="toast" data-text="报文已更新。原型不会发送" type="button">更新预览</button>`;
+  if (state.page === 'canvas') return `<button class="btn" data-act="toast" data-text="原型不会调用本机后端" type="button">渲染</button>`;
+  return '';
+}
+function render() {
+  let last = '';
+  const items = pages.filter((p) => p[1] !== 'settings').map(([group, id, label]) => {
+    const head = group !== last ? `<div class="src-label">${group}</div>` : '';
+    last = group;
+    return `${head}<button class="source" type="button" data-act="go" data-page="${id}" ${state.page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${label}</span></button>`;
+  }).join('');
+  document.getElementById('sources').innerHTML = items + `<button class="source pin" type="button" data-act="go" data-page="settings" ${state.page === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>设置</span></button>`;
+  document.getElementById('title').textContent = pageName();
+  document.getElementById('tools').innerHTML = toolbar();
+  document.getElementById('stage').innerHTML = views[state.page]();
+  document.getElementById('insp').innerHTML = inspector();
+  document.getElementById('crumb').textContent = pageName();
+  document.documentElement.dataset.theme = state.theme;
+  document.querySelector('.app').style.zoom = String(state.scale / 100);
+  const theme = document.getElementById('theme');
+  theme.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
+  theme.setAttribute('aria-label', state.theme === 'dark' ? '切换浅色模式' : '切换深色模式');
+}
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-act]');
+  if (!el) { if (!event.target.closest('.search')) document.getElementById('results').hidden = true; return; }
+  const act = el.dataset.act;
+  if (act === 'go') { state.page = el.dataset.page; render(); return; }
+  if (act === 'device') { state.device = el.dataset.id; if (state.page !== 'home' && state.page !== 'devices' && state.page !== 'collect') state.page = 'devices'; render(); return; }
+  if (act === 'range') { state.range = el.dataset.value; render(); return; }
+  if (act === 'mode') { state.mode = el.dataset.value; render(); return; }
+  if (act === 'pick') {
+    const list = state.picks[el.dataset.id] || [];
+    state.picks[el.dataset.id] = list.includes(el.dataset.type) ? list.filter((item) => item !== el.dataset.type) : [...list, el.dataset.type];
+    render(); return;
+  }
+  if (act === 'pick-all') { state.picks[el.dataset.id] = [...logs[el.dataset.id]]; render(); return; }
+  if (act === 'pick-none') { state.picks[el.dataset.id] = []; render(); return; }
+  if (act === 'check') { toast('连接检测完成。edge-bj-01 已连接，build-hz-01 失败，其余待确认'); return; }
+  if (act === 'preview') { const input = document.getElementById('output'); if (input) state.output = input.value.trim() || state.output; render(); toast('检查器里的预览已更新'); return; }
+  if (act === 'start-collect') { toast('已有日志采集在运行。原型不会再启动任务'); return; }
+  if (act === 'run-build') {
+    const modeLabel = { compile: '仅编译', publish: '仅发布', both: '编译与发布' }[state.mode];
+    openModal(`<h2>确认执行</h2><p>将按「${modeLabel}」核对产物后执行。这是界面原型，不会连接设备，也不会改动远端文件。</p><div class="dialog-actions"><button class="btn" data-act="close" type="button">取消</button><button class="btn primary" data-act="toast" data-text="未执行。原型只展示确认步骤" type="button">确认执行</button></div>`);
+    return;
+  }
+  if (act === 'cancel') { openModal(`<h2>取消当前任务</h2><p>确定取消正在进行的日志采集？已写入本机的文件会保留。</p><div class="dialog-actions"><button class="btn" data-act="close" type="button">返回</button><button class="btn danger" data-act="toast" data-text="原型里的任务保持运行中，方便继续查看" type="button">取消任务</button></div>`); return; }
+  if (act === 'task') { state.task = el.dataset.id; state.page = 'tasks'; render(); return; }
+  if (act === 'add-device') { openModal(`<h2>新增设备</h2><div class="field"><span>名称</span><input id="new-id" type="text" value="edge-gz-04"></div><div class="field"><span>地址</span><input id="new-host" class="mono" type="text" value="10.8.18.6"></div><div class="field"><span>端口</span><input id="new-port" type="number" value="22"></div><div class="dialog-actions"><button class="btn" data-act="close" type="button">取消</button><button class="btn primary" data-act="save-device" type="button">保存</button></div>`); return; }
+  if (act === 'save-device') {
+    const id = document.getElementById('new-id').value.trim();
+    const host = document.getElementById('new-host').value.trim();
+    if (!id || !host) { toast('名称和地址都要填写'); return; }
+    state.devices.push({ id, host, port: Number(document.getElementById('new-port').value) || 22, user: 'ops', group: '未分组', state: 'idle', fp: '' });
+    state.device = id; state.page = 'devices';
+    document.getElementById('modal').close(); render(); toast('已加入设备库。只存在于这个原型'); return;
+  }
+  if (act === 'clear-fp') { openModal(`<h2>清除主机指纹</h2><p>确定清除 ${el.dataset.id} 已记录的主机指纹？下次连接需要重新确认。本机私钥不会改动。</p><div class="dialog-actions"><button class="btn" data-act="close" type="button">取消</button><button class="btn danger" data-act="do-clear" data-id="${el.dataset.id}" type="button">清除</button></div>`); return; }
+  if (act === 'do-clear') { const device = state.devices.find((item) => item.id === el.dataset.id); device.fp = ''; device.state = 'warn'; document.getElementById('modal').close(); render(); toast('已清除 ' + device.id + ' 的主机指纹'); return; }
+  if (act === 'config-type') { state.configType = el.dataset.value; render(); return; }
+  if (act === 'config-file') { state.configFile = el.dataset.value; render(); return; }
+  if (act === 'add-config') { toast('原型不写入 YAML 文件'); return; }
+  if (act === 'flag') { state[el.dataset.key] = el.checked; render(); return; }
+  if (act === 'theme-set') { state.theme = el.dataset.value; render(); return; }
+  if (act === 'scale') { state.scale = Number(el.dataset.value); render(); return; }
+  if (act === 'toast') { const modal = document.getElementById('modal'); if (modal.open) modal.close(); toast(el.dataset.text); return; }
+  if (act === 'close') document.getElementById('modal').close();
+});
+document.getElementById('theme').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; render(); };
+document.getElementById('q').addEventListener('input', (event) => {
+  const q = event.target.value.trim().toLowerCase();
+  const box = document.getElementById('results');
+  if (!q) { box.hidden = true; return; }
+  const hits = pages.filter((p) => p[2].toLowerCase().includes(q)).map((p) => `<button type="button" data-act="go" data-page="${p[1]}"><strong>${p[2]}</strong><small class="quiet">功能</small></button>`);
+  const devices = state.devices.filter((d) => `${d.id} ${d.host}`.toLowerCase().includes(q)).map((d) => `<button type="button" data-act="device" data-id="${d.id}"><strong>${d.id}</strong><small class="mono quiet">${d.host}</small></button>`);
+  box.innerHTML = hits.concat(devices).join('') || '<div class="note">没有匹配项</div>';
+  box.hidden = false;
+});
+document.getElementById('dock-toggle').onclick = () => { state.dock = !state.dock; document.getElementById('dock-body').hidden = !state.dock; document.getElementById('dock-toggle').textContent = state.dock ? '收起' : '展开'; };
+document.getElementById('toast-x').onclick = () => { document.getElementById('toast').hidden = true; };
+render();
+</script>
+</body>
+</html>
