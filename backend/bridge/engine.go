@@ -553,10 +553,19 @@ func (e *Engine) devicesSave(req Request) Response {
 
 func (e *Engine) devicesCheck(req Request) Response {
 	var body struct {
-		IDs []string `json:"ids"`
+		IDs  []string `json:"ids"`
+		Wait *bool    `json:"wait"`
 	}
 	if err := json.Unmarshal(req.Params, &body); err != nil {
 		return fail(req.RequestID, "INVALID_REQUEST", "设备参数无效")
+	}
+	if body.Wait != nil && !*body.Wait {
+		// Startup checks run in the background; each result arrives as an ssh.status event.
+		if err := e.app.ValidateDeviceIDs(body.IDs); err != nil {
+			return failErr(req.RequestID, err)
+		}
+		go func() { _, _ = e.app.CheckDevices(body.IDs) }()
+		return ok(req.RequestID, []remote.Status{})
 	}
 	statuses, err := e.app.CheckDevices(body.IDs)
 	if err != nil {

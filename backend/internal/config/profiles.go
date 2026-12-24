@@ -14,7 +14,7 @@ import (
 
 const (
 	builderHeader = "# 编译服务器配置。主机引用全局设备，同一分支供全部编译文件使用。\n"
-	serverHeader  = "# 发布服务器配置。files 为各节点共用的阶段、发布路径、备份路径和发布后是否重启进程；节点只列出要发布的文件名。\n"
+	serverHeader  = "# 发布服务器配置。files 为每个发布文件的阶段、发布路径、备份路径和发布后是否重启进程；发布节点在执行时选择。\n"
 )
 
 var (
@@ -133,11 +133,16 @@ type PublishNode struct {
 	Files  []PublishFile `yaml:"files" json:"files"`
 }
 
-// ServerConfig is a publish profile. Several nodes publish concurrently.
-// Files holds the publish settings shared by every node.
+// ServerConfig is a publish profile. Files holds the settings of every publish file;
+// the nodes are picked for each run. Nodes is kept so older profiles still load.
 type ServerConfig struct {
 	Files []PublishFile `yaml:"files,omitempty" json:"files,omitempty"`
-	Nodes []PublishNode `yaml:"nodes" json:"nodes"`
+	Nodes []PublishNode `yaml:"nodes,omitempty" json:"nodes,omitempty"`
+}
+
+// Configured reports whether the profile has anything to publish.
+func (c ServerConfig) Configured() bool {
+	return len(c.Files) > 0 || len(c.Nodes) > 0
 }
 
 // Resolve returns the settings used to publish one node entry.
@@ -161,7 +166,7 @@ type BuildConfig struct {
 }
 
 func BuildTemplate() BuildConfig {
-	return BuildConfig{Builder: BuilderConfig{Branch: "main", Files: []BuildFile{}}, Server: ServerConfig{Nodes: []PublishNode{}}}
+	return BuildConfig{Builder: BuilderConfig{Branch: "main", Files: []BuildFile{}}, Server: ServerConfig{Files: []PublishFile{}}}
 }
 
 func LoadBuild(file string) (BuildConfig, error) {
@@ -179,7 +184,7 @@ func SaveBuild(dir, name string, cfg BuildConfig, devices []Device) error {
 	if err := ValidateBuilder(&cfg.Builder, devices); err != nil {
 		return err
 	}
-	if len(cfg.Server.Nodes) > 0 {
+	if cfg.Server.Configured() {
 		if err := ValidateServer(&cfg.Server, devices); err != nil {
 			return err
 		}
@@ -353,8 +358,8 @@ func ValidateServer(cfg *ServerConfig, devices []Device) error {
 	if cfg == nil {
 		return errors.New("发布配置为空")
 	}
-	if len(cfg.Nodes) == 0 {
-		return errors.New("请至少配置一个发布节点")
+	if !cfg.Configured() {
+		return errors.New("请至少配置一个发布文件")
 	}
 	seenShared := map[string]bool{}
 	for i := range cfg.Files {

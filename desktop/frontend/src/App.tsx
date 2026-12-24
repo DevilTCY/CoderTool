@@ -19,7 +19,7 @@ import { emptyBuildProgress, freshBuildProgress, openBuildSession, reduceBuildPr
 import { normalizeTextScale, textScaleStops } from './settings';
 import { DeviceCascade, DeviceCascadeMulti } from './components/DeviceCascade';
 import { commandBlanks, commandDraftError, commandFillError, commandSummary, commandTitle, commandsFromFiles, filesFromCommands, fillCommandBlanks, type BuildCommandDraft } from './features/compile-command';
-import { extractShared, nameOnly, ownSettingCount, suggestShared, type PublishNode as PublishNodeDraft } from './features/publish-nodes';
+import { dropLegacyNodes, legacyNodesOf } from './features/publish-nodes';
 type NavItem = { group: string; label: string; to: string; icon: typeof IconDownload; planned?: boolean; foot?: boolean };
 const navItems: NavItem[] = [
   { group: '工作台', label: '日志采集', to: '/collect', icon: IconDownload },
@@ -228,10 +228,8 @@ export default function App() {
         setAutoChecks(old => ({ ...old, [id]: { status, at: Date.now() } }));
         setStatuses(old => ({ ...old, [id]: status }));
       };
-      call<Status[]>('devices.check', { ids: [id] }).then(
-        r => settle({ ...r[0], alias: id }),
-        e => settle({ alias: id, state: 'error', message: e instanceof Error ? e.message : String(e) })
-      );
+      // Background check: the result arrives through ssh.status events, so page loads are not queued behind SSH probes.
+      call('devices.check', { ids: [id], wait: false }).catch(e => settle({ alias: id, state: 'error', message: e instanceof Error ? e.message : String(e) }));
     }
   };
   const boot = () => run(async () => {
@@ -289,6 +287,7 @@ export default function App() {
               ...old,
               [status.alias]: status
             }));
+            setAutoChecks(old => old[status.alias]?.checking ? { ...old, [status.alias]: { status, at: Date.now() } } : old);
           }
         }
       } catch (e) {
@@ -446,7 +445,7 @@ export default function App() {
           }} saveDevices={async next => { await call('devices.save', { devices: next }); await refreshDevices(); }} /></div>
  <div className="stage-page" hidden={path !== '/configs'}><ConfigHub ask={ask} navigationGuard={configNavigationGuard} available={!!ready} view={view} devices={devices} locked={!!active || !!busy || !ready} dirty={dirty} setDirty={setDirty} run={run} mutate={mutate} notice={setNotice} error={setError} bindAction={pageAction} active={path === '/configs'} /></div>
  <div className="stage-page" hidden={path !== '/devices'}><Devices devices={devices} autoChecks={autoChecks} view={view} navigate={go} locked={!!active || !!busy || !ready} taskRunning={!!active} run={run} refresh={refreshDevices} bindAction={pageAction} active={path === '/devices'} ask={ask} pendingForget={pendingForget} onPendingForget={clearPendingForget} onForgetHeading={reportForgetHeading} /></div>
- <div className="stage-page" hidden={path !== '/build'}><BuildWorkbench available={!!ready?.capabilities.features.buildDeploy} devices={devices} enabled={!!ready?.capabilities.features.buildDeploy && !active && !busy} run={run} start={start} confirm={async message => await ask({ title: '确认真实远程操作', message, actions: [{ value: 'cancel', label: '取消' }, { value: 'confirm', label: '确认执行', kind: 'primary' }] }) === 'confirm'} ask={(title, message, actions) => ask({ title, message, actions })} bindGuard={guard => { buildGuard.current = guard; }} createConfig={() => void go('/configs', { create: 'build' })} /></div>
+ <div className="stage-page" hidden={path !== '/build'}><BuildWorkbench available={!!ready?.capabilities.features.buildDeploy} devices={devices} enabled={!!ready?.capabilities.features.buildDeploy && !active && !busy} run={run} start={start} confirm={async message => await ask({ title: '确认真实远程操作', message, actions: [{ value: 'cancel', label: '取消' }, { value: 'confirm', label: '确认执行', kind: 'primary' }] }) === 'confirm'} ask={(title, message, actions) => ask({ title, message, actions })} bindGuard={guard => { buildGuard.current = guard; }} createConfig={() => void go('/configs', { create: 'build' })} editConfig={name => void go('/configs', { open: name })} /></div>
  <div className="stage-page" hidden={path !== '/api'}><ApiTestPage devices={devices} ask={ask} notice={setNotice} error={setError} markDirty={setDirty} navigationGuard={apiNavigationGuard} openDevices={() => void go('/devices')} /></div>
  <div className="stage-page" hidden={path !== '/canvas'}><CanvasPreviewPage /></div>
  <div className="stage-page" hidden={path !== '/sync'}><Sync devices={devices} run={run} /></div>
@@ -627,11 +626,14 @@ function configGroup(name: string) {
 function configName(name: string) {
   return name.replace(/\.ya?ml$/i, '').replace(/\.(log|logger|sync|build|builder|server|dhcp)$/, '');
 }
-function ConfigHub({ notice, error, bindAction, active, ...props }: { notice: (s: string) => void; error: (s: string) => void } & Omit<Parameters<typeof Configs>[0], 'category' | 'createKey' | 'consumeCreate'>) {
+function ConfigHub({ notice, error, bindAction, active, ...props }: { notice: (s: string) => void; error: (s: string) => void } & Omit<Parameters<typeof Configs>[0], 'category' | 'createKey' | 'consumeCreate' | 'openName'>) {
   const [category, setCategory] = useState<'log' | 'build' | 'sync' | 'dhcp'>('log');
   const location = useLocation();
   // Other pages open a new build draft by navigating here with { create: 'build' }; each navigation is handled once.
   const createKey = (location.state as { create?: string } | null)?.create === 'build' ? location.key : '';
+  // { open: name } selects an existing build config.
+  const openName = (location.state as { open?: string } | null)?.open || '';
+  useEffect(() => { if (openName) setCategory('build'); }, [openName, location.key]);
   const handledCreate = useRef(new Set<string>());
   const consumeCreate = () => {
     if (!createKey || handledCreate.current.has(createKey)) return false;
@@ -647,10 +649,10 @@ function ConfigHub({ notice, error, bindAction, active, ...props }: { notice: (s
   };
   const confirm = async (message: string) => await props.ask({ title: '请确认', message, actions: [{ value: 'cancel', label: '取消' }, { value: 'confirm', label: '确认', kind: 'primary' }] }) === 'confirm';
   return <><div className="focusbar config-type-toolbar"><div className="inline-flex"><label className="muted sm-text" htmlFor="config-type-select">配置类型</label><select id="config-type-select" className="textinput" style={{ width: 'min(340px,55vw)' }} aria-label="配置类型" value={category} onChange={e => void change(e.target.value as typeof category)}>{configGroups.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div><span className="muted tiny">{category === 'sync' || category === 'dhcp' ? '仅草稿' : '可编辑'}</span></div>
-    {category === 'log' || category === 'build' ? <Configs key={category} category={category} {...props} bindAction={bindAction} active={active} createKey={category === 'build' ? createKey : ''} consumeCreate={consumeCreate} /> : <LocalConfigs key={category} kind={category} devices={props.devices} disabled={props.locked} onDirty={props.setDirty} notify={notice} fail={error} confirm={confirm} navigationGuard={props.navigationGuard} bindAction={bindAction} pageActive={active} />}
+    {category === 'log' || category === 'build' ? <Configs key={category} category={category} {...props} bindAction={bindAction} active={active} createKey={category === 'build' ? createKey : ''} consumeCreate={consumeCreate} openName={category === 'build' ? openName : ''} /> : <LocalConfigs key={category} kind={category} devices={props.devices} disabled={props.locked} onDirty={props.setDirty} notify={notice} fail={error} confirm={confirm} navigationGuard={props.navigationGuard} bindAction={bindAction} pageActive={active} />}
   </>;
 }
-function Configs({ available, view, devices, locked, dirty, setDirty, run, mutate, ask, navigationGuard, category, bindAction, active, createKey, consumeCreate }: {
+function Configs({ available, view, devices, locked, dirty, setDirty, run, mutate, ask, navigationGuard, category, bindAction, active, createKey, consumeCreate, openName }: {
   available: boolean;
   view?: View;
   devices: Device[];
@@ -666,6 +668,7 @@ function Configs({ available, view, devices, locked, dirty, setDirty, run, mutat
   active: boolean;
   createKey: string;
   consumeCreate: () => boolean;
+  openName: string;
 }) {
   const registry = useRegistry(view);
   const [draft, setDraft] = useState<Config>();
@@ -777,7 +780,7 @@ function Configs({ available, view, devices, locked, dirty, setDirty, run, mutat
     void run(async () => {
       const result = await mutate('config.load', { path: '' }) as { view: View };
       const matching = result.view.files.filter(file => configGroup(file.name) === category);
-      const name = matching.some(file => file.name === selectedName) ? selectedName : matching[0]?.name || '';
+      const name = openName && matching.some(file => file.name === openName) ? openName : matching.some(file => file.name === selectedName) ? selectedName : matching[0]?.name || '';
       if (name && configGroup(name) === 'build') {
         const content = await call<{ profile: Profile }>('profiles.read', { name });
         setProfile(content.profile);
@@ -789,7 +792,7 @@ function Configs({ available, view, devices, locked, dirty, setDirty, run, mutat
       setSelectedName(name);
       if (createKey && consumeCreate()) { await startDraft(category); nameEdited.current = false; setDirty(false); }
     });
-  }, [available, pathname, category, createKey]);
+  }, [available, pathname, category, createKey, openName]);
   const startDraft = async (type: string, prefix?: string) => {
     const item = configGroups.find(group => group.id === type)!;
     const content = await call<{ config?: Config; profile?: Profile }>('config.template', { role: item.role });
@@ -1082,9 +1085,9 @@ function ProfileFields({ profile, devices, locked, server, onChange }: { profile
   if (profile.builder && profile.server) {
     const builder = profile.builder as Profile;
     return <><h3>编译参数</h3><ProfileFields profile={builder} devices={devices} locked={locked} server={false} onChange={value => onChange({ ...profile, builder: value })} />
-      <h3>发布目标</h3><PublishFields profile={profile.server as Profile} files={builder.files} devices={devices} locked={locked} onChange={value => onChange({ ...profile, server: value })} /></>;
+      <h3>发布设置</h3><PublishFields profile={profile.server as Profile} files={builder.files} locked={locked} onChange={value => onChange({ ...profile, server: value })} /></>;
   }
-  if (server) return <PublishFields profile={profile} devices={devices} locked={locked} onChange={onChange} />;
+  if (server) return <PublishFields profile={profile} locked={locked} onChange={onChange} />;
   return <><div className="form-grid"><div className="field"><span>编译设备</span><DeviceCascade devices={devices} locked={locked} deviceLabel="编译设备" value={String(profile.device || '')} onChange={id => onChange({ ...profile, device: id })} /></div><Field label="项目路径"><input disabled={locked} value={String(profile.projectPath || '')} onChange={e => onChange({ ...profile, projectPath: e.target.value })} /></Field><Field label="代码分支"><input disabled={locked} value={String(profile.branch || '')} onChange={e => onChange({ ...profile, branch: e.target.value })} /></Field></div>
     <h3>编译命令</h3><BuildFileFields profile={profile} locked={locked} onChange={onChange} /></>;
 }
@@ -1205,54 +1208,14 @@ function PublishFileFields({ files, buildFiles, locked, onChange }: { files: Pub
     <button type="button" disabled={locked} onClick={() => { const index = files.length; onChange([...files, { name: firstOutput, stage: '替换文件', path: '', backupPath: '', restart: true }]); setOpenRequest({ index, nonce: ++nonce.current }); }}>添加发布文件</button>
   </>;
 }
-function PublishFields({ profile, files, devices, locked, onChange }: { profile: Profile; files?: unknown; devices: Device[]; locked: boolean; onChange: (p: Profile) => void }) {
-  const nodes = (profile.nodes || []) as PublishNodeDraft[];
+function PublishFields({ profile, files, locked, onChange }: { profile: Profile; files?: unknown; locked: boolean; onChange: (p: Profile) => void }) {
+  const legacy = legacyNodesOf(profile);
   const shared = (profile.files || []) as PublishFileDraft[];
-  const nonce = useRef(0);
-  const [openRequest, setOpenRequest] = useState<NodeOpenRequest | null>(null);
-  const update = (index: number, patch: Partial<PublishNodeDraft>) => onChange({ ...profile, nodes: nodes.map((node, i) => i === index ? { ...node, ...patch } : node) });
-  const ownCount = ownSettingCount(nodes);
-  const choices = [...new Set([...shared.map(file => file.name).filter(Boolean), ...nodes.flatMap(node => (node.files || []).map(file => file.name))])];
-  const toggleNodeFile = (index: number, name: string) => {
-    const node = nodes[index];
-    const present = (node.files || []).some(file => file.name === name);
-    update(index, { files: present ? node.files.filter(file => file.name !== name) : [...(node.files || []), { name }] });
-  };
-  const switchToShared = (index: number, name: string) => {
-    const next = { ...profile, files: shared.some(file => file.name === name) ? shared : [...shared, suggestShared([nodes[index]], name)] };
-    onChange({ ...next, nodes: nodes.map((node, i) => i === index ? { ...node, files: node.files.map(file => file.name === name ? { name } : file) } : node) });
-  };
   return <>
-    <h4>公共发布路径 · {shared.length}</h4>
-    <p className="quiet">各节点共用的阶段、发布路径、备份路径和重启设置。节点只选择要发布哪些文件。</p>
-    {ownCount > 0 && <div className="notice">{ownCount} 个节点文件仍单独填写了发布路径。<button type="button" disabled={locked} onClick={() => { const next = structuredClone(profile); extractShared(next); onChange(next); }}>提取为公共配置</button></div>}
+    <h4>发布文件 · {shared.length}</h4>
+    <p className="quiet">每个文件的阶段、发布路径、备份路径和重启设置。发布节点在「编译与发布」页执行时选择，不保存在配置里。</p>
+    {legacy.length > 0 && <div className="notice">该配置还保存着 {legacy.length} 个旧发布节点，发布时不再使用。<button type="button" disabled={locked} onClick={() => { const next = structuredClone(profile); dropLegacyNodes(next); onChange(next); }}>移除旧节点（保留其发布路径）</button></div>}
     <PublishFileFields files={shared} buildFiles={files} locked={locked} onChange={next => onChange({ ...profile, files: next })} />
-    <h4>发布节点 · {nodes.length}</h4>
-    {!nodes.length && <p className="quiet">暂无发布目标，可仅执行编译。</p>}
-    <ConfigNodeList locked={locked} openRequest={openRequest} onRemove={index => onChange({ ...profile, nodes: nodes.filter((_, i) => i !== index) })} nodes={nodes.map((node, index) => ({ title: `${node.device || '未选择设备'} · 节点 ${index + 1}`, summary: `${devices.find(device => device.id === node.device)?.host || '未配置主机'} · ${(node.files || []).length} 个发布文件 · ${(node.files || []).map(file => file.name || '未命名文件').join('、') || '暂无文件'}` }))}>
-      {(index, forget) => {
-        const node = nodes[index];
-        if (!node) return null;
-        return <>
-          <h4>节点基础信息</h4>
-          <div className="field"><span>发布设备</span><DeviceCascade devices={devices} locked={locked} deviceLabel="发布设备" value={node.device || ''} onChange={id => update(index, { device: id })} /></div>
-          <h4>发布文件 · {(node.files || []).length}</h4>
-          {choices.length ? <div className="chips">{choices.map(name => {
-            const entry = (node.files || []).find(file => file.name === name);
-            const own = entry && !nameOnly(entry);
-            return <span key={name} className="inline-flex">
-              <button type="button" aria-pressed={Boolean(entry)} disabled={locked} title={own ? `节点单独路径 ${entry.path}` : shared.find(file => file.name === name)?.path || '公共发布路径中没有这个文件'} onClick={() => toggleNodeFile(index, name)}>{entry ? <IconCheck size={13} /> : <IconPlus size={13} />}{name}{own ? ' · 节点路径' : ''}</button>
-              {own && <button type="button" disabled={locked} onClick={() => switchToShared(index, name)}>改用公共</button>}
-            </span>;
-          })}</div> : <p className="quiet">先在公共发布路径中添加文件。</p>}
-          <div className="config-node-actions"><button type="button" disabled={locked} className="danger" onClick={() => {
-            forget();
-            onChange({ ...profile, nodes: nodes.filter((_, i) => i !== index) });
-          }}>删除发布目标</button></div>
-        </>;
-      }}
-    </ConfigNodeList>
-    <button disabled={locked} onClick={() => { const index = nodes.length; onChange({ ...profile, nodes: [...nodes, { device: devices[0]?.id || '', files: [] }] }); setOpenRequest({ index, nonce: ++nonce.current }); }}>添加发布目标</button>
   </>;
 }
 type DeviceRef = { kind: string; title: string; desc: string; route: string; state?: unknown; icon: 'log' | 'build' };

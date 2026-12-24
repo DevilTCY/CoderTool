@@ -54,18 +54,32 @@ func (a *App) ConnectDevice(id string) (*ssh.Client, error) {
 	return a.ssh.Connect(node)
 }
 
-func (a *App) CheckDevices(ids []string) ([]remote.Status, error) {
+// ValidateDeviceIDs reports whether every id names one known device, without probing it.
+func (a *App) ValidateDeviceIDs(ids []string) error {
 	if len(ids) == 0 {
-		return nil, errors.New("请选择设备")
+		return errors.New("请选择设备")
 	}
-	statuses := make([]remote.Status, 0, len(ids))
 	seen := map[string]bool{}
 	for _, id := range ids {
 		id = strings.TrimSpace(id)
 		if id == "" || seen[id] {
-			return nil, errors.New("请选择设备")
+			return errors.New("请选择设备")
 		}
 		seen[id] = true
+		if _, _, err := a.deviceNode(id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (a *App) CheckDevices(ids []string) ([]remote.Status, error) {
+	if err := a.ValidateDeviceIDs(ids); err != nil {
+		return nil, err
+	}
+	statuses := make([]remote.Status, 0, len(ids))
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
 		node, _, err := a.deviceNode(id)
 		if err != nil {
 			return nil, err
@@ -265,7 +279,7 @@ func (a *App) ListProfiles(role string) ([]string, error) {
 					if err != nil {
 						return nil, err
 					}
-					if len(cfg.Server.Nodes) == 0 {
+					if !cfg.Server.Configured() {
 						continue
 					}
 				}

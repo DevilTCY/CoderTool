@@ -195,6 +195,20 @@
 .app.atlas.shell12.shell12.shell12 .node-tbl tr.file-row.is-new td:first-child{box-shadow:inset 3px 0 0 var(--c-warn-line)}
 .app.atlas.shell12.shell12.shell12 .node-tbl tr.unused{opacity:.55}
 .app.atlas.shell12.shell12.shell12 .node-tbl .icon-btn{padding:2px 4px;min-height:24px}
+.app.atlas.shell12.shell12.shell12 .pub-list{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.app.atlas.shell12.shell12.shell12 .pub-group{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.app.atlas.shell12.shell12.shell12 .pub-group-hd{gap:var(--sp-2);flex-wrap:wrap}
+.app.atlas.shell12.shell12.shell12 .pub-group-hd b{overflow-wrap:anywhere}
+.app.atlas.shell12.shell12.shell12 .pub-file{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--c-line);border-radius:var(--r-2);background:var(--c-surface);min-width:0}
+.app.atlas.shell12.shell12.shell12 .pub-file.skip{border-style:dashed;background:transparent}
+.app.atlas.shell12.shell12.shell12 .pub-file-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.app.atlas.shell12.shell12.shell12 .pub-file-hd b{font-size:var(--fs-13);margin-right:auto;overflow-wrap:anywhere}
+.app.atlas.shell12.shell12.shell12 .pub-file-hd .tag{font-size:11px;padding:0 6px;min-height:0}
+.app.atlas.shell12.shell12.shell12 .pub-path{font-size:var(--fs-12);color:var(--c-ink);overflow-wrap:anywhere}
+.app.atlas.shell12.shell12.shell12 .pub-sub{font-size:var(--fs-12);color:var(--c-ink3)}
+.app.atlas.shell12.shell12.shell12 .pub-sub .mono{color:var(--c-ink2)}
+.app.atlas.shell12.shell12.shell12 .pub-nodes{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:2px}
+.app.atlas.shell12.shell12.shell12 .pub-node{font-size:11px;line-height:18px;padding:0 6px;border-radius:4px;background:var(--c-brand-soft);color:var(--c-brand)}
 .app.atlas.shell12.shell12.shell12 .nf-tbl{table-layout:fixed}
 .app.atlas.shell12.shell12.shell12 .nf-tbl td,.app.atlas.shell12.shell12.shell12 .nf-tbl th{padding:6px 6px}
 .app.atlas.shell12.shell12.shell12 .nf-tbl th:nth-child(1),.app.atlas.shell12.shell12.shell12 .nf-tbl td:nth-child(1){width:30px;text-align:center}

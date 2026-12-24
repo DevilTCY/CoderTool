@@ -356,6 +356,35 @@ func TestPrepareBuildCombinedProfile(t *testing.T) {
 	}
 }
 
+func TestPrepareBuildPublishesToPickedDevices(t *testing.T) {
+	dir := t.TempDir()
+	devices := []config.Device{{ID: "compile", Host: "192.0.2.1", Port: 22, User: "root"}, {ID: "edge-a", Host: "192.0.2.2", Port: 22, User: "root"}, {ID: "edge-b", Host: "192.0.2.3", Port: 22, User: "root"}}
+	if err := config.WriteDevices(dir, devices); err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.BuildConfig{Builder: config.BuilderConfig{Device: "compile", ProjectPath: "/project", Branch: "release", Files: []config.BuildFile{{Name: "app", Path: "bin/app", Command: "go build -o bin/app ."}}}, Server: config.ServerConfig{Files: []config.PublishFile{{Name: "app", Stage: "部署", Path: "/opt/app"}}}}
+	if err := config.SaveBuild(dir, "release.build.yaml", cfg, devices); err != nil {
+		t.Fatal("publish files without nodes must save", err)
+	}
+	if names, err := NewApp(dir, "", nil).ListProfiles(config.RoleServer); err != nil || len(names) != 1 {
+		t.Fatalf("profile with publish files must be listed: %v %v", names, err)
+	}
+	app := NewApp(dir, "", nil)
+	plan, err := app.prepareBuild(BuildRequest{Mode: "publish", Builder: "release.build.yaml", Files: []string{"app"}, Servers: []string{"release.build.yaml"}, Devices: []string{"edge-b", "edge-a"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.targets) != 2 || plan.targets[0].device.ID != "edge-b" || plan.targets[1].device.ID != "edge-a" || plan.targets[1].files["app"].Path != "/opt/app" {
+		t.Fatalf("targets %+v", plan.targets)
+	}
+	if _, err := app.prepareBuild(BuildRequest{Mode: "publish", Builder: "release.build.yaml", Files: []string{"app"}, Servers: []string{"release.build.yaml"}}); err == nil || !strings.Contains(err.Error(), "请选择发布节点") {
+		t.Fatalf("publish without nodes: %v", err)
+	}
+	if _, err := app.prepareBuild(BuildRequest{Mode: "publish", Builder: "release.build.yaml", Files: []string{"app"}, Servers: []string{"release.build.yaml"}, Devices: []string{"missing"}}); err == nil {
+		t.Fatal("unknown publish node accepted")
+	}
+}
+
 func TestPrepareBuildActionModes(t *testing.T) {
 	dir := t.TempDir()
 	devices := []config.Device{{ID: "compile", Host: "192.0.2.1", Port: 22, User: "root"}, {ID: "publish", Host: "192.0.2.2", Port: 22, User: "root"}}

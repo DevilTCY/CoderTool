@@ -26,12 +26,15 @@ const backupKeep = 10
 // Publish-only ignores restore and uses artifacts already on the builder.
 // Files run concurrently and do not share a git checkout of their own.
 // Restart is the task switch. Restarts is the per-file choice for this run; an empty list uses each file's saved setting.
+// Devices are the publish nodes picked for this run. Each receives every selected file that
+// a chosen publish profile configures. Without devices the nodes saved in older profiles are used.
 type BuildRequest struct {
 	Builder  string             `json:"builder"`
 	Files    []string           `json:"files"`
 	Mode     string             `json:"mode"`
 	Restore  bool               `json:"restore"`
 	Servers  []string           `json:"servers"`
+	Devices  []string           `json:"devices"`
 	Backup   bool               `json:"backup"`
 	Restart  bool               `json:"restart"`
 	Restarts []RestartSelection `json:"restarts"`
@@ -178,6 +181,20 @@ func (a *App) prepareBuild(req BuildRequest) (buildPlan, error) {
 	if err != nil {
 		return buildPlan{}, err
 	}
+	picked := make([]config.Device, 0, len(req.Devices))
+	seenDevice := map[string]bool{}
+	for _, id := range req.Devices {
+		id = strings.TrimSpace(id)
+		if id == "" || seenDevice[id] {
+			return buildPlan{}, errors.New("发布节点重复或为空")
+		}
+		seenDevice[id] = true
+		item, ok := config.FindDevice(devices, id)
+		if !ok {
+			return buildPlan{}, fmt.Errorf("找不到发布节点 %s", id)
+		}
+		picked = append(picked, item)
+	}
 	targets := make([]publishTarget, 0, len(req.Servers))
 	seenServer := map[string]bool{}
 	for _, name := range req.Servers {
@@ -200,6 +217,16 @@ func (a *App) prepareBuild(req BuildRequest) (buildPlan, error) {
 		if err := config.ValidateServer(&server, devices); err != nil {
 			return buildPlan{}, err
 		}
+		if len(picked) > 0 {
+			files := map[string]config.PublishFile{}
+			for _, shared := range server.Files {
+				files[shared.Name] = shared
+			}
+			for _, item := range picked {
+				targets = append(targets, publishTarget{config: name, device: item, files: files})
+			}
+			continue
+		}
 		for _, node := range server.Nodes {
 			item, _ := config.FindDevice(devices, node.Device)
 			files := map[string]config.PublishFile{}
@@ -210,6 +237,9 @@ func (a *App) prepareBuild(req BuildRequest) (buildPlan, error) {
 			}
 			targets = append(targets, publishTarget{config: name, device: item, files: files})
 		}
+	}
+	if len(seenServer) > 0 && len(targets) == 0 {
+		return buildPlan{}, errors.New("请选择发布节点")
 	}
 	return buildPlan{builder: builder, device: device, groups: groups, targets: targets, restore: req.Restore, backup: req.Backup, restart: req.Restart, skipCompile: skipCompile, selections: req.Restarts}, nil
 }
