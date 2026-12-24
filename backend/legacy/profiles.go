@@ -292,6 +292,76 @@ func (a *App) ListProfiles(role string) ([]string, error) {
 	return kept, nil
 }
 
+// ImportProfile copies a compile or publish YAML into the execution directory after validating it.
+// An existing file with the same name is kept and reported.
+func (a *App) ImportProfile(picked string) (string, error) {
+	if err := a.ensureIdle(); err != nil {
+		return "", err
+	}
+	picked = strings.TrimSpace(picked)
+	if picked == "" {
+		return "", errors.New("请选择要导入的 YAML 文件")
+	}
+	name := filepath.Base(picked)
+	if err := config.ValidateConfigName(name); err != nil {
+		return "", err
+	}
+	role := config.ConfigRole(name)
+	if role != config.RoleBuild && role != config.RoleBuilder && role != config.RoleServer {
+		return "", fmt.Errorf("%s 不是编译发布配置，文件名须以 .build.yaml、.builder.yaml 或 .server.yaml 结尾", name)
+	}
+	devices, err := config.ReadDevices(a.execDir)
+	if err != nil {
+		return "", err
+	}
+	validate := func(file string) error {
+		switch role {
+		case config.RoleBuild:
+			cfg, err := config.LoadBuild(file)
+			if err != nil {
+				return err
+			}
+			if err := config.ValidateBuilder(&cfg.Builder, devices); err != nil {
+				return err
+			}
+			if cfg.Server.Configured() {
+				return config.ValidateServer(&cfg.Server, devices)
+			}
+			return nil
+		case config.RoleBuilder:
+			cfg, err := config.LoadBuilder(file)
+			if err != nil {
+				return err
+			}
+			return config.ValidateBuilder(&cfg, devices)
+		default:
+			cfg, err := config.LoadServer(file)
+			if err != nil {
+				return err
+			}
+			return config.ValidateServer(&cfg, devices)
+		}
+	}
+	dest := filepath.Join(a.execDir, name)
+	if filepath.Clean(picked) == filepath.Clean(dest) {
+		return name, validate(dest)
+	}
+	if _, err := os.Stat(dest); err == nil {
+		return "", fmt.Errorf("执行目录已存在 %s", name)
+	}
+	if err := validate(picked); err != nil {
+		return "", err
+	}
+	data, err := os.ReadFile(picked)
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(dest, data, 0600); err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
 func (a *App) ReadProfile(name string) (any, error) {
 	file, err := a.namedPath(name)
 	if err != nil {

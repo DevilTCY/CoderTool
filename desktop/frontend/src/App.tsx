@@ -861,7 +861,14 @@ function Configs({ available, view, devices, locked, dirty, setDirty, run, mutat
         if (!await safeSwitch()) return;
         await run(async () => {
           const path = await chooseConfig();
-          if (path) { const result = await mutate('config.import', { path }) as { view: View }; setEditorRevision(value => value + 1); setNewEntry(undefined); setSelectedName(result.view.name); expandGroup('log'); }
+          if (!path) return;
+          if (category === 'build') {
+            const imported = await call<{ name: string }>('profiles.import', { path });
+            await mutate('config.load', { path: '' });
+            await loadSelection(imported.name);
+            return;
+          }
+          const result = await mutate('config.import', { path }) as { view: View }; setEditorRevision(value => value + 1); setNewEntry(undefined); setSelectedName(result.view.name); expandGroup('log');
         });
       })()}>导入 YAML</button></div>
     </section>

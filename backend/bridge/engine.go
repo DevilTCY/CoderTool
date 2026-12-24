@@ -274,6 +274,8 @@ func (e *Engine) Call(requestJSON string) Response {
 		return e.profilesList(req)
 	case "profiles.read":
 		return e.profilesRead(req)
+	case "profiles.import":
+		return e.profilesImport(req)
 	case "profiles.save":
 		return e.profilesSave(req)
 	case "profiles.delete":
@@ -667,6 +669,23 @@ func (e *Engine) profilesRead(req Request) Response {
 		"role":    config.ConfigRole(body.Name),
 		"profile": profile,
 	})
+}
+
+func (e *Engine) profilesImport(req Request) Response {
+	if busy := e.busyConfig(req.RequestID); busy != nil {
+		return *busy
+	}
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal(req.Params, &body); err != nil {
+		return fail(req.RequestID, "INVALID_REQUEST", "profiles.import 参数无效")
+	}
+	name, err := e.app.ImportProfile(body.Path)
+	if err != nil {
+		return failErr(req.RequestID, err)
+	}
+	return ok(req.RequestID, map[string]any{"name": name, "prefix": config.ConfigPrefix(name), "role": config.ConfigRole(name)})
 }
 
 func (e *Engine) profilesSave(req Request) Response {

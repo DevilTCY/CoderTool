@@ -140,6 +140,39 @@ func TestConfigImportCopiesYAML(t *testing.T) {
 	}
 }
 
+func TestProfileImportCopiesBuildYAML(t *testing.T) {
+	e := readyEngine(t)
+	devices := []config.Device{{ID: "lab", Host: "192.0.2.10", Port: 22, User: "root"}}
+	if err := config.WriteDevices(e.execDir, devices); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(t.TempDir(), "site.build.yaml")
+	cfg := config.BuildConfig{Builder: config.BuilderConfig{Device: "lab", ProjectPath: "/project", Branch: "main", Files: []config.BuildFile{{Name: "app", Path: "bin/app", Command: "go build -o bin/app ."}}}, Server: config.ServerConfig{Files: []config.PublishFile{{Name: "app", Stage: "部署", Path: "/opt/app"}}}}
+	if err := config.SaveBuild(filepath.Dir(src), "site.build.yaml", cfg, devices); err != nil {
+		t.Fatal(err)
+	}
+	invoke := func(path string) Response {
+		raw, _ := json.Marshal(map[string]any{"requestId": "pimp", "method": "profiles.import", "params": map[string]string{"path": path}})
+		return e.Call(string(raw))
+	}
+	if r := invoke(src); !r.OK {
+		t.Fatalf("import: %+v", r.Error)
+	}
+	if _, err := config.LoadBuild(filepath.Join(e.execDir, "site.build.yaml")); err != nil {
+		t.Fatalf("imported profile unreadable: %v", err)
+	}
+	if r := invoke(src); r.OK || !strings.Contains(r.Error.Message, "已存在") {
+		t.Fatalf("second import must not overwrite: %+v", r)
+	}
+	logFile := filepath.Join(t.TempDir(), "site.log.yaml")
+	if err := os.WriteFile(logFile, []byte("nodes: []\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if r := invoke(logFile); r.OK || !strings.Contains(r.Error.Message, "不是编译发布配置") {
+		t.Fatalf("logger file accepted as profile: %+v", r)
+	}
+}
+
 func TestCapabilities(t *testing.T) {
 	e := readyEngine(t)
 	resp := e.Call(`{"requestId":"cap","method":"app.capabilities","params":{}}`)
